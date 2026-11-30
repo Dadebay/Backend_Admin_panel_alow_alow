@@ -35,6 +35,7 @@ import { LoyaltyService } from "../loyalty/loyalty.service";
 import { assertDeliveryServiceArea } from "../delivery/delivery-service-area";
 import { orderAuditSnapshot } from "./order-audit-snapshot";
 import { allocateDailyOrderNumber } from "./order-number";
+import { assertDeliveryWindowStarted, assertPreparationStarted, deliverySlots, DELIVERY_DISPATCH_BUFFER_MINUTES, DELIVERY_SLOT_MINUTES, preparationIsPending, resolveDeliveryWindow } from "./delivery-schedule";
 import { earnedPoints } from "../loyalty/loyalty-points";
 import {
   AdminCompleteOrderDto,
@@ -45,16 +46,19 @@ import {
   CreateAssistedOrderDto,
   CreateOrderDto,
   CreateOrderItemDto,
+  DeliverySlotsRequestDto,
   ListOrdersQueryDto,
   QuoteOrderDto,
   RateOrderDto,
   SearchAssistedCustomersQueryDto,
   TransitionOrderDto,
+  UpdateOrderDeliveryFeeDto,
 } from "./orders.dto";
 import {
   assertOrderTransition,
   canAdministratorCompleteOrder,
   canAdministratorEditOrder,
+  canEditOrderDeliveryFee,
   canCancelOrder,
   returnsInventoryOnCancellation,
   canEditCourierAssignment,
@@ -69,6 +73,7 @@ import {
 import {
   CourierRouteWaypointKind,
   CourierRoutingStatus,
+  type ReceiptPrintPlanResponseDto,
 } from "./orders-response.dto";
 import { reconcileReceiptsAfterItemEdit } from "./receipt-edit-queue";
 import { outstandingKitchenJobs } from "./receipt-kitchen-history";
@@ -162,6 +167,8 @@ type OrderWithDetails = Prisma.OrderGetPayload<{
 function withItemImages<T extends OrderWithDetails>(order: T) {
   return {
     ...order,
+    isPreparationPending: preparationIsPending(order),
+    isDeliveryWindowPending: Boolean(order.deliveryWindowStartAt && order.deliveryWindowStartAt > new Date()),
     items: order.items.map(
       ({
         product,
@@ -254,12 +261,36 @@ export class OrdersService {
     private readonly loyalty: LoyaltyService,
   ) {}
 
+  private basketPreparationMinutes(items: readonly { product: { preparationMinutes: number } }[]) {
+    return Math.max(0, ...items.map(({ product }) => product.preparationMinutes));
+  }
+
+  private async requestedDeliveryWindow(tx: Prisma.TransactionClient, dto: Pick<CreateOrderDto, "deliveryWindowStartAt" | "deliveryWindowEndAt">, now: Date, preparationMinutes: number) {
+    if (!dto.deliveryWindowStartAt && !dto.deliveryWindowEndAt) return null;
+    const hours = await tx.orderingHoursSettings.findUnique({ where: { id: "default" } });
+    return resolveDeliveryWindow(dto, now, preparationMinutes, hours);
+  }
+
+  deliverySlots(dto: DeliverySlotsRequestDto) {
+    return this.prisma.$transaction(async (tx) => {
+      const { resolvedItems } = await this.resolveOrderItems(tx, dto.items);
+      const preparationMinutes = this.basketPreparationMinutes(resolvedItems);
+      const hours = await tx.orderingHoursSettings.findUnique({ where: { id: "default" } });
+      const now = new Date();
+      return toApiResponse({ serverTime: now, timezone: "Asia/Ashgabat", slotMinutes: DELIVERY_SLOT_MINUTES,
+        preparationLeadMinutes: preparationMinutes + DELIVERY_DISPATCH_BUFFER_MINUTES,
+        slots: deliverySlots(now, preparationMinutes, hours) });
+    });
+  }
+
   quote(user: AuthUser, dto: QuoteOrderDto) {
     return this.prisma.$transaction(async (tx) => {
       const { resolvedItems, subtotal } = await this.resolveOrderItems(
         tx,
         dto.items,
       );
+      const now = new Date();
+      const window = await this.requestedDeliveryWindow(tx, dto, now, this.basketPreparationMinutes(resolvedItems));
       const { promo, discount } = await this.resolvePromoPricing(
         tx,
         user.id,
@@ -270,7 +301,7 @@ export class OrdersService {
         tx,
         subtotal,
         dto.deliveryEtrapId ?? null,
-        new Date(),
+        window?.deliveryWindowStartAt ?? now,
         dto.latitude !== undefined && dto.longitude !== undefined
           ? { latitude: dto.latitude, longitude: dto.longitude }
           : undefined,
@@ -462,6 +493,7 @@ export class OrdersService {
           where: { id: orderId },
           select: {
             createdAt: true,
+            preparationStartsAt: true,
             items: { select: { id: true, preparationMinutes: true } },
           },
         })
@@ -470,6 +502,7 @@ export class OrdersService {
       order?.items.map((item) => [item.id, item.preparationMinutes]) ?? [],
     );
     const maxPreparation = Math.max(0, ...preparation.values());
+    const preparationBaseAt = order?.preparationStartsAt ?? order?.createdAt;
     const jobsByDelay = new Map<number, typeof plan.jobs>();
     for (const job of plan.jobs) {
       for (const item of job.items) {
@@ -496,6 +529,7 @@ export class OrdersService {
         eventKey,
         documentType: plan.documentType,
         plan: immediateCopies[0]!,
+        ...(preparationBaseAt ? { nextAttemptAt: preparationBaseAt } : {}),
       },
     });
     for (const [index, copyPlan] of immediateCopies.slice(1).entries()) {
@@ -505,12 +539,13 @@ export class OrdersService {
           eventKey: `${eventKey}:MAIN_COPY:${index + 2}`,
           documentType: plan.documentType,
           plan: copyPlan,
+          ...(preparationBaseAt ? { nextAttemptAt: preparationBaseAt } : {}),
         },
       });
     }
     for (const [delay, jobs] of [...jobsByDelay].sort(([a], [b]) => a - b)) {
       if (delay === 0) continue;
-      const due = new Date(order!.createdAt.getTime() + delay * 60_000);
+      const due = new Date(preparationBaseAt!.getTime() + delay * 60_000);
       const task = await tx.receiptPrintTask.create({
         data: {
           orderId,
@@ -839,13 +874,14 @@ export class OrdersService {
       throw new ForbiddenException(
         "Gift redemption requires the customer's own session",
       );
-    if (source === OrderSource.CUSTOMER_APP)
+    if (source === OrderSource.CUSTOMER_APP && !dto.deliveryWindowStartAt && !dto.deliveryWindowEndAt)
       await this.orderingHours.assertOpen(tx);
     const createdAt = new Date();
     const { resolvedItems, subtotal } = await this.resolveOrderItems(
       tx,
       dto.items,
     );
+    const deliveryWindow = await this.requestedDeliveryWindow(tx, dto, createdAt, this.basketPreparationMinutes(resolvedItems));
     const { promo, discount } = await this.resolvePromoPricing(
       tx,
       customerId,
@@ -881,7 +917,7 @@ export class OrdersService {
       tx,
       subtotal,
       selectedAddress.deliveryEtrapId,
-      createdAt,
+      deliveryWindow?.deliveryWindowStartAt ?? createdAt,
       hasCoordinates ? {
         latitude: Number(selectedAddress.latitude),
         longitude: Number(selectedAddress.longitude),
@@ -932,6 +968,7 @@ export class OrdersService {
         createdAt,
         source,
         status: OrderStatus.COOKING,
+        ...(deliveryWindow ?? {}),
         branchId: nearest.branch.id,
         promoCodeId: promo?.id,
         addressId: selectedAddress.id,
@@ -1101,6 +1138,7 @@ export class OrdersService {
     const where: Prisma.OrderWhereInput = {
       AND: [
         roleFilter,
+        user.role === Role.COOK ? { OR: [{ preparationStartsAt: null }, { preparationStartsAt: { lte: new Date() } }] } : {},
         statusFilter,
         query.branchId ? { branchId: query.branchId } : {},
         createdFrom || createdTo
@@ -1284,7 +1322,8 @@ export class OrdersService {
       if (user.role === Role.COURIER && order.courierId !== user.id) {
         throw new ForbiddenException("This order is not assigned to you");
       }
-
+      assertPreparationStarted(order);
+      if (dto.status === OrderStatus.DELIVERED || dto.status === OrderStatus.CASH_RETURNED || dto.status === OrderStatus.RECONCILED) assertDeliveryWindowStarted(order);
 
       const updateData: Record<string, unknown> = {
         status: dto.status,
@@ -1437,6 +1476,7 @@ export class OrdersService {
           "Only an active unsettled order can be completed",
         );
       }
+      assertDeliveryWindowStarted(order);
       if (
         order.courierId &&
         dto.courierId &&
@@ -1537,6 +1577,128 @@ export class OrdersService {
     return response;
   }
 
+  async updateDeliveryFee(
+    user: AuthUser,
+    id: string,
+    dto: UpdateOrderDeliveryFeeDto,
+  ) {
+    return this.prisma.$transaction(async (tx) => {
+      const order = await tx.order.findUnique({
+        where: { id },
+        include: { items: true, cashSettlement: true },
+      });
+      if (!order) throw new NotFoundException("Order not found");
+      if (!canEditOrderDeliveryFee(order.status, user.role)) {
+        throw new ForbiddenException(
+          "Only an operator or administrator can correct delivery before courier pickup",
+        );
+      }
+      if (order.version !== dto.version) {
+        throw new ConflictException("Order changed; reload and try again");
+      }
+      if (order.cashSettlement)
+        throw new ConflictException("A settled order cannot be edited");
+      const deliveryFee = new Prisma.Decimal(dto.deliveryFee);
+      if (order.deliveryFee.equals(deliveryFee))
+        throw new BadRequestException("Delivery fee is unchanged");
+      const total = order.subtotal.minus(order.discount).plus(deliveryFee);
+
+      // Serialize unattempted receipt snapshots with claims. Frozen dispatches
+      // remain immutable; an unresolved main receipt must be inspected first.
+      await tx.receiptPrintQueue.update({
+        where: { id: "default" },
+        data: { revision: { increment: 1 } },
+      });
+      const tasks = await tx.receiptPrintTask.findMany({
+        where: {
+          orderId: id,
+          documentType: "ORDER",
+          status: { in: ["PENDING", "PROCESSING", "UNCERTAIN", "FAILED"] },
+        },
+      });
+      for (const task of tasks) {
+        const plan = task.plan as unknown as ReceiptPrintPlanResponseDto;
+        if (
+          plan.mainJob &&
+          (task.status === "PROCESSING" ||
+            task.status === "UNCERTAIN" ||
+            (task.status === "PENDING" && task.attempts > 0) ||
+            (task.status === "FAILED" && plan.jobs.length > 0))
+        )
+          throw new ConflictException(
+            "Resolve the in-progress or uncertain main receipt before correcting delivery",
+          );
+      }
+      const updated = await tx.order.updateMany({
+        where: { id, version: dto.version, status: order.status },
+        data: { deliveryFee, total, version: { increment: 1 } },
+      });
+      if (updated.count !== 1)
+        throw new ConflictException("Order changed; reload and try again");
+
+      const updatedReceiptTaskIds: string[] = [];
+      for (const task of tasks) {
+        const plan = task.plan as unknown as ReceiptPrintPlanResponseDto;
+        const nextPlan = {
+          ...plan,
+          summary: {
+            ...plan.summary,
+            deliveryFee: deliveryFee.toNumber(),
+            total: total.toNumber(),
+          },
+        };
+        if (task.status === "PENDING" && task.attempts === 0) {
+          await tx.receiptPrintTask.update({
+            where: { id: task.id },
+            data: { plan: nextPlan as unknown as Prisma.InputJsonValue },
+          });
+          updatedReceiptTaskIds.push(task.id);
+        } else if (task.status === "FAILED" && plan.mainJob) {
+          await tx.receiptPrintTask.update({
+            where: { id: task.id },
+            data: {
+              status: "CANCELLED",
+              lastError: "ORDER_DELIVERY_FEE_CHANGED",
+            },
+          });
+          const replacement = await tx.receiptPrintTask.create({
+            data: {
+              orderId: id,
+              eventKey: `DELIVERY_FEE_CORRECTED:${id}:VERSION:${dto.version + 1}:TASK:${task.id}`,
+              documentType: "ORDER",
+              plan: nextPlan as unknown as Prisma.InputJsonValue,
+            },
+          });
+          updatedReceiptTaskIds.push(task.id, replacement.id);
+        }
+      }
+      const result = await tx.order.findUniqueOrThrow({
+        where: { id },
+        include: detailInclude,
+      });
+      await tx.auditLog.create({
+        data: {
+          actorId: user.id,
+          action: "order.admin-edited",
+          entityType: "Order",
+          entityId: id,
+          metadata: {
+            change: "DELIVERY_FEE",
+            reason: dto.reason,
+            before: orderAuditSnapshot(order),
+            after: orderAuditSnapshot(result),
+            previousVersion: order.version,
+            previousStatus: order.status,
+            nextStatus: result.status,
+            itemsChanged: false,
+            updatedReceiptTaskIds,
+          },
+        },
+      });
+      return toApiResponse(withItemImages(result));
+    });
+  }
+
   async adminEdit(user: AuthUser, id: string, dto: AdminEditOrderDto) {
     const outcome = await this.prisma.$transaction(async (tx) => {
       const order = await tx.order.findUnique({
@@ -1544,6 +1706,7 @@ export class OrdersService {
         include: { items: true, promoCode: true },
       });
       if (!order) throw new NotFoundException("Order not found");
+      const wasPreparationPending = preparationIsPending(order);
       if (!canAdministratorEditOrder(order.status, user.role)) {
         throw new ForbiddenException(
           "Only an administrator can edit an order before courier pickup",
@@ -1569,7 +1732,7 @@ export class OrdersService {
         tx,
         subtotal,
         dto.deliveryEtrapId,
-        order.createdAt,
+        order.deliveryWindowStartAt ?? order.createdAt,
         { latitude: dto.latitude, longitude: dto.longitude },
         nearest.distanceMeters,
       );
@@ -1586,6 +1749,12 @@ export class OrdersService {
         )
         .sort();
       const itemsChanged = currentItems.join("|") !== nextItems.join("|");
+      const nextPreparationStartsAt = wasPreparationPending && itemsChanged && order.deliveryWindowStartAt
+        ? new Date(order.deliveryWindowStartAt.getTime() - (this.basketPreparationMinutes(resolvedItems) + DELIVERY_DISPATCH_BUFFER_MINUTES) * 60_000)
+        : order.preparationStartsAt;
+      if (wasPreparationPending && itemsChanged && nextPreparationStartsAt && nextPreparationStartsAt < new Date()) {
+        throw new ConflictException("Updated items cannot be prepared before the selected delivery window");
+      }
       const loyaltyPointsEarned = itemsChanged
         ? earnedPoints(
             resolvedItems.map(({ product, quantity }) => ({
@@ -1642,7 +1811,7 @@ export class OrdersService {
       }
       const total = roundMoney(subtotal - discount + deliveryPricing.fee);
 
-      if (itemsChanged) {
+      if (itemsChanged || wasPreparationPending) {
         // The same row lock serializes edits with receipt claims and manual
         // cancellation, so a waiting task cannot start while its plan changes.
         await tx.receiptPrintQueue.update({
@@ -1695,6 +1864,7 @@ export class OrdersService {
           courierId,
           assignedAt,
           packingConfirmedAt,
+          preparationStartsAt: nextPreparationStartsAt,
           version: { increment: 1 },
         },
       });
@@ -1786,7 +1956,10 @@ export class OrdersService {
       });
 
 
-      if (itemsChanged)
+      if (wasPreparationPending) {
+        await tx.receiptPrintTask.updateMany({ where: { orderId: id, documentType: "ORDER", status: { in: ["PENDING", "FAILED"] } }, data: { status: "CANCELLED", lastError: "SCHEDULED_ORDER_EDITED" } });
+        await this.enqueueReceipt(tx, id, `ORDER_CREATED:${id}:EDIT:${result.version}`);
+      } else if (itemsChanged)
         await reconcileReceiptsAfterItemEdit(
           tx,
           user,
@@ -1846,6 +2019,7 @@ export class OrdersService {
       if (order.packingConfirmedAt) {
         throw new ConflictException("Order packing is already confirmed");
       }
+      assertPreparationStarted(order);
 
       const checkedItemIds = new Set(dto.checkedItemIds);
       if (

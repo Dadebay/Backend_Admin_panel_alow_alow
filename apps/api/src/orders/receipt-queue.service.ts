@@ -18,6 +18,7 @@ import type { AuthUser } from "../common/auth.types";
 import type { AppEnv } from "../config/env";
 import { PrismaService } from "../prisma/prisma.service";
 import { OrdersService } from "./orders.service";
+import { assertPreparationStarted } from "./delivery-schedule";
 import {
   expandMainReceiptCopies,
   partialReceiptCustomerNote,
@@ -379,6 +380,8 @@ export class ReceiptQueueService {
     this.authorize(actor);
     return this.prisma.$transaction(async (tx) => {
       await this.lock(tx);
+      const scheduledTask = await tx.receiptPrintTask.findUnique({ where: { id }, include: { order: true } });
+      if (scheduledTask?.documentType === "ORDER") assertPreparationStarted(scheduledTask.order);
       const result = await tx.receiptPrintTask.updateMany({
         where: {
           id,
@@ -460,6 +463,8 @@ export class ReceiptQueueService {
           );
         return this.view(prior);
       }
+      const scheduledOrder = await tx.order.findUnique({ where: { id: orderId } });
+      if (scheduledOrder && scheduledOrder.status !== "CANCELLED") assertPreparationStarted(scheduledOrder);
       const processing = await tx.receiptPrintTask.count({
         where: { orderId, status: "PROCESSING" },
       });

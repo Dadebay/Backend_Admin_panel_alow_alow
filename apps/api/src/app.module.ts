@@ -27,6 +27,7 @@ import { DeliveryModule } from "./delivery/delivery.module";
 import { AccountingModule } from "./accounting/accounting.module";
 import { AppVersionsModule } from "./app-versions/app-versions.module";
 import { LoyaltyModule } from "./loyalty/loyalty.module";
+import { AnalyticsModule } from "./analytics/analytics.module";
 
 @Module({
   imports: [
@@ -73,6 +74,7 @@ import { LoyaltyModule } from "./loyalty/loyalty.module";
     AppVersionsModule,
     InventoryModule,
     LoyaltyModule,
+    AnalyticsModule,
   ],
   controllers: [HealthController],
   providers: [

@@ -132,7 +132,7 @@ describe("complete catalog, order and multi-courier journey", () => {
     }).compile();
     app = moduleRef.createNestApplication();
     configureApp(app);
-    await app.init();
+    await app.listen(0, "127.0.0.1");
 
     prisma = app.get(PrismaService);
     jwt = app.get(JwtService);

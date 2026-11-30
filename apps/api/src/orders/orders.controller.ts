@@ -29,11 +29,13 @@ import {
   ConfirmOrderPackingDto,
   CreateAssistedOrderDto,
   CreateOrderDto,
+  DeliverySlotsRequestDto,
   ListOrdersQueryDto,
   QuoteOrderDto,
   RateOrderDto,
   SearchAssistedCustomersQueryDto,
   TransitionOrderDto,
+  UpdateOrderDeliveryFeeDto,
 } from "./orders.dto";
 import { OrdersService } from "./orders.service";
 import { DeliveryAvailabilityErrorDto } from "../delivery/delivery-availability-error.dto";
@@ -44,6 +46,7 @@ import {
   OrderQuoteResponseDto,
   OrderRatingResponseDto,
   OrderResponseDto,
+  DeliverySlotsResponseDto,
   ReceiptPrintPlanResponseDto,
 } from "./orders-response.dto";
 
@@ -52,6 +55,14 @@ import {
 @Controller("orders")
 export class OrdersController {
   constructor(private readonly orders: OrdersService) {}
+
+  @Post("delivery-slots")
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: "Available delivery windows today, using Ashgabat server time, working hours and basket preparation time" })
+  @ApiOkResponse({ type: DeliverySlotsResponseDto })
+  deliverySlots(@Body() dto: DeliverySlotsRequestDto) {
+    return this.orders.deliverySlots(dto);
+  }
 
   @Post("quote")
   @HttpCode(HttpStatus.OK)
@@ -207,6 +218,22 @@ export class OrdersController {
     @Body() dto: AssignCourierDto,
   ) {
     return this.orders.assignCourier(user, id, dto);
+  }
+
+  @Patch(":id/delivery-fee")
+  @Roles(Role.OPERATOR, Role.ADMIN)
+  @AdminPages(AdminPage.ORDERS)
+  @ApiOperation({
+    summary:
+      "Operator or administrator correction of the delivery fee before courier pickup, with a reason and authoritative total",
+  })
+  @ApiOkResponse({ type: OrderResponseDto })
+  updateDeliveryFee(
+    @CurrentUser() user: AuthUser,
+    @Param("id", ParseUUIDPipe) id: string,
+    @Body() dto: UpdateOrderDeliveryFeeDto,
+  ) {
+    return this.orders.updateDeliveryFee(user, id, dto);
   }
 
   @Patch(":id/admin-edit")

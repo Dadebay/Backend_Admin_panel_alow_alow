@@ -61,6 +61,9 @@ instructions.
     `DELIVERED`, but never `CASH_RETURNED` or a later/terminal status.
 - Only `ADMIN` and `SUPER_ADMIN` may move an active order backward before
   courier pickup or edit business-owned order content before courier pickup.
+  The narrow delivery-fee correction endpoint also permits `OPERATOR` before
+  pickup, with a reason, optimistic version check and audit; full content edits
+  remain administrator-only.
   Once the courier moves an order to `OUT_FOR_DELIVERY`, no role may move it
   backward. Recalculate items,
   promo discount, delivery, total, and nearest branch on the backend; never

@@ -9,6 +9,7 @@ import { SmsService } from "./sms.service";
 
 @Module({
   controllers: [AuthController, SmsGatewayController],
+  exports: [OtpService],
   providers: [
     AuthService,
     OtpService,

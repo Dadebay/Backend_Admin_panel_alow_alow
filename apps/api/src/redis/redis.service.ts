@@ -8,6 +8,10 @@ import { ConfigService } from "@nestjs/config";
 import { createClient, type RedisClientType } from "redis";
 import type { AppEnv } from "../config/env";
 
+export function redisReconnectDelay(retries: number) {
+  return Math.min(100 * 2 ** retries, 1_000);
+}
+
 @Injectable()
 export class RedisService implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(RedisService.name);
@@ -18,8 +22,7 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
       url: config.get("REDIS_URL", { infer: true }),
       socket: {
         connectTimeout: 5_000,
-        reconnectStrategy: (retries) =>
-          retries >= 3 ? false : Math.min(100 * 2 ** retries, 1_000),
+        reconnectStrategy: redisReconnectDelay,
       },
     });
     this.client.on("error", () => {

@@ -74,6 +74,7 @@ export class AuthService {
 
     await this.prisma.loginAttempt.create({
       data: {
+        id: challenge.requestId,
         phone,
         installationId: dto.installationId,
         deviceName: dto.deviceName,

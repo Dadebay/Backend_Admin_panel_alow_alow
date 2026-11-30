@@ -1,4 +1,4 @@
-import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
+import { ApiProperty, ApiPropertyOptional, PickType } from "@nestjs/swagger";
 import { Transform, Type } from "class-transformer";
 import {
   ArrayMaxSize,
@@ -61,7 +61,21 @@ export class RequestedOrderGiftDto {
   quantity: number;
 }
 
-export class CreateOrderDto {
+export class DeliveryWindowSelectionDto {
+  @ApiPropertyOptional({ format: "date-time", description: "Start of an offered same-day delivery window. Omit both times for immediate delivery." })
+  @IsOptional()
+  @IsDateString({ strict: true })
+  @Matches(/T.*(?:Z|[+-]\d{2}:\d{2})$/)
+  deliveryWindowStartAt?: string;
+
+  @ApiPropertyOptional({ format: "date-time", description: "End of the selected delivery window; must be paired with deliveryWindowStartAt." })
+  @IsOptional()
+  @IsDateString({ strict: true })
+  @Matches(/T.*(?:Z|[+-]\d{2}:\d{2})$/)
+  deliveryWindowEndAt?: string;
+}
+
+export class CreateOrderDto extends DeliveryWindowSelectionDto {
   @ApiPropertyOptional({
     format: "uuid",
     description:
@@ -193,7 +207,9 @@ export class CreateOrderDto {
   promoCode?: string;
 }
 
-export class QuoteOrderDto {
+export class DeliverySlotsRequestDto extends PickType(CreateOrderDto, ["items"] as const) {}
+
+export class QuoteOrderDto extends DeliveryWindowSelectionDto {
   @ApiProperty({ type: [CreateOrderItemDto] })
   @IsArray()
   @ArrayMinSize(1)
@@ -366,6 +382,41 @@ export class AdminCompleteOrderDto {
   courierId?: string;
 
   @ApiProperty({ description: "Optimistic-lock version returned by the API" })
+  @IsInt()
+  @Min(1)
+  version: number;
+}
+
+export class UpdateOrderDeliveryFeeDto {
+  @ApiProperty({
+    minimum: 0,
+    maximum: 10000,
+    multipleOf: 0.01,
+    description:
+      "Corrected delivery fee in TMT; total is calculated by the server",
+  })
+  @IsNumber({ maxDecimalPlaces: 2 })
+  @Min(0)
+  @Max(10000)
+  deliveryFee: number;
+
+  @ApiProperty({
+    minLength: 5,
+    maxLength: 200,
+    description: "Reason for the administrator correction",
+  })
+  @Transform(({ value }: { value: unknown }) =>
+    typeof value === "string" ? value.trim() : value,
+  )
+  @IsString()
+  @MinLength(5)
+  @MaxLength(200)
+  reason: string;
+
+  @ApiProperty({
+    minimum: 1,
+    description: "Optimistic-lock version returned by the API",
+  })
   @IsInt()
   @Min(1)
   version: number;

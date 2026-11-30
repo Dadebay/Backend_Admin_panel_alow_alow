@@ -394,6 +394,17 @@ map integration remains in `docs/MOBILE_MAP_AND_ROUTING.md`.
 
 ## Local courier-road demonstration — 2026-09-12
 
+For the current local database snapshot used by admin/mobile testing, see
+[`LOCAL_DATABASE_REFRESH.md`](LOCAL_DATABASE_REFRESH.md). As of 2026-11-29,
+the local API on port 4000 reads `alofood_local_20261129220055` in the existing
+PostgreSQL Docker volume and uses local Redis DB 1. The admin is on port 5173;
+the connected Android phone reaches port 4000 through an ADB USB reverse tunnel.
+The earlier `alofood` database and a private pre-refresh dump are retained.
+
+Local `docker-compose.yml` pulls the pinned MinIO server and client images from
+Docker Hub (`minio/minio` and `minio/mc`). The former Quay image references
+returned HTTP 401 on 2026-11-21; the image digests remain unchanged.
+
 The user requested a live local map demonstration, including road lines. Docker
 Desktop was recovered from an unresponsive VM and the existing ignored
 Turkmenistan graph is served by `alowalow-routing-routing-1` from

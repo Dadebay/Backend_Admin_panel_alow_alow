@@ -52,7 +52,17 @@ and [Vite filesystem access](https://github.com/advisories/GHSA-rq7h-c2jc-7f22).
   file match the tested artifact. All 68 files passed direct HTTP checksum
   checks, and public HTTPS matched the index and three entry assets.
 - `/orders`, `/analytics`, `/login-attempts`, `/catalog` and app-version deep
-  links return the SPA index. Admin health, public HTTPS and API health passed.
+  links return the SPA index. Admin health, public HTTPS and API health passed
+  from the VDS. A fresh installed-Chrome context also rendered the actual
+  production login through a temporary authenticated SSH tunnel, with no
+  JavaScript errors; no existing browser session was used or changed.
+
+Direct workstation HTTPS attempts closed during the TLS handshake, before any
+HTTP response, in both curl and Chrome. DNS on both machines resolves the same
+VDS address. The VDS verified the domain's certificate, TLS 1.3, HTTPS 200 and
+the unchanged public IPv4/IPv6 port-443 listeners. The cause of the external
+path's connection closure was not established; it is not counted as a passing
+direct workstation HTTPS check. The temporary verification tunnel was removed.
 
 Local production-image performance probes, without CPU/network throttling:
 

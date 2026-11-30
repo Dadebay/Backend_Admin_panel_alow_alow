@@ -36,7 +36,7 @@ export {
   roleCanUseOrderTable,
 } from "./model/kanban";
 export { OrderPaymentBreakdown } from "./ui/order-payment-breakdown";
-export { deliveryTime } from "./model/delivery-window";
+export { deliveryTime, deliverySelection } from "./model/delivery-window";
 export { OrderDeliveryWindow } from "./ui/order-delivery-window";
 export { useDeliverySlots, useScheduledOrderQuote } from "./api/delivery-slots";
 export type {

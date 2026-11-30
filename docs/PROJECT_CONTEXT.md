@@ -2278,33 +2278,50 @@ controller and service belong to `orders`. See `RECEIPT_QUEUE.md` for protocol,
 tests, Windows/Mac releases, upgrade coordination and rollback. Production
 push/deployment was explicitly authorized by the user on 2026-09-04.
 
-## Same-day scheduled delivery — 2026-11-29
+## Same-day scheduled delivery — accepted 2026-11-29, amended 2026-11-30
 
-Customers and staff phone-order forms can choose ASAP or a one-hour window
-later today, using Ashgabat server time. `POST /orders/delivery-slots` offers
-hour-aligned windows wholly inside ordering hours, only while preparation can
-still start in the future. Lead time is the longest basket preparation plus a
-30-minute delivery buffer. Closed hours, past/next-day or arbitrary windows are
-rejected by the API; bookings before opening are allowed for valid later windows.
-Delivery/night tariffs use the selected start; promotions use creation time.
+Customers and staff phone-order forms choose ASAP or one separate delivery hour
+later today (for example 17:00, then 18:00), using Ashgabat server time. The
+selected value is an exact delivery instant, not an hour-long delivery interval.
+`POST /orders/delivery-slots` advertises `scheduledDeliveryAt` for each option.
+Quote and customer/assisted creation accept that single ISO instant, or the
+legacy `deliveryWindowStartAt`/`deliveryWindowEndAt` pair, but never both forms.
+The existing pair remains in responses/storage for installed clients; its start
+is the sole selected instant. Updated clients use the new field when advertised
+and retain the legacy request shape with older servers. No second stored clock
+or database migration is introduced by this amendment.
 
-Scheduled orders remain `COOKING` for compatibility, with nullable
-`deliveryWindowStartAt`, `deliveryWindowEndAt`, `preparationStartsAt` and computed
-`isPreparationPending` / `isDeliveryWindowPending` response flags. Operations see
-the planned label and 24-hour UTC+5 times immediately. Cooks do not see them until
-preparation is due. All main copies and kitchen receipt tasks wait durably until
-preparation; shorter dishes retain their existing preparation-time offset.
-Packing, ORDER reprints and retries cannot start early. Delivery/completion and
-cash transitions cannot precede the delivery window.
+Existing same-day hourly availability, ordering-hour bounds and preparation
+cutoffs remain. Lead time is the longest basket preparation plus 30 minutes.
+Past/next-day or arbitrary times are rejected. Bookings before opening remain
+allowed for valid later hours. Delivery/night tariffs use the selected instant;
+promotions use creation time. Idempotency includes the chosen representation.
 
-Pending item edits recompute preparation and reschedule unprinted tasks in the
-same audited transaction; edits needing preparation in the past conflict.
-Address-only edits retain timing; preparation already started cannot be postponed.
-Existing roles, transitions, creation idempotency, ingredient reservations and
-15-minute customer cancellation remain. Older requests without timing stay ASAP.
-The customer app uses the same selected window for quote and creation, displays
-it in history/tracking and hides expired options using server time plus monotonic
-elapsed time. Details and rollback: `docs/SCHEDULED_DELIVERY.md`.
+Scheduled orders remain `COOKING`, with existing nullable schedule columns and
+computed `isPreparationPending` / `isDeliveryWindowPending` flags. Operations
+see the planned label and single 24-hour UTC+5 delivery hour. Delivery-time
+cards show no preparation or printing-start timestamp. Customer history, detail
+and tracking likewise show only the selected delivery hour.
+Cooks do not see the order until preparation is due. **All scheduled main and
+kitchen receipts become eligible immediately at creation**, including dishes
+with shorter preparation times. Never-attempted pending scheduled ORDER tasks
+from an older deployment are also immediately claimable. Delivered/uncertain
+work, station ownership, in-flight claims and attempted-task retry backoff are
+preserved. Authorized manual printing/retry may run before preparation.
+Packing still cannot start before preparation; delivery/completion and cash
+transitions cannot precede the selected delivery instant.
+
+Item edits recompute future preparation deadlines and use the existing audited
+receipt reconciliation, preserving delivered kitchen quantities and printing
+only required additions/cancellations immediately for scheduled orders. Edits
+needing preparation in the past conflict. Address-only edits retain timing;
+preparation already started cannot be postponed. Existing roles, transitions,
+inventory reservations and 15-minute customer cancellation remain unchanged.
+Customer history/tracking displays one selected hour and expired choices use
+server time plus monotonic elapsed time. Details: `docs/SCHEDULED_DELIVERY.md`.
+The backend amendment is live in production as `e22097c` since 2026-11-30
+16:59:36 Asia/Ashgabat. Updated admin presentation remains local source; the
+customer debug app is installed on the connected Android against production.
 
 ## Preparation timing, receipt copies and ordering hours — 2026-09-24
 

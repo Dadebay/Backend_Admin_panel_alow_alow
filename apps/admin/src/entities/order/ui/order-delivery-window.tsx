@@ -5,9 +5,9 @@ import { deliveryTime } from "../model/delivery-window";
 
 export function OrderDeliveryWindow({ order }: { order: Order }) {
   const { t } = useI18n();
-  if (!order.deliveryWindowStartAt || !order.deliveryWindowEndAt) return null;
+  const scheduledAt = order.scheduledDeliveryAt ?? order.deliveryWindowStartAt;
+  if (!scheduledAt) return null;
   return <div className="order-delivery-window" data-testid={`order-delivery-window-${order.id}`}>
-    <strong>{t("schedule.title")}: {deliveryTime(order.deliveryWindowStartAt)}–{deliveryTime(order.deliveryWindowEndAt)}</strong>
-    {order.isPreparationPending && order.preparationStartsAt && <small>{t("schedule.preparation", { time: deliveryTime(order.preparationStartsAt) })}</small>}
+    <strong>{t("schedule.title")}: {deliveryTime(scheduledAt)}</strong>
   </div>;
 }

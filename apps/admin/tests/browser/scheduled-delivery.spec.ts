@@ -82,7 +82,7 @@ const fixtureOrder = {
   transitions: [],
 };
 
-async function setup(page: Page) {
+async function setup(page: Page, exactTime = true) {
   await page.addInitScript(() => {
     localStorage.setItem("alowalow.admin.locale", "tk");
     sessionStorage.setItem("alowalow.session.v1", JSON.stringify({ accessToken: "local-qa", refreshToken: "local-refresh", accessExpiresAt: Date.now() + 3600000, expiresInSeconds: 3600, user: { id: "ffffffff-ffff-4fff-8fff-ffffffffffff", role: "ADMIN", phone: "+99365111111", firstName: "QA", lastName: null } }));
@@ -105,7 +105,7 @@ async function setup(page: Page) {
       { deliveryWindowStartAt: "2026-11-29T04:00:00Z", deliveryWindowEndAt: "2026-11-29T05:00:00Z", preparationStartsAt: "2026-11-29T03:59:00Z" },
       { deliveryWindowStartAt: "2026-11-29T05:00:00Z", deliveryWindowEndAt: "2026-11-29T06:00:00Z", preparationStartsAt: "2026-11-29T04:00:01Z" },
       { deliveryWindowStartAt: fixtureOrder.deliveryWindowStartAt, deliveryWindowEndAt: fixtureOrder.deliveryWindowEndAt, preparationStartsAt: fixtureOrder.preparationStartsAt },
-    ] };
+    ].map((slot) => exactTime ? { ...slot, scheduledDeliveryAt: slot.deliveryWindowStartAt } : slot) };
     else if (path === "/catalog/admin/products") json = [{ id: lagmanId, name: "Lagman", slug: "lagman", description: "", isActive: true, pricingType: "FIXED", price: 30, minPrice: 30, variants: [], categoryId: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb", category: { id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb", name: "Tagamlar", sortOrder: 1, isActive: true }, displayImageUrl: null }];
     else if (path === "/orders/assisted/customers") json = { items: [] };
     else if (path === "/delivery/config") json = { distancePricingEnabled: false, welayats: [] };
@@ -117,7 +117,7 @@ async function setup(page: Page) {
   return { calls, creates, quotes, startPreparation: () => { ready = true; } };
 }
 
-test("planned order shows the window in Ashgabat time and activates packing only when the server allows it", async ({ page }, info) => {
+test("planned order shows a single Ashgabat hour and printing before preparation while packing stays guarded", async ({ page }, info) => {
   const api = await setup(page); const errors: string[] = []; page.on("pageerror", (error) => errors.push(error.message));
   await page.goto("/orders");
   const summary = page.getByTestId(`order-kanban-summary-${orderId}`);
@@ -127,19 +127,22 @@ test("planned order shows the window in Ashgabat time and activates packing only
     requestAnimationFrame(() => requestAnimationFrame(() => element.setAttribute("data-qa-expand-paint-ms", String(performance.now() - started))));
   }, { once: true }));
   const began = Date.now(); await summary.click();
-  await expect(page.getByTestId(`order-delivery-window-${orderId}`)).toContainText("18:00–19:00");
-  await expect(page.getByTestId(`order-delivery-window-${orderId}`)).toContainText("17:10");
+  await expect(page.getByTestId(`order-delivery-window-${orderId}`)).toContainText("18:00");
+  await expect(page.getByTestId(`order-delivery-window-${orderId}`)).not.toContainText("19:00");
+  await expect(page.getByTestId(`order-delivery-window-${orderId}`)).not.toContainText("17:10");
   const expandMs = Date.now() - began;
   await expect.poll(() => summary.getAttribute("data-qa-expand-paint-ms")).not.toBeNull();
   const expandPaintMs = Number(await summary.getAttribute("data-qa-expand-paint-ms"));
-  for (const name of ["order-confirm-packing", "order-kanban-print", "order-kanban-complete"]) await expect(page.getByTestId(`${name}-${orderId}`)).toHaveCount(0);
+  for (const name of ["order-confirm-packing", "order-kanban-complete"]) await expect(page.getByTestId(`${name}-${orderId}`)).toHaveCount(0);
+  await expect(page.getByTestId(`order-kanban-print-${orderId}`)).toBeVisible();
   await page.screenshot({ path: info.outputPath("scheduled-order.png") });
   api.startPreparation();
   await page.getByRole("button", { name: "Täzelemek", exact: true }).click();
   await expect(page.getByTestId(`order-confirm-packing-${orderId}`)).toBeVisible();
   await expect(page.getByTestId(`order-kanban-complete-${orderId}`)).toHaveCount(0);
   await page.getByTestId("orders-view-table").click();
-  await expect(page.getByTestId(`order-delivery-window-${orderId}`)).toContainText("18:00–19:00");
+  await expect(page.getByTestId(`order-delivery-window-${orderId}`)).toContainText("18:00");
+  await expect(page.getByTestId(`order-delivery-window-${orderId}`)).not.toContainText("19:00");
   expect(errors).toEqual([]);
   const metrics = await page.evaluate(() => (window as unknown as { scheduleMetrics: unknown }).scheduleMetrics);
   const report = JSON.stringify({ metrics, expandMs, expandPaintMs, requests: api.calls });
@@ -147,9 +150,9 @@ test("planned order shows the window in Ashgabat time and activates packing only
   await info.attach("scheduled-performance.json", { body: report, contentType: "application/json" });
 });
 
-test("phone checkout hides elapsed slots despite a wrong browser clock and submits the selected hour", async ({ page }) => {
+for (const exactTime of [true, false]) test(`phone checkout submits one hour with ${exactTime ? 'exact-time API' : 'legacy API compatibility'} despite a wrong browser clock`, async ({ page }) => {
   await page.clock.install({ time: new Date("2040-01-01T00:00:00Z") });
-  const api = await setup(page);
+  const api = await setup(page, exactTime);
   await page.goto("/orders/new");
   await page.getByTestId(`assisted-product-plus-${lagmanId}`).click();
   await page.getByTestId("assisted-order-submit").click();
@@ -159,15 +162,19 @@ test("phone checkout hides elapsed slots despite a wrong browser clock and submi
   await page.clock.runFor(1500);
   await expect(selector.locator('option[value="2026-11-29T05:00:00Z"]')).toHaveCount(0);
   await selector.selectOption(fixtureOrder.deliveryWindowStartAt);
+  await expect(selector.locator(`option[value="${fixtureOrder.deliveryWindowStartAt}"]`)).toHaveText("Şu gün, 18:00");
   await expect.poll(() => api.quotes.length).toBe(1);
-  expect(api.quotes[0]).toMatchObject({ deliveryWindowStartAt: fixtureOrder.deliveryWindowStartAt, deliveryWindowEndAt: fixtureOrder.deliveryWindowEndAt });
+  const selection = exactTime ? { scheduledDeliveryAt: fixtureOrder.deliveryWindowStartAt } : { deliveryWindowStartAt: fixtureOrder.deliveryWindowStartAt, deliveryWindowEndAt: fixtureOrder.deliveryWindowEndAt };
+  expect(api.quotes[0]).toMatchObject(selection);
+  if (exactTime) expect(api.quotes[0]).not.toHaveProperty("deliveryWindowStartAt");
   await page.getByTestId("assisted-order-phone").fill("+99365112233");
   await page.getByTestId("assisted-order-address").fill("LOCAL TEST — salgy 7");
   await page.getByTestId("assisted-order-submit").click();
   await page.getByTestId("assisted-order-submit").click();
   await expect(page.getByTestId("assisted-order-success-another")).toBeVisible();
   expect(api.creates).toHaveLength(1);
-  expect(api.creates[0]).toMatchObject({ deliveryWindowStartAt: fixtureOrder.deliveryWindowStartAt, deliveryWindowEndAt: fixtureOrder.deliveryWindowEndAt });
+  expect(api.creates[0]).toMatchObject(selection);
+  if (exactTime) expect(api.creates[0]).not.toHaveProperty("deliveryWindowStartAt");
   expect(api.creates[0]).not.toHaveProperty("preparationStartsAt");
   const reads = api.calls.filter((path) => path === "/orders/delivery-slots").length;
   expect(reads).toBe(1);

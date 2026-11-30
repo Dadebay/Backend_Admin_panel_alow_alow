@@ -474,7 +474,7 @@ export function OrderBoard({
                 <button type="button" className="primary-button compact" data-testid={`order-table-complete-${order.id}`} disabled={pending} onClick={() => setCompletingOrder(order)}>
                   {i18nText("Завершить заказ")}</button>
               )}
-              {["OPERATOR", "ADMIN", "SUPER_ADMIN"].includes(role) && !order.isPreparationPending && (
+              {["OPERATOR", "ADMIN", "SUPER_ADMIN"].includes(role) && (
                 <button
                   type="button"
                   aria-label={i18nText("Печать чека")}

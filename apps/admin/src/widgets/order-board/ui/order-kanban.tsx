@@ -338,7 +338,7 @@ function OrderCard({
               {t("kanban.finish")}
             </button>
           )}
-          {["OPERATOR", "ADMIN", "SUPER_ADMIN"].includes(role) && !order.isPreparationPending && (
+          {["OPERATOR", "ADMIN", "SUPER_ADMIN"].includes(role) && (
             <button
               type="button"
               className="secondary-button compact"

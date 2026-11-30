@@ -3174,6 +3174,11 @@ export interface components {
             items: components["schemas"]["CreateOrderItemDto"][];
         };
         DeliverySlotResponseDto: {
+            /**
+             * Format: date-time
+             * @description The offered exact delivery time. Legacy window fields are retained for installed clients.
+             */
+            scheduledDeliveryAt?: string;
             /** Format: date-time */
             deliveryWindowStartAt: string;
             /** Format: date-time */
@@ -3197,6 +3202,11 @@ export interface components {
             quantity: number;
         };
         QuoteOrderDto: {
+            /**
+             * Format: date-time
+             * @description An offered same-day delivery time, for example 17:00 Asia/Ashgabat. Send this alone; the legacy window pair remains accepted for installed clients.
+             */
+            scheduledDeliveryAt?: string;
             /**
              * Format: date-time
              * @description Start of an offered same-day delivery window. Omit both times for immediate delivery.
@@ -3292,6 +3302,11 @@ export interface components {
             code?: "OUTSIDE_DELIVERY_AREA" | "DELIVERY_LOCATION_REQUIRED";
         };
         CreateOrderDto: {
+            /**
+             * Format: date-time
+             * @description An offered same-day delivery time, for example 17:00 Asia/Ashgabat. Send this alone; the legacy window pair remains accepted for installed clients.
+             */
+            scheduledDeliveryAt?: string;
             /**
              * Format: date-time
              * @description Start of an offered same-day delivery window. Omit both times for immediate delivery.
@@ -3483,13 +3498,18 @@ export interface components {
             actor: components["schemas"]["OrderTransitionActorResponseDto"];
         };
         OrderResponseDto: {
+            /**
+             * Format: date-time
+             * @description Selected delivery time; null for ASAP orders.
+             */
+            scheduledDeliveryAt?: string | null;
             /** Format: date-time */
             deliveryWindowStartAt?: string | null;
             /** Format: date-time */
             deliveryWindowEndAt?: string | null;
             /** Format: date-time */
             preparationStartsAt?: string | null;
-            /** @description Server-clock verdict; planned orders cannot be packed or printed before preparation starts. */
+            /** @description Server-clock verdict; planned orders cannot be packed before preparation starts. Receipts print immediately. */
             isPreparationPending?: boolean;
             /** @description Server-computed: delivery cannot be completed before the selected window starts */
             isDeliveryWindowPending?: boolean;
@@ -3590,6 +3610,11 @@ export interface components {
             items: components["schemas"]["AssistedCustomerResponseDto"][];
         };
         CreateAssistedOrderDto: {
+            /**
+             * Format: date-time
+             * @description An offered same-day delivery time, for example 17:00 Asia/Ashgabat. Send this alone; the legacy window pair remains accepted for installed clients.
+             */
+            scheduledDeliveryAt?: string;
             /**
              * Format: date-time
              * @description Start of an offered same-day delivery window. Omit both times for immediate delivery.

@@ -33,7 +33,7 @@ import {
   useGeocodeSearch,
   type GeocodeSearchResult,
 } from "@/src/entities/geocoding";
-import { deliveryTime, useDeliverySlots, useScheduledOrderQuote, OrderDeliveryWindow, type Order } from "@/src/entities/order";
+import { deliveryTime, deliverySelection as deliveryTimeFields, useDeliverySlots, useScheduledOrderQuote, OrderDeliveryWindow, type Order } from "@/src/entities/order";
 import {
   type CreateAssistedOrderBody,
   useAssistedOrderActions,
@@ -355,7 +355,7 @@ export default function AssistedOrderDialog({
   const selectedSavedAddress = selectedCustomer?.addresses.find(
     (address) => address.id === selectedAddressId,
   );
-  const scheduledQuote = useScheduledOrderQuote({ items: deliveryItems, deliveryEtrapId: selectedSavedAddress?.deliveryEtrapId ?? (selectedDeliveryEtrapId ? Number(selectedDeliveryEtrapId) : undefined), latitude: coordinates?.latitude, longitude: coordinates?.longitude, ...(selectedSlot ? { deliveryWindowStartAt: selectedSlot.deliveryWindowStartAt, deliveryWindowEndAt: selectedSlot.deliveryWindowEndAt } : {}) }, !createdOrder && step !== "menu" && Boolean(selectedSlot));
+  const scheduledQuote = useScheduledOrderQuote({ items: deliveryItems, deliveryEtrapId: selectedSavedAddress?.deliveryEtrapId ?? (selectedDeliveryEtrapId ? Number(selectedDeliveryEtrapId) : undefined), latitude: coordinates?.latitude, longitude: coordinates?.longitude, ...(selectedSlot ? deliveryTimeFields(selectedSlot) : {}) }, !createdOrder && step !== "menu" && Boolean(selectedSlot));
   const suggestedDeliveryEtrap = deliveryQuote.data?.etrap ?? null;
   const savedAddressQuote = useDeliveryTariffQuote(
     selectedSavedAddress?.deliveryEtrapId ??
@@ -727,7 +727,7 @@ export default function AssistedOrderDialog({
       return;
     }
     const body = {
-      ...(selectedSlot ? { deliveryWindowStartAt: selectedSlot.deliveryWindowStartAt, deliveryWindowEndAt: selectedSlot.deliveryWindowEndAt } : {}),
+      ...(selectedSlot ? deliveryTimeFields(selectedSlot) : {}),
       customerPhone: values.customerPhone,
       customerFirstName: values.customerFirstName,
       customerLastName: values.customerLastName,

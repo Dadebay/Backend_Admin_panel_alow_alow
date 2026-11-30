@@ -333,7 +333,7 @@ test("owner explores reports, server pagination, cache and localized filters", a
   const requestCount = state.requests.length;
   await changeLanguage(page, "tk");
   await expect(page.getByTestId("analytics-header")).toContainText(
-    "Müşderi analitikasy",
+    "Müşderileriň seljermesi",
   );
   await expect(page.getByTestId("analytics-from")).toHaveValue("2025-02-01");
   expect(state.requests).toHaveLength(requestCount);

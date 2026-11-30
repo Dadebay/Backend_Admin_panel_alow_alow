@@ -5,7 +5,7 @@ infrastructure. It records names, responsibilities and recovery procedures,
 never secret values. Update it in the same commit whenever a host, public URL,
 port, service, volume, GitHub setting, registry or deployment branch changes.
 
-Last audited: 2026-11-30 14:15 Asia/Ashgabat (admin release; topology unchanged).
+Last audited: 2026-11-30 17:18 Asia/Ashgabat (delivery-hour admin release; topology unchanged).
 
 ## Current answer: production only
 
@@ -466,3 +466,24 @@ release manifests and deployment result are retained under
 Release references and verification metadata were also copied into the existing
 private Desktop backup's `Admin-Guncellemesi_2026-11-30_14-15` folder.
 See `ADMIN_PRODUCTION_RELEASE_2026-11-30.md` for verification and rollback.
+
+## Current admin delivery-hour view — 2026-11-30 17:18
+
+At the owner's request, the production admin now shows only the chosen delivery
+hour, including 22:00 for order #15, and omits the preparation/printing timestamp.
+Its image is `alowalow-local-admin:sha-b5a5a4afdc5e6661ee12e41dd4bade5e63f9cdfd`,
+promoted at 17:18:19 Asia/Ashgabat. API remains `e22097c`, migration `619d184`;
+every non-admin container ID and runtime env hash is unchanged. Ports, networks,
+secrets and volumes are unchanged. No migration, seed or production-data mutation
+was performed.
+
+The documented workstation archive fallback verified the 24,660,105-byte image
+archive, loaded-image fingerprint, all 68 served files and three public entry
+assets. The immutable image passed six desktop/mobile browser checks before
+transfer. API/admin health and HTTPS checks passed before atomic promotion.
+`.release.previous.env` retains API `e22097c` / admin `2dd0cc5`. The preceding
+admin image archive and release manifests are retained under
+`/opt/alowalow/production/maintenance/scheduled-labels-20261130-b5a5a4a`.
+Private workstation evidence is in `work/scheduled-label-cleanup-20261130/`.
+See `SCHEDULED_LABELS_QA_2026-11-30.md` for validation and the read-only #15
+receipt verification. This release did not reprint or reset any receipt task.

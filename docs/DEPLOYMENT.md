@@ -552,3 +552,32 @@ Use the saved previous release with the same Compose files and
 rollback; verify health and public assets before promoting that manifest.
 No `main` push or full-stack deployment was used. Details and observed QA limits:
 `ADMIN_PRODUCTION_RELEASE_2026-11-30.md`.
+
+## Selected delivery hour admin release — 2026-11-30 17:18
+
+The owner requested correcting the live admin's 22:00–23:00 display to the
+selected 22:00 and removing its preparation/printing-start caption. Source was
+isolated from the dirty worktree, based on the deployed admin plus its prior
+verification-only corrections. The generated contract was taken unchanged from
+the already released API `e22097c`; no backend source was deployed here.
+
+Typecheck/build, 223 Node checks, lint (zero errors; 13 existing warnings), zero-
+finding full/production audits and six browser cases passed. Browser cases ran
+against the exact immutable Linux amd64 Nginx image under its 64 MB bound;
+its complete static-file inventory, revision and loaded-image fingerprint were
+verified after authenticated transfer. The existing documented domestic archive
+fallback replaced only admin, with the shared deployment lock, compare-before-
+switch guard, previous-image/release backup and automatic admin-only rollback.
+
+At 17:18:19 Asia/Ashgabat, all 68 static files, three public entry assets,
+HTTPS and API health checks passed before atomic release-manifest promotion.
+API `e22097c`, migration `619d184`, every non-admin container ID, runtime env,
+ports and volumes were preserved. No production order/cancellation/retry/reprint,
+migration or seed was created. Order #15's existing two ORDER tasks were read
+only and were already DELIVERED at 17:07:32.603 and 17:07:36.087.
+
+For an admin rollback, `.release.previous.env` retains API `e22097c` and admin
+`2dd0cc5`; replace admin alone with `--no-deps` after reviewing the manifest.
+No database restore is required. The rollback restores the former range/caption
+presentation while leaving the immediate-printing API behavior intact. Recovery
+records are in the per-release maintenance folder recorded in INFRASTRUCTURE.md.

@@ -2320,7 +2320,8 @@ inventory reservations and 15-minute customer cancellation remain unchanged.
 Customer history/tracking displays one selected hour and expired choices use
 server time plus monotonic elapsed time. Details: `docs/SCHEDULED_DELIVERY.md`.
 The backend amendment is live in production as `e22097c` since 2026-11-30
-16:59:36 Asia/Ashgabat. Updated admin presentation remains local source; the
+16:59:36 Asia/Ashgabat. Admin presentation is live as `b5a5a4a` since 17:18:19,
+showing the selected hour alone with no preparation/printing-start caption. The
 customer debug app is installed on the connected Android against production.
 
 ## Preparation timing, receipt copies and ordering hours — 2026-09-24

@@ -2,8 +2,11 @@
 
 Accepted 2026-11-29: the customer selects one-hour windows today; operations see
 bookings immediately, and preparation plus receipt printing starts when due.
-The feature is local-only until an authorized deployment of API, migration,
-admin and customer app. No production deployment was performed for this task.
+The backend and additive migration were published with owner authorization on
+2026-11-30 (code revision `619d184`). The existing production admin remains at
+`c55c6c6` by request; its new planned labels are still local. Mobile clients can
+use the live scheduling API. Backend preparation/delivery guards also protect
+older clients. See `BACKEND_PRODUCTION_RELEASE_2026-11-30.md`.
 
 ## Policy and API
 

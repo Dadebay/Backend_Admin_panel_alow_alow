@@ -5,7 +5,7 @@ infrastructure. It records names, responsibilities and recovery procedures,
 never secret values. Update it in the same commit whenever a host, public URL,
 port, service, volume, GitHub setting, registry or deployment branch changes.
 
-Last audited: 2026-09-12.
+Last audited: 2026-11-30 (backend release; topology unchanged).
 
 ## Current answer: production only
 
@@ -325,8 +325,9 @@ was transferred over the existing ED25519 SSH access. No registry credential
 was stored on the VDS. A local Compose override sets `pull_policy: never` only
 for API, migration and admin; `.release.previous.env` remains the rollback
 manifest. Migration and every Compose health check passed before Nginx reload.
-The active `.release.env` temporarily references the three
-`alowalow-local-*:sha-890703c...` images. The next successful standard GitHub
+At that historical switch, `.release.env` referenced the three
+`alowalow-local-*:sha-890703c...` images. The current references are recorded
+in the dated release section below. The next successful standard GitHub
 deploy will replace those references with GHCR digests. This is an audited
 one-release fallback, not the new automatic deployment design; a stable
 domestic runner or Telecom-approved inbound transport is still required.
@@ -421,3 +422,23 @@ and PID files are under `/tmp/a7-courier-map-live/`; the demo runner is
 left running for the user's interactive demonstration. Stop only this demo's
 Node process, its native database/Redis and the `alowalow-routing` Compose
 project when the user finishes; do not stop workstation printing.
+
+## Current backend-only release — 2026-11-30
+
+Re-audited at 12:28 Asia/Ashgabat. The API and migration image references are
+`alowalow-local-api:sha-619d184ce7ced635cef77f51c33c78cbec7a8cee` and
+`alowalow-local-migration:sha-619d184ce7ced635cef77f51c33c78cbec7a8cee`.
+The admin is still
+`alowalow-local-admin:sha-c55c6c6f608f17d8c35239551ffd809bf5a82e8d`
+and its container was not replaced. The documented authenticated workstation
+archive fallback was used for this authorized backend-only release.
+`.release.env` promotes only API/migration references; `.release.previous.env`
+retains the previous working release. Runtime env, all other container IDs,
+hosts, ports, private networks and persistent volumes are unchanged.
+
+A verified full off-host recovery copy now exists on the owner's Mac Desktop at
+`/Users/dadebay/Desktop/A7-tagam-Production-Backup_2026-11-30_11-42-00`,
+with a fresher pre-switch dump in `Son-Veriler_Backend-Gecisi-Oncesi`.
+Both dumps passed isolated restore checks; every current S3 object is covered.
+This one-time private backup does not establish automated encrypted retention
+or external monitoring. Details: `BACKEND_PRODUCTION_RELEASE_2026-11-30.md`.

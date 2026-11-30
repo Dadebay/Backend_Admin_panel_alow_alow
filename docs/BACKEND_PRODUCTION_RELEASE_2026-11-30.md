@@ -1,54 +1,106 @@
 # Backend-only production release — 2026-11-30
 
-The owner authorized publishing the current backend features while retaining
-the existing production admin. They explicitly approved the two additive schema
-migrations and preservation of all current production data. No local database
-or seed is to be imported.
+Production API and migration images were published successfully at 12:28
+Asia/Ashgabat from code revision
+`619d184ce7ced635cef77f51c33c78cbec7a8cee` on
+`codex/backend-production-20261130`. The owner authorized backend features and
+additive schema changes while preserving all current data and retaining the
+existing admin. No local database, seed or admin source was deployed.
 
-The release includes same-day delivery windows and durable delayed printing,
-customer analytics ingestion/reports, audited owner OTP inspection, delivery-fee
-correction, and the pending cancellation-print priority backend change. Existing
-customer requests without delivery windows remain immediate orders. Existing
-print agents retain their protocol. The old admin does not display the new
-scheduled-order labels; backend timing guards still apply.
+The backend now supports same-day one-hour delivery windows with durable delayed
+receipt printing, customer analytics, audited owner OTP inspection, versioned
+delivery-fee correction, cancellation-print priority and Redis connection
+robustness. Requests without delivery windows retain immediate delivery.
+Existing print agents retain their protocol. The old production admin does not
+show the new planned labels; the new API still enforces preparation and delivery
+timing. The updated admin remains local pending the owner's later release.
 
-## Preservation and recovery
+## Production state and preservation
 
-A consistent PostgreSQL custom-format dump, all 2,602 S3 media objects, current
-API/migration/admin images, release manifests and protected runtime/Compose
-configuration are archived at the private desktop folder
+- API: `alowalow-local-api:sha-619d184ce7ced635cef77f51c33c78cbec7a8cee`.
+- Migration: `alowalow-local-migration:sha-619d184ce7ced635cef77f51c33c78cbec7a8cee`.
+- Admin remains `alowalow-local-admin:sha-c55c6c6f608f17d8c35239551ffd809bf5a82e8d`,
+  with the exact same container ID.
+- Only `20261129100000_customer_analytics` and
+  `20261129180000_scheduled_delivery` were pending and applied (51 to 53).
+  New analytics storage and nullable order timestamps preserve older clients.
+- Every row's original columns in all 57 existing tables were compared by
+  content fingerprints before and after migration, including original migration
+  history. All matched: 2,283 users, 1,321 orders and owner balance 50.50.
+- Admin, PostgreSQL, Redis, MinIO, routing, tiles and geocoding container IDs
+  remained unchanged. Runtime configuration, secrets, ports and volumes were
+  preserved. Only the API container was replaced.
+
+## Verified recovery copies
+
+The protected Desktop folder is
 `/Users/dadebay/Desktop/A7-tagam-Production-Backup_2026-11-30_11-42-00`.
-The server copy is under
+The server full-backup copy is
 `/opt/alowalow/production/maintenance/pre-backend-2026-11-30_11-42-00`.
-Neither archive nor credentials belong in Git. The database dump was restored
-into an isolated temporary database; all 57 table counts, 2,283 users, 1,318
-orders and the requested owner's 50.50 balance matched. The temporary database
-was removed after verification. Desktop archive transfer/checksum verification
-must finish before the production rollout.
+The original complete archive set is 934,340,619 bytes: consistent PostgreSQL
+custom dump, all 2,602 S3 objects, the previously working API/migration/admin
+images, release manifests and private runtime/Compose configuration. Transfer
+SHA-256 and full archive-read checks passed. Its 11:42 snapshot (1,318 orders)
+was restored and verified in an isolated temporary database.
 
-Apply only `20261129100000_customer_analytics` and
-`20261129180000_scheduled_delivery`. They add tables/enums/indexes and three
-nullable order timestamps; historical records remain unchanged.
-Do not drop these additions for a code rollback. Before reverting to an API
-without delivery timing guards, handle any newly created pending scheduled
-bookings through the current API. Database restoration is a separate recovery
-operation and must account for orders placed after the snapshot.
+`Son-Veriler_Backend-Gecisi-Oncesi` contains an additional fresh 9,735,308-byte
+production dump taken immediately before migration at 12:27:59 Asia/Ashgabat,
+plus before/after fingerprints and release evidence. That newer snapshot was
+also restored successfully: all 57 table counts, 2,283 users, 1,321 orders and
+balance 50.50 matched; the temporary database was removed. A fresh S3 listing
+confirmed all current 2,602 objects are covered by the Desktop media archive.
+No backup, runtime credential or customer payload is committed to Git.
 
-## Candidate checks
+For code recovery, `.release.previous.env` retains the prior working images.
+Keep the additive schema. Before reverting to an API without timing guards,
+handle new pending scheduled bookings through the current API without losing
+promised delivery times; fix forward when an old API cannot preserve them.
+Database restoration is a separate recovery operation and must account for
+orders placed after the snapshot. Do not overwrite live data to undo a code
+release.
 
-API lint/build and regenerated OpenAPI/types pass. Both all-dependency and
-production-only audits report zero vulnerabilities after exact API dependency
-updates. Supported major lines are retained for application dependencies;
-transitive glob/minimatch overrides remove their reported vulnerable ranges.
-Vitest/coverage move together to 4.1.12. Two test-fixture problems were corrected:
-generated phone numbers now always use a valid Turkmen mobile prefix, and the
-page-access, inventory and operations suites keep a listening HTTP server
-instead of reopening ephemeral listeners around concurrent requests.
-The focused scheduling/page-access 11 tests pass. Full coverage,
-container checks, artifact checksums and production smoke checks remain required.
+## Verification
 
-Build and transfer only immutable Linux amd64 API and migration images. Preserve
-the current admin image and container ID. Use the existing authenticated domestic
-SSH/image-archive fallback with checksum, revision, protected manifests and
-health-check controls; never build application code on the VDS. Roll out only
-the API with `--no-deps`, leaving admin, database and other services in place.
+API lint, build, regenerated OpenAPI/types and full coverage checks passed:
+512 tests passed, one explicit opt-in live proof skipped; 53 suites passed and
+one skipped. Coverage: 92.48% statements, 81.86% branches, 93.48% functions and
+93.60% lines. Full and production-only dependency audits both report zero
+vulnerabilities. Exact dependency/security overrides are pinned in the API's
+independent lockfile. Vitest and coverage use matching 4.1.12 versions.
+Valid Turkmen phone fixtures and persistent HTTP test listeners remove existing
+fixture failures without changing application behavior. Existing print-agent
+Go tests passed.
+
+Linux amd64 API/migration images passed revision, checksum and loaded-content
+checks; Argon2 and Sharp native operations passed in the runtime image.
+A restored production-data copy was upgraded from 51 to 53 migrations and
+exercised through the actual candidate API: legacy wallet/admin endpoints,
+scheduled quotes and idempotent creation, two delayed receipt tasks, early-print
+rejection, cancellation, versioned fee correction, owner analytics and no-store
+login inspection. All 57 original table counts and historical immediate orders
+were preserved. The candidate container and temporary database were removed.
+
+Production smoke checks passed for health, valid TLS ingress, three cafes and
+473 products, protected new-route authentication and guest request validation.
+No synthetic production order was created. Owner-authenticated production HTTP
+checks were not run because the phone was disconnected; the authenticated
+flows above were verified on the restored local copy, and the owner continues
+mobile testing against the live API.
+
+## Delivery method and evidence
+
+The existing documented domestic-workstation archive fallback built images
+from the isolated backend source and transferred them over authenticated SSH.
+No application build ran on the VDS and no registry token was stored there.
+Only migration and API were invoked with `--no-deps`; no push to `main` or
+full-stack/admin deployment was performed. An exclusive deployment lock,
+pre-switch dump, fingerprints, bounded health checks, rollback guard and atomic
+release-manifest promotion protected the switch.
+
+The 449,882,669-byte backend image archive SHA-256 is
+`68b4ff5f741f985293d73fc66abf9616f4cfafe359c47821cf0352dcb0385a70`.
+Protected execution records are under
+`/opt/alowalow/production/maintenance/backend-release-20261130-619d184`
+and the workstation's ignored `work/backend-release-20261130` directory.
+The Desktop recovery folder also contains the release result, source revision,
+artifact manifest and restore/media verification reports.

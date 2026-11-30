@@ -496,3 +496,32 @@ be restored while retaining the additive column. After a removal, old code does
 not filter `deletedAt` and could expose removed identities or reactivate them.
 Preserve the database and fix forward; never restore the backup over live orders
 to reverse a staff removal.
+
+## Backend-only rollout record — 2026-11-30
+
+The owner explicitly retained the current production admin while approving API
+features and additive migrations. After lint/build/contract, 512 passing tests,
+coverage and zero-vulnerability full/production audits, immutable Linux amd64
+API/migration images for `619d184` were transferred by the documented domestic
+SSH archive fallback. Archive SHA-256, revision/native-runtime probes and loaded
+image contents were checked before the switch; the VDS did not build code.
+
+A full Desktop backup and restore test preceded publication. With the old API
+stopped, a fresh dump and all original-column row fingerprints were captured.
+Only `20261129100000_customer_analytics` and
+`20261129180000_scheduled_delivery` were applied. All existing rows matched
+before/after (57 tables, 2,283 users, 1,321 orders); owner balance 50.50 remained.
+Only the API was replaced with Compose `--no-deps`; the admin's exact container,
+all supporting services, environment and volumes remained unchanged.
+Health, TLS and public/authorization validation smoke passed before atomic
+`.release.env` promotion at 12:28 Asia/Ashgabat. No production test order was
+created. Authenticated feature flows were exercised on a restored local copy;
+owner-authenticated production HTTP checks were unavailable after the phone
+was disconnected. No `main` push or admin release was performed.
+
+`.release.previous.env` and backed-up old images support guarded code recovery.
+Do not downgrade past scheduled-delivery guards while new pending bookings need
+their delivery times enforced. Keep additive columns; do not restore a database
+over new live orders to reverse code. See
+`BACKEND_PRODUCTION_RELEASE_2026-11-30.md` and the Desktop `GERI-YUKLEME.md`
+for exact references, verified snapshots and evidence locations.

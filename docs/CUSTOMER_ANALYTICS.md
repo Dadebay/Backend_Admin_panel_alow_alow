@@ -175,3 +175,8 @@ orders, duplicate product lines and raw cursor export. Flutter tests cover disk
 reopen, retries, expiry, queue bounds, account changes (including the HTTP
 interceptor), acknowledgement loss and concurrent flushes. Mock/demo mode does
 not send backend analytics.
+
+Production status — 2026-11-30: the analytics migration and backend are live in
+API revision `619d184`. The existing production admin is retained by request;
+its new analytics workspace remains local. See
+`BACKEND_PRODUCTION_RELEASE_2026-11-30.md` for verification and recovery evidence.

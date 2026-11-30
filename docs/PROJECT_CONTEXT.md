@@ -2868,3 +2868,15 @@ independent of workstation timezone or UI language. Dates are
 `DD.MM.YYYY, HH:mm` in 24-hour notation; filter input is converted from Ashgabat
 local time to UTC before calling the API. Reference styling uses light surfaces,
 compact code badges and status pills within the admin palette.
+
+## Backend production release — 2026-11-30
+
+The owner authorized backend-only publication with additive schema migrations
+and preserved production data. API/migration code revision `619d184` is live;
+`20261129100000_customer_analytics` and
+`20261129180000_scheduled_delivery` are applied. Existing rows in all 57 tables
+were verified unchanged, including 1,321 orders and owner balance 50.50.
+The admin remains at `c55c6c6`; its new local planned-order UI, translations and
+other pending edits were deliberately not published. Backend timing guards apply
+to old clients too. Recovery copies, exact image references and verification
+limits are recorded in `BACKEND_PRODUCTION_RELEASE_2026-11-30.md`.

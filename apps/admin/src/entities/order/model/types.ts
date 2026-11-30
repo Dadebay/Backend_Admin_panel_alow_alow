@@ -106,10 +106,19 @@ export function previousOrderStatus(role: Role, status: OrderStatus) {
     : undefined;
 }
 
+const prePickupEditableStatuses: OrderStatus[] = ["COOKING", "READY", "ASSIGNED_TO_COURIER"];
+
 export function canAdministratorEditOrder(role: Role, status: OrderStatus) {
   return (
     ["ADMIN", "SUPER_ADMIN"].includes(role) &&
-    ["COOKING", "READY", "ASSIGNED_TO_COURIER"].includes(status)
+    prePickupEditableStatuses.includes(status)
+  );
+}
+
+export function canEditOrderDeliveryFee(role: Role, status: OrderStatus) {
+  return (
+    ["OPERATOR", "ADMIN", "SUPER_ADMIN"].includes(role) &&
+    prePickupEditableStatuses.includes(status)
   );
 }
 

@@ -1,3 +1,4 @@
+import { useI18n } from "@/src/shared/i18n";
 import { catalogPageRange } from "../model/catalog-pagination";
 
 export function CatalogPagination({
@@ -15,19 +16,20 @@ export function CatalogPagination({
   isFetching: boolean;
   onPageChange: (page: number) => void;
 }) {
+  const { translateMessage: i18nText } = useI18n();
   if (total <= 0) return null;
   const range = catalogPageRange(page, pageSize, total);
 
   return (
     <nav
       aria-busy={isFetching}
-      aria-label="Страницы каталога"
+      aria-label={i18nText("Страницы каталога")}
       className="table-pagination"
       data-testid="catalog-product-pagination"
     >
       <span data-testid="catalog-product-pagination-range">
-        {range.start}–{range.end} из {total}
-        {isFetching ? " · обновляем…" : ""}
+        {range.start}–{range.end} {i18nText("из")}{total}
+        {isFetching ? i18nText(" · обновляем…") : ""}
       </span>
       <div>
         <button
@@ -37,8 +39,7 @@ export function CatalogPagination({
           type="button"
           onClick={() => onPageChange(page - 1)}
         >
-          Назад
-        </button>
+          {i18nText("Назад")}</button>
         <span aria-live="polite">
           {page} / {totalPages}
         </span>
@@ -49,8 +50,7 @@ export function CatalogPagination({
           type="button"
           onClick={() => onPageChange(page + 1)}
         >
-          Далее
-        </button>
+          {i18nText("Далее")}</button>
       </div>
     </nav>
   );

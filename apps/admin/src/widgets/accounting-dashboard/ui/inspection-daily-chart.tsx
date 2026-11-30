@@ -1,3 +1,4 @@
+import { useI18n } from "@/src/shared/i18n";
 import { useId } from "react";
 export function DailyChart({
   title,
@@ -10,6 +11,7 @@ export function DailyChart({
   rows: { date: string; value: number; secondary?: number }[];
   onSelectDay: (date: string) => void;
 }) {
+  const { translateMessage: i18nText } = useI18n();
   const id = useId();
   const width = 680,
     height = 230,
@@ -27,17 +29,15 @@ export function DailyChart({
         countGraph ? "inspection-orders-chart" : "inspection-revenue-chart"
       }
     >
-      <h3>{title}</h3>
+      <h3>{i18nText(title)}</h3>
       <div className="inspection-chart-legend">
-        <span>● {countGraph ? "Все заказы" : "Возврат денег"}</span>
-        {countGraph && <span>● Отменённые</span>}
+        <span>● {countGraph ? i18nText("Все заказы") : i18nText("Возврат денег")}</span>
+        {countGraph && <span>{i18nText("● Отменённые")}</span>}
         <small>{unit}</small>
       </div>
       <svg viewBox={`0 0 ${width} ${height}`} role="img" aria-labelledby={id}>
         <title id={id}>
-          {title}. {rows.length} дней. Данные по дням доступны в списке под
-          графиком.
-        </title>
+          {i18nText(title)}. {rows.length} {i18nText("дней. Данные по дням доступны в списке под графиком.")}</title>
         {[0, 0.5, 1].map((fraction) => (
           <g key={fraction}>
             <line
@@ -104,8 +104,7 @@ export function DailyChart({
         })}
       </svg>
       <label className="inspection-chart-day-picker">
-        Открыть заказы за день
-        <select
+        {i18nText("Открыть заказы за день")}<select
           value=""
           data-testid={
             countGraph ? "inspection-chart-day" : "inspection-revenue-day"
@@ -114,11 +113,11 @@ export function DailyChart({
             if (event.target.value) onSelectDay(event.target.value);
           }}
         >
-          <option value="">Выберите день</option>
+          <option value="">{i18nText("Выберите день")}</option>
           {rows.map((row) => (
             <option key={row.date} value={row.date}>
               {row.date.slice(8)}.{row.date.slice(5, 7)} — {row.value} {unit}
-              {countGraph ? `, отмен ${row.secondary ?? 0}` : ""}
+              {countGraph ? i18nText(", отмен {p0}", { p0: row.secondary ?? 0 }) : ""}
             </option>
           ))}
         </select>
@@ -129,8 +128,7 @@ export function DailyChart({
             countGraph ? "inspection-daily-values" : "inspection-revenue-values"
           }
         >
-          Все значения по дням
-        </summary>
+          {i18nText("Все значения по дням")}</summary>
         <div className="inspection-day-values">
           {rows.map((row) => (
             <button
@@ -145,7 +143,7 @@ export function DailyChart({
               <strong>
                 {row.value} {unit}
               </strong>
-              {countGraph && <small>Отмен: {row.secondary ?? 0}</small>}
+              {countGraph && <small>{i18nText("Отмен:")}{row.secondary ?? 0}</small>}
             </button>
           ))}
         </div>

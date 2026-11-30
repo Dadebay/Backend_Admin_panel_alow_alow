@@ -1,3 +1,4 @@
+import { translateUiText as i18nText } from "../../../shared/i18n/text.ts";
 import type { Product } from "./types";
 
 type FilterableCategory = {
@@ -119,7 +120,7 @@ export function groupProductsByCategory<TProduct extends GroupableProduct>(
 
     groups.set(categoryId, {
       id: categoryId,
-      name: category?.name ?? "Без категории",
+      name: category?.name ?? i18nText("Без категории"),
       sortOrder: category?.sortOrder ?? Number.MAX_SAFE_INTEGER,
       isActive: category?.isActive ?? false,
       products: [product],

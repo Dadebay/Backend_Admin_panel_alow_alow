@@ -1,3 +1,4 @@
+import { useI18n } from "@/src/shared/i18n";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   divIcon,
@@ -127,6 +128,7 @@ export function DeliveryZoneMap({
   fitRevision?: number;
   onDiscover?: (point: DeliveryZonePoint) => void;
 }) {
+  const { translateMessage: i18nText } = useI18n();
   const [mapStatus, setMapStatus] = useState<"loading" | "ready" | "error">(
     "loading",
   );
@@ -146,12 +148,12 @@ export function DeliveryZoneMap({
       draft.map((_point, index) =>
         divIcon({
           className: "delivery-zone-vertex-icon",
-          html: `<span aria-label="Перетащить точку ${index + 1}" data-testid="delivery-zone-map-point-${index + 1}" role="button">${index + 1}</span>`,
+          html: `<span aria-label="${i18nText("Перетащить точку {p0}", { p0: index + 1 })}" data-testid="delivery-zone-map-point-${index + 1}" role="button">${index + 1}</span>`,
           iconAnchor: [14, 14],
           iconSize: [28, 28],
         }),
       ),
-    [draft],
+    [draft, i18nText],
   );
 
   return (
@@ -231,7 +233,7 @@ export function DeliveryZoneMap({
           )}
           {draft.map((point, index) => (
             <Marker
-              alt={`Точка границы ${index + 1}`}
+              alt={i18nText("Точка границы {p0}", { p0: index + 1 })}
               draggable={editable && !discoveryMode}
               eventHandlers={{
                 dragend(event) {
@@ -249,9 +251,9 @@ export function DeliveryZoneMap({
               key={`${point.latitude}:${point.longitude}:${index}`}
               position={[point.latitude, point.longitude]}
               riseOnHover
-              title={`Перетащить точку ${index + 1}`}
+              title={i18nText("Перетащить точку {p0}", { p0: index + 1 })}
             >
-              <Tooltip direction="top">Точка {index + 1}</Tooltip>
+              <Tooltip direction="top">{i18nText("Точка")}{index + 1}</Tooltip>
             </Marker>
           ))}
         </MapContainer>
@@ -261,12 +263,9 @@ export function DeliveryZoneMap({
         <div className="delivery-zone-map-tools">
           <div>
             <strong data-testid="delivery-zone-map-point-count">
-              {draft.length} точек
-            </strong>
+              {draft.length} {i18nText("точек")}</strong>
             <span>
-              Перетаскивайте пронумерованные точки. Клик рядом со стороной
-              добавит туда новую точку. Минимум 3 точки, максимум 64.
-            </span>
+              {i18nText("Перетаскивайте пронумерованные точки. Клик рядом со стороной добавит туда новую точку. Минимум 3 точки, максимум 64.")}</span>
           </div>
           <div className="row-actions">
             <button
@@ -276,8 +275,7 @@ export function DeliveryZoneMap({
               onClick={() => onDraftChange?.(scaleDeliveryZone(draft, 0.8))}
               type="button"
             >
-              Уменьшить
-            </button>
+              {i18nText("Уменьшить")}</button>
             <button
               className="secondary-button compact"
               data-testid="delivery-zone-map-grow"
@@ -285,8 +283,7 @@ export function DeliveryZoneMap({
               onClick={() => onDraftChange?.(scaleDeliveryZone(draft, 1.25))}
               type="button"
             >
-              Увеличить
-            </button>
+              {i18nText("Увеличить")}</button>
             <button
               className="secondary-button compact"
               data-testid="delivery-zone-map-undo"
@@ -294,8 +291,7 @@ export function DeliveryZoneMap({
               onClick={() => onDraftChange?.(draft.slice(0, -1))}
               type="button"
             >
-              Отменить точку
-            </button>
+              {i18nText("Отменить точку")}</button>
             <button
               className="text-button compact"
               data-testid="delivery-zone-map-clear"
@@ -303,8 +299,7 @@ export function DeliveryZoneMap({
               onClick={() => onDraftChange?.([])}
               type="button"
             >
-              Очистить границу
-            </button>
+              {i18nText("Очистить границу")}</button>
           </div>
         </div>
       )}
@@ -314,9 +309,9 @@ export function DeliveryZoneMap({
         data-testid="delivery-zone-map-status"
         role="status"
       >
-        {mapStatus === "loading" && "Карта зон загружается…"}
-        {mapStatus === "ready" && "Карта зон готова"}
-        {mapStatus === "error" && "Не удалось загрузить слой карты"}
+        {mapStatus === "loading" && i18nText("Карта зон загружается…")}
+        {mapStatus === "ready" && i18nText("Карта зон готова")}
+        {mapStatus === "error" && i18nText("Не удалось загрузить слой карты")}
       </div>
     </section>
   );

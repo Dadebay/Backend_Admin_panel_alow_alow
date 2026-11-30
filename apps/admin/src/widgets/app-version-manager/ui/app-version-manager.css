@@ -130,7 +130,7 @@
   border-radius: 20px;
   padding: 28px;
   color: #062f5e;
-  background: #fef7e7;
+  background: var(--surface);
   max-height: calc(100dvh - 32px);
   overflow: auto;
 }

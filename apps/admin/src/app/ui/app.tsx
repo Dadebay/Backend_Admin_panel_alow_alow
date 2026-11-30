@@ -1,3 +1,4 @@
+import { useI18n } from "@/src/shared/i18n";
 import {
   lazy,
   Suspense,
@@ -20,9 +21,21 @@ import { useSession } from "@/src/shared/auth";
 import { AppProviders } from "../providers";
 
 const adminRouteComponents = {
+  // "Настройки" shows the contacts form and the app versions together; the
+  // separate "Контакты" sidebar entry is hidden (its /contacts route remains).
   "app-versions": lazy(() =>
-    import("@/src/widgets/app-version-manager").then((module) => ({
-      default: module.AppVersionManager,
+    Promise.all([
+      import("@/src/widgets/contact-manager"),
+      import("@/src/widgets/app-version-manager"),
+    ]).then(([contacts, versions]) => ({
+      default: function SettingsPage() {
+        return (
+          <div className="settings-workspace">
+            <contacts.ContactManager />
+            <versions.AppVersionManager />
+          </div>
+        );
+      },
     })),
   ),
   orders: lazy(() =>
@@ -85,6 +98,9 @@ const adminRouteComponents = {
       default: module.AccountingDashboard,
     })),
   ),
+  analytics: lazy(() =>
+    import("@/src/widgets/analytics-dashboard").then((module) => ({ default: module.AnalyticsDashboard })),
+  ),
   access: lazy(() =>
     import("@/src/widgets/page-access-manager").then((module) => ({
       default: module.PageAccessManager,
@@ -111,77 +127,74 @@ function NewAssistedOrderRoute() {
 }
 
 function RouteFallback() {
+  const { translateMessage: i18nText } = useI18n();
   return (
     <main className="login-page" data-testid="app-route-loading">
-      Загружаем защищённую админку…
-    </main>
+      {i18nText("Загружаем защищённую админку…")}</main>
   );
 }
 
 function NotFound() {
+  const { translateMessage: i18nText } = useI18n();
   return (
     <main className="login-page" data-testid="app-not-found">
       <section className="access-card">
-        <h1>Страница не найдена</h1>
-        <p>Проверьте адрес или вернитесь в центр управления.</p>
+        <h1>{i18nText("Страница не найдена")}</h1>
+        <p>{i18nText("Проверьте адрес или вернитесь в центр управления.")}</p>
         <Link
           className="primary-button link-button"
           data-testid="app-not-found-home"
           to="/"
         >
-          Открыть центр управления
-        </Link>
+          {i18nText("Открыть центр управления")}</Link>
       </section>
     </main>
   );
 }
 
 function PageAccessLoadError() {
+  const { translateMessage: i18nText } = useI18n();
   const pageAccess = useMyAdminPageAccess();
   const { logout } = useSession();
   return (
     <main className="login-page" data-testid="admin-page-access-error">
       <section className="access-card">
-        <h1>Не удалось проверить доступ</h1>
-        <p>Рабочие страницы закрыты до загрузки серверной матрицы прав.</p>
+        <h1>{i18nText("Не удалось проверить доступ")}</h1>
+        <p>{i18nText("Рабочие страницы закрыты до загрузки серверной матрицы прав.")}</p>
         <button
           className="primary-button"
           type="button"
           onClick={() => void pageAccess.refetch()}
         >
-          Повторить
-        </button>
+          {i18nText("Повторить")}</button>
         <button
           className="secondary-button"
           type="button"
           onClick={() => void logout()}
         >
-          Выйти
-        </button>
+          {i18nText("Выйти")}</button>
       </section>
     </main>
   );
 }
 
 function NoPageAccess() {
+  const { translateMessage: i18nText } = useI18n();
   const { session, ready, logout } = useSession();
   if (!ready) return <RouteFallback />;
   if (!session) return <Navigate replace to="/" />;
   return (
     <main className="login-page" data-testid="admin-no-page-access">
       <section className="access-card">
-        <h1>Нет доступных рабочих страниц</h1>
+        <h1>{i18nText("Нет доступных рабочих страниц")}</h1>
         <p>
-          Главный администратор не выдал роли «{roleLabels[session.user.role]}»
-          ни одной рабочей страницы.
-        </p>
+          {i18nText("Главный администратор не выдал роли «")}{i18nText(roleLabels[session.user.role])}{i18nText("» ни одной рабочей страницы.")}</p>
         <button
           className="secondary-button"
           type="button"
           onClick={() => void logout()}
         >
-          Выйти
-        </button>
+          {i18nText("Выйти")}</button>
       </section>
     </main>
   );

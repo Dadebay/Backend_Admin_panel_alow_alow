@@ -54,9 +54,9 @@ test("order views show food, delivery, and total as separate amounts", async () 
 
   assert.match(board, /testId=\{`order-table-payment-/);
   assert.match(detail, /data-testid=\{`order-detail-payment-/);
-  assert.match(payment, /<dt>Еда<\/dt>/);
-  assert.match(payment, /<dt>Доставка<\/dt>/);
-  assert.match(payment, /<dt>Итого<\/dt>/);
+  assert.match(payment, /<dt>\{i18nText\("Еда"\)\}<\/dt>/);
+  assert.match(payment, /<dt>\{i18nText\("Доставка"\)\}\{deliveryAction\}<\/dt>/);
+  assert.match(payment, /<dt>\{i18nText\("Итого"\)\}<\/dt>/);
 });
 
 test("cooking and ready orders expose packing controls before courier handoff", async () => {
@@ -136,6 +136,6 @@ test("courier workspace renders assigned orders beside GPS sharing", async () =>
   const source = await readFile(courierUrl, "utf8");
 
   assert.match(source, /<CourierLocationSharing \/>/);
-  assert.match(source, /title="Мои доставки"/);
+  assert.match(source, /title=\{i18nText\("Мои доставки"\)\}/);
   assert.match(source, /defaultView="kanban"/);
 });

@@ -1,3 +1,4 @@
+import { useI18n } from "@/src/shared/i18n";
 import { useEffect, useMemo, useRef } from "react";
 import { divIcon, type LatLngTuple, type Marker as LeafletMarker } from "leaflet";
 import {
@@ -49,6 +50,7 @@ export default function BranchLocationPicker({
   coordinates: BranchCoordinates | null;
   onChange: (coordinates: BranchCoordinates) => void;
 }) {
+  const { translateMessage: i18nText } = useI18n();
   const markerRef = useRef<LeafletMarker>(null);
   const markerIcon = useMemo(
     () =>
@@ -68,10 +70,9 @@ export default function BranchLocationPicker({
     <section className="branch-location-picker" data-testid="branch-map-picker-root">
       <div className="branch-location-copy">
         <div>
-          <strong>Место филиала на карте</strong>
+          <strong>{i18nText("Место филиала на карте")}</strong>
           <small>
-            Нажмите на карту, чтобы поставить маркер. Маркер можно перетащить.
-          </small>
+            {i18nText("Нажмите на карту, чтобы поставить маркер. Маркер можно перетащить.")}</small>
         </div>
       </div>
       <div data-testid="branch-map-picker">
@@ -102,7 +103,7 @@ export default function BranchLocationPicker({
               position={[coordinates.latitude, coordinates.longitude]}
               ref={markerRef}
             >
-              <Tooltip direction="top">Филиал</Tooltip>
+              <Tooltip direction="top">{i18nText("Филиал")}</Tooltip>
             </Marker>
           )}
         </MapContainer>

@@ -1,3 +1,4 @@
+import { useI18n, translateUiText as i18nText } from "@/src/shared/i18n";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
@@ -16,7 +17,7 @@ import {
 } from "../model/page-access-form";
 
 function mutationMessage(error: unknown) {
-  return error instanceof Error ? error.message : "Не удалось сохранить доступ";
+  return error instanceof Error ? error.message : i18nText("Не удалось сохранить доступ");
 }
 
 function RoleAccessForm({
@@ -26,6 +27,7 @@ function RoleAccessForm({
   access: AdminRolePageAccess;
   onSaved: (role: Role) => void;
 }) {
+  const { translateMessage: i18nText } = useI18n();
   const actions = useAdminPageAccessActions();
   const {
     control,
@@ -59,13 +61,11 @@ function RoleAccessForm({
       >
         <div className="page-access-role-head">
           <div>
-            <h2>{roleLabels[access.role]}</h2>
+            <h2>{i18nText(roleLabels[access.role])}</h2>
             <p>
-              Это роль SUPER_ADMIN — владельцы системы с защищённым полным
-              доступом.
-            </p>
+              {i18nText("Это роль SUPER_ADMIN — владельцы системы с защищённым полным доступом.")}</p>
           </div>
-          <span className="page-access-badge">Всегда разрешено</span>
+          <span className="page-access-badge">{i18nText("Всегда разрешено")}</span>
         </div>
         <div className="page-access-grid">
           {access.availablePages.map((page) => (
@@ -74,7 +74,7 @@ function RoleAccessForm({
               key={page}
             >
               <span aria-hidden="true">✓</span>
-              <strong>{adminPageLabels[page]}</strong>
+              <strong>{i18nText(adminPageLabels[page])}</strong>
             </div>
           ))}
         </div>
@@ -92,17 +92,17 @@ function RoleAccessForm({
       <input type="hidden" {...register("version", { valueAsNumber: true })} />
       <div className="page-access-role-head">
         <div>
-          <h2>{roleLabels[access.role]}</h2>
-          <p>Выберите страницы для всех сотрудников этой роли.</p>
+          <h2>{i18nText(roleLabels[access.role])}</h2>
+          <p>{i18nText("Выберите страницы для всех сотрудников этой роли.")}</p>
         </div>
         <span className="page-access-badge">
-          {selectedPages.length} из {access.availablePages.length}
+          {selectedPages.length} {i18nText("из")}{access.availablePages.length}
         </span>
       </div>
 
       <fieldset className="page-access-fieldset">
         <legend className="sr-only">
-          Страницы роли {roleLabels[access.role]}
+          {i18nText("Страницы роли")}{i18nText(roleLabels[access.role])}
         </legend>
         <div className="page-access-grid">
           {access.availablePages.map((page) => (
@@ -115,7 +115,7 @@ function RoleAccessForm({
                 {...register("allowedPages")}
               />
               <span aria-hidden="true" />
-              <strong>{adminPageLabels[page]}</strong>
+              <strong>{i18nText(adminPageLabels[page])}</strong>
             </label>
           ))}
         </div>
@@ -129,8 +129,8 @@ function RoleAccessForm({
           disabled={!isDirty || actions.updateRoleAccess.isPending}
         >
           {actions.updateRoleAccess.isPending
-            ? "Сохраняем…"
-            : "Сохранить доступ роли"}
+            ? i18nText("Сохраняем…")
+            : i18nText("Сохранить доступ роли")}
         </button>
         {actions.updateRoleAccess.isError && (
           <span className="form-error" role="alert">
@@ -143,6 +143,7 @@ function RoleAccessForm({
 }
 
 export function PageAccessManager() {
+  const { translateMessage: i18nText } = useI18n();
   const matrix = useAdminPageAccessMatrix();
   const [savedRole, setSavedRole] = useState<Role | null>(null);
 
@@ -153,23 +154,18 @@ export function PageAccessManager() {
     >
       <header className="section-head">
         <div>
-          <h1>Доступ по ролям</h1>
+          <h1>{i18nText("Доступ по ролям")}</h1>
           <p>
-            Главный администратор выбирает, какие страницы видят администраторы,
-            операторы, повара, курьеры и бухгалтеры.
-          </p>
+            {i18nText("Главный администратор выбирает, какие страницы видят администраторы, операторы, повара, курьеры и бухгалтеры.")}</p>
         </div>
       </header>
 
       <div className="page-access-notice">
-        Для каждой роли доступны все 14 страниц. Изменение применяется сразу ко
-        всем сотрудникам выбранной роли и может открыть им вход в админку.
-      </div>
+        {i18nText("Для каждой роли доступны все 14 страниц. Изменение применяется сразу ко всем сотрудникам выбранной роли и может открыть им вход в админку.")}</div>
 
       {savedRole && (
         <div className="inline-success" role="status">
-          Доступ для роли «{roleLabels[savedRole]}» обновлён.
-        </div>
+          {i18nText("Доступ для роли «")}{i18nText(roleLabels[savedRole])}{i18nText("» обновлён.")}</div>
       )}
 
       <AsyncPanel

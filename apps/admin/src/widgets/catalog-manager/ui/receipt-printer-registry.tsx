@@ -1,3 +1,4 @@
+import { useI18n } from "@/src/shared/i18n";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
@@ -42,6 +43,7 @@ export function ReceiptPrinterRegistry({
   onUpdate: (id: string, body: UpdateReceiptPrinter) => Promise<unknown>;
   onDelete: (id: string) => Promise<unknown>;
 }) {
+  const { translateMessage: i18nText } = useI18n();
   const [editing, setEditing] = useState<ReceiptPrinter | null>(null);
   const [showForm, setShowForm] = useState(false);
   const [deleteId, setDeleteId] = useState<string | null>(null);
@@ -143,12 +145,10 @@ export function ReceiptPrinterRegistry({
     >
       <header>
         <div>
-          <span className="eyebrow">ЛОКАЛЬНАЯ СЕТЬ</span>
-          <h2 id="receipt-printer-registry-title">Чековые аппараты</h2>
+          <span className="eyebrow">{i18nText("ЛОКАЛЬНАЯ СЕТЬ")}</span>
+          <h2 id="receipt-printer-registry-title">{i18nText("Чековые аппараты")}</h2>
           <p>
-            Добавьте аппарат один раз, затем выбирайте его для главного чека,
-            категории или отдельного блюда.
-          </p>
+            {i18nText("Добавьте аппарат один раз, затем выбирайте его для главного чека, категории или отдельного блюда.")}</p>
         </div>
         {canEdit && (
           <button
@@ -157,8 +157,7 @@ export function ReceiptPrinterRegistry({
             type="button"
             onClick={openCreate}
           >
-            + Добавить аппарат
-          </button>
+            {i18nText("+ Добавить аппарат")}</button>
         )}
       </header>
 
@@ -186,12 +185,12 @@ export function ReceiptPrinterRegistry({
               <header className="modal-head">
                 <div>
                   <h2 id="receipt-printer-form-title">
-                    {editing ? "Изменить аппарат" : "Новый аппарат"}
+                    {editing ? i18nText("Изменить аппарат") : i18nText("Новый аппарат")}
                   </h2>
-                  <p>Локальный IP и порт X-принтера в сети кафе.</p>
+                  <p>{i18nText("Локальный IP и порт X-принтера в сети кафе.")}</p>
                 </div>
                 <button
-                  aria-label="Закрыть"
+                  aria-label={i18nText("Закрыть")}
                   className="modal-close"
                   data-testid="receipt-printer-form-close"
                   type="button"
@@ -210,17 +209,17 @@ export function ReceiptPrinterRegistry({
               </header>
               <div className="receipt-printer-editor-fields">
               <label>
-                <span>Название</span>
+                <span>{i18nText("Название")}</span>
                 <input
                   data-testid="receipt-printer-name"
                   {...register("name")}
                   aria-invalid={Boolean(errors.name)}
-                  placeholder="Пицца — кухня"
+                  placeholder={i18nText("Пицца — кухня")}
                 />
-                <FormFieldError message={errors.name?.message} />
+                <FormFieldError message={i18nText(errors.name?.message)} />
               </label>
               <label>
-                <span>Локальный IP</span>
+                <span>{i18nText("Локальный IP")}</span>
                 <input
                   data-testid="receipt-printer-ip"
                   {...register("ipAddress")}
@@ -228,10 +227,10 @@ export function ReceiptPrinterRegistry({
                   inputMode="decimal"
                   placeholder="192.168.123.100"
                 />
-                <FormFieldError message={errors.ipAddress?.message} />
+                <FormFieldError message={i18nText(errors.ipAddress?.message)} />
               </label>
               <label>
-                <span>Порт</span>
+                <span>{i18nText("Порт")}</span>
                 <input
                   data-testid="receipt-printer-port"
                   {...register("port", { valueAsNumber: true })}
@@ -240,20 +239,19 @@ export function ReceiptPrinterRegistry({
                   max="65535"
                   type="number"
                 />
-                <FormFieldError message={errors.port?.message} />
+                <FormFieldError message={i18nText(errors.port?.message)} />
               </label>
               <label>
-                <span>Протокол</span>
+                <span>{i18nText("Протокол")}</span>
                 <select
                   data-testid="receipt-printer-transport"
                   {...register("transport")}
                 >
-                  <option value="RAW_TCP">RAW TCP / ESC-POS</option>
-                  <option value="JSPEED_HTTP">J-Speed HTTP</option>
+                  <option value="RAW_TCP">{i18nText("RAW TCP / ESC-POS")}</option>
+                  <option value="JSPEED_HTTP">{i18nText("J-Speed HTTP")}</option>
                 </select>
                 <small>
-                  Для обычных LAN X-принтеров обычно RAW TCP, порт 9100.
-                </small>
+                  {i18nText("Для обычных LAN X-принтеров обычно RAW TCP, порт 9100.")}</small>
               </label>
               <label className="check-field">
                 <input
@@ -261,8 +259,7 @@ export function ReceiptPrinterRegistry({
                   {...register("isActive")}
                   type="checkbox"
                 />
-                Аппарат активен
-              </label>
+                {i18nText("Аппарат активен")}</label>
               </div>
               <div className="receipt-printer-editor-actions modal-actions">
                 <button
@@ -270,18 +267,17 @@ export function ReceiptPrinterRegistry({
                   type="button"
                   onClick={closeForm}
                 >
-                  Отмена
-                </button>
+                  {i18nText("Отмена")}</button>
                 <button
                   className="primary-button"
                   data-testid="receipt-printer-save"
                   disabled={isPending}
                 >
                   {isPending
-                    ? "Сохраняем…"
+                    ? i18nText("Сохраняем…")
                     : editing
-                      ? "Сохранить изменения"
-                      : "Добавить аппарат"}
+                      ? i18nText("Сохранить изменения")
+                      : i18nText("Добавить аппарат")}
                 </button>
               </div>
             </form>
@@ -291,11 +287,11 @@ export function ReceiptPrinterRegistry({
 
       {error && (
         <div className="inline-alert" role="alert">
-          {error}
+          {i18nText(error)}
         </div>
       )}
       {isLoading ? (
-        <div className="receipt-printer-empty">Загружаем аппараты…</div>
+        <div className="receipt-printer-empty">{i18nText("Загружаем аппараты…")}</div>
       ) : printers.length ? (
         <div className="receipt-printer-list">
           {printers.map((printer) => (
@@ -314,13 +310,13 @@ export function ReceiptPrinterRegistry({
                 </span>
               </div>
               <span className={printer.isActive ? "enabled" : "disabled"}>
-                {printer.isActive ? "Активен" : "Отключён"}
+                {printer.isActive ? i18nText("Активен") : i18nText("Отключён")}
               </span>
               {canEdit && (
                 <div className="row-actions">
                   <button
-                    aria-label="Изменить"
-                    title="Изменить"
+                    aria-label={i18nText("Изменить")}
+                    title={i18nText("Изменить")}
                     className="secondary-button compact row-icon-button"
                     data-testid={`receipt-printer-edit-${printer.id}`}
                     disabled={isPending}
@@ -330,8 +326,8 @@ export function ReceiptPrinterRegistry({
                     <EditIcon />
                   </button>
                   <button
-                    aria-label={printer.isActive ? "Отключить" : "Включить"}
-                    title={printer.isActive ? "Отключить" : "Включить"}
+                    aria-label={printer.isActive ? i18nText("Отключить") : i18nText("Включить")}
+                    title={printer.isActive ? i18nText("Отключить") : i18nText("Включить")}
                     className="text-button row-icon-button"
                     data-testid={`receipt-printer-toggle-${printer.id}`}
                     disabled={isPending}
@@ -343,13 +339,13 @@ export function ReceiptPrinterRegistry({
                   <button
                     aria-label={
                       deleteId === printer.id
-                        ? "Подтвердить удаление"
-                        : "Удалить"
+                        ? i18nText("Подтвердить удаление")
+                        : i18nText("Удалить")
                     }
                     title={
                       deleteId === printer.id
-                        ? "Подтвердить удаление"
-                        : "Удалить"
+                        ? i18nText("Подтвердить удаление")
+                        : i18nText("Удалить")
                     }
                     className={
                       deleteId === printer.id
@@ -376,21 +372,17 @@ export function ReceiptPrinterRegistry({
         </div>
       ) : (
         <div className="receipt-printer-empty">
-          <span>Аппараты ещё не добавлены.</span>
+          <span>{i18nText("Аппараты ещё не добавлены.")}</span>
           <button
             className="text-button compact"
             type="button"
             onClick={onRetry}
           >
-            Обновить
-          </button>
+            {i18nText("Обновить")}</button>
         </div>
       )}
       <small className="receipt-printer-note">
-        IP должен быть адресом локальной сети. Отключённый аппарат нельзя
-        назначить новому маршруту; существующий маршрут перестаёт печатать до
-        повторного включения.
-      </small>
+        {i18nText("IP должен быть адресом локальной сети. Отключённый аппарат нельзя назначить новому маршруту; существующий маршрут перестаёт печатать до повторного включения.")}</small>
     </section>
   );
 }

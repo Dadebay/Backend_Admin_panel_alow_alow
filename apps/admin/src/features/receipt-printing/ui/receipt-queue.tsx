@@ -1,3 +1,4 @@
+import { useI18n, presentationLocale } from "@/src/shared/i18n";
 import type { components } from "@alowalow/api-contract";
 import { useState } from "react";
 import { useSession } from "@/src/shared/auth";
@@ -17,6 +18,7 @@ const labels: Record<
   CANCELLED: "Отменён",
 };
 export function ReceiptQueue() {
+  const { translateMessage: i18nText } = useI18n();
   const [historyOpen, setHistoryOpen] = useState(false);
   const { session } = useSession();
   const canCancel = session?.user.role === "ADMIN" || session?.user.role === "SUPER_ADMIN";
@@ -27,26 +29,26 @@ export function ReceiptQueue() {
   return (
     <details className="receipt-queue" data-testid="receipt-queue">
       <summary data-testid="receipt-queue-toggle">
-        Печать:{" "}
+        {i18nText("Печать:")}{" "}
         {queue.isError
-          ? "нет связи с сервером"
+          ? i18nText("нет связи с сервером")
           : queue.isPending
-            ? "проверяем очередь…"
-            : `${queue.data.pending} в очереди`}
+            ? i18nText("проверяем очередь…")
+            : i18nText("{p0} в очереди", { p0: queue.data.pending })}
         {Boolean(queue.data?.needsAttention) &&
-          ` · проверить: ${queue.data?.needsAttention}`}
+          i18nText(" · проверить: {p0}", { p0: queue.data?.needsAttention })}
       </summary>
       <div className="receipt-queue-content">
         <p role="status" data-testid="receipt-queue-agent-status">
           {directMode
-            ? "Программа печати получает чеки напрямую через API. Сайт можно закрыть."
+            ? i18nText("Программа печати получает чеки напрямую через API. Сайт можно закрыть.")
             : agent.isError
-              ? "Нет связи с программой печати или требуется её обновление. Очередь сохранена на сервере."
+              ? i18nText("Нет связи с программой печати или требуется её обновление. Очередь сохранена на сервере.")
               : worker.isPending
-                ? "Передаём чек аппаратам…"
+                ? i18nText("Передаём чек аппаратам…")
                 : worker.isError
-                  ? "Связь прервалась. Сохранённое задание будет проверено повторно."
-                  : "Оставьте сайт и программу печати открытыми. После восстановления связи очередь продолжится автоматически."}
+                  ? i18nText("Связь прервалась. Сохранённое задание будет проверено повторно.")
+                  : i18nText("Оставьте сайт и программу печати открытыми. После восстановления связи очередь продолжится автоматически.")}
         </p>
         {queue.isError && (
           <button
@@ -54,10 +56,9 @@ export function ReceiptQueue() {
             data-testid="receipt-queue-refresh"
             onClick={() => void queue.refetch()}
           >
-            Обновить очередь
-          </button>
+            {i18nText("Обновить очередь")}</button>
         )}
-        {queue.data?.items.length === 0 && <p>Неотправленных чеков нет.</p>}
+        {queue.data?.items.length === 0 && <p>{i18nText("Неотправленных чеков нет.")}</p>}
         {queue.data?.items.map((task) => (
           <div
             className="receipt-queue-item"
@@ -66,23 +67,22 @@ export function ReceiptQueue() {
           >
             <strong>
               #{task.orderNumber} ·{" "}
-              {task.documentType === "CANCELLATION" ? "Отмена" : "Заказ"}
+              {task.documentType === "CANCELLATION" ? i18nText("Отмена") : i18nText("Заказ")}
             </strong>
             <span>
-              {labels[task.status]} · попыток: {task.attempts}
+              {i18nText(labels[task.status])} {i18nText("· попыток:")}{task.attempts}
             </span>
             {task.itemNames.length > 0 && (
-              <small>Блюда: {task.itemNames.join(", ")}</small>
+              <small>{i18nText("Блюда:")}{task.itemNames.join(", ")}</small>
             )}
             {!directMode &&
               task.stationId &&
               task.stationId !== agent.data?.agentId && (
                 <small>
-                  Ожидает программу на компьютере, который начал отправку.
-                </small>
+                  {i18nText("Ожидает программу на компьютере, который начал отправку.")}</small>
               )}
             {task.lastError === "NO_PRINTERS" && (
-              <small>Укажите аппарат в настройках и создайте новый чек.</small>
+              <small>{i18nText("Укажите аппарат в настройках и создайте новый чек.")}</small>
             )}
             {task.status === "PENDING" &&
               new Date(task.nextAttemptAt).getTime() <= queue.dataUpdatedAt && (
@@ -92,14 +92,13 @@ export function ReceiptQueue() {
                   data-testid={`receipt-queue-retry-${task.id}`}
                   onClick={() => retry.mutate(task.id)}
                 >
-                  Проверить снова
-                </button>
+                  {i18nText("Проверить снова")}</button>
               )}
             {task.status === "PENDING" &&
               new Date(task.nextAttemptAt).getTime() > queue.dataUpdatedAt && (
                 <small>
-                  Запланировано на{" "}
-                  {new Date(task.nextAttemptAt).toLocaleString("ru-RU")}
+                  {i18nText("Запланировано на")}{" "}
+                  {new Date(task.nextAttemptAt).toLocaleString(presentationLocale())}
                 </small>
               )}
             {canCancel && task.status === "PENDING" && (
@@ -109,20 +108,17 @@ export function ReceiptQueue() {
                 disabled={cancel.isPending}
                 data-testid={`receipt-queue-cancel-${task.id}`}
                 onClick={() => {
-                  if (window.confirm("Отменить этот ожидающий чек? Уже переданный аппарату чек отменить нельзя."))
+                  if (window.confirm(i18nText("Отменить этот ожидающий чек? Уже переданный аппарату чек отменить нельзя.")))
                     cancel.mutate(task.id);
                 }}
               >
-                Отменить чек
-              </button>
+                {i18nText("Отменить чек")}</button>
             )}
             {(task.status === "UNCERTAIN" || task.status === "FAILED") && (
               <>
                 {task.status === "UNCERTAIN" && (
                   <small>
-                    Автоповтор остановлен: чек мог уже выйти. Сначала проверьте
-                    аппарат.
-                  </small>
+                    {i18nText("Автоповтор остановлен: чек мог уже выйти. Сначала проверьте аппарат.")}</small>
                 )}
                 <button
                   type="button"
@@ -131,68 +127,63 @@ export function ReceiptQueue() {
                   onClick={() => {
                     if (
                       window.confirm(
-                        "Создать новый чек? Уже вышедшие копии напечатаются повторно. Проверьте бумагу перед продолжением.",
+                        i18nText("Создать новый чек? Уже вышедшие копии напечатаются повторно. Проверьте бумагу перед продолжением."),
                       )
                     )
                       reprint.mutate(task.orderId);
                   }}
                 >
-                  Создать новый чек
-                </button>
+                  {i18nText("Создать новый чек")}</button>
               </>
             )}
           </div>
         ))}
         {(queue.data?.items.length ?? 0) >= 50 && (
           <small>
-            Показаны первые 50 заданий. Остальные сохранены в очереди.
-          </small>
+            {i18nText("Показаны первые 50 заданий. Остальные сохранены в очереди.")}</small>
         )}
         {reprint.isSuccess && (
-          <p role="status">Новый чек добавлен в очередь.</p>
+          <p role="status">{i18nText("Новый чек добавлен в очередь.")}</p>
         )}
         {cancel.isSuccess && (
-          <p role="status">Ожидающий чек отменён.</p>
+          <p role="status">{i18nText("Ожидающий чек отменён.")}</p>
         )}
         <details
           data-testid="receipt-queue-history"
           onToggle={(event) => setHistoryOpen(event.currentTarget.open)}
         >
           <summary data-testid="receipt-queue-history-toggle">
-            Журнал печати
-          </summary>
-          {history.isPending && <p>Загружаем журнал…</p>}
+            {i18nText("Журнал печати")}</summary>
+          {history.isPending && <p>{i18nText("Загружаем журнал…")}</p>}
           {history.isError && (
             <button
               type="button"
               data-testid="receipt-queue-history-retry"
               onClick={() => void history.refetch()}
             >
-              Повторить загрузку
-            </button>
+              {i18nText("Повторить загрузку")}</button>
           )}
           {history.data?.items.map((task) => (
             <div className="receipt-queue-item" key={task.id}>
               <strong>
                 #{task.orderNumber} ·{" "}
                 {task.documentType === "CANCELLATION"
-                  ? "Отмена заказа"
-                  : "Заказ"}
+                  ? i18nText("Отмена заказа")
+                  : i18nText("Заказ")}
               </strong>
               <span>
-                {labels[task.status]} ·{" "}
-                {new Date(task.createdAt).toLocaleString("ru-RU")}
+                {i18nText(labels[task.status])} ·{" "}
+                {new Date(task.createdAt).toLocaleString(presentationLocale())}
               </span>
               <small>
-                Отправить после:{" "}
-                {new Date(task.nextAttemptAt).toLocaleString("ru-RU")} ·
-                попыток: {task.attempts}
+                {i18nText("Отправить после:")}{" "}
+                {new Date(task.nextAttemptAt).toLocaleString(presentationLocale())} {i18nText("· попыток:")}{task.attempts}
               </small>
-              {task.lastError && <small>Код: {task.lastError}</small>}
+              {task.lastError && <small>{i18nText("Код:")}{task.lastError}</small>}
             </div>
           ))}
         </details>
-        {failure && <p role="alert">{failure.message}</p>}
+        {failure && <p role="alert">{i18nText(failure.message)}</p>}
       </div>
     </details>
   );

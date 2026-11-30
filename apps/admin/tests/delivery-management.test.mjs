@@ -357,3 +357,73 @@ test("delivery manager reads and writes the real API with stable selectors", asy
   assert.match(zoneMap, /<Polygon/);
   assert.match(manager, /getRowId=\{\(etrap\) => String\(etrap\.id\)\}/);
 });
+
+test("distance fee preview mirrors the backend rounding and minimum", async () => {
+  const { calculateDistanceFeeBreakdown, roundDistanceFee, tariffFromDraft } =
+    await import("../src/widgets/delivery-manager/model/distance-fee.ts");
+  assert.equal(roundDistanceFee(16), 15);
+  assert.equal(roundDistanceFee(17), 20);
+  const tariff = tariffFromDraft("day", "4,20", [
+    { afterKilometers: "4", dayPricePerKilometer: "3.50" },
+  ]);
+  assert.deepEqual(tariff, {
+    baseRate: 4.2,
+    tiers: [{ afterKilometers: 4, rate: 3.5 }],
+  });
+  const short = calculateDistanceFeeBreakdown(3, tariff);
+  assert.equal(short.fee, 15);
+  assert.equal(short.minimumApplied, true);
+  assert.equal(calculateDistanceFeeBreakdown(5, tariff).fee, 20);
+  assert.equal(calculateDistanceFeeBreakdown(8, tariff).fee, 30);
+  // Thresholds must ascend; an invalid draft yields no preview.
+  assert.equal(
+    tariffFromDraft("day", "4", [
+      { afterKilometers: "5", dayPricePerKilometer: "3" },
+      { afterKilometers: "5", dayPricePerKilometer: "2" },
+    ]),
+    null,
+  );
+});
+
+test("every translation key used by other languages exists in Russian", async () => {
+  const { ru } = await import("../src/shared/i18n/messages/ru.ts");
+  const { tk } = await import("../src/shared/i18n/messages/tk.ts");
+  const { tr } = await import("../src/shared/i18n/messages/tr.ts");
+  for (const [name, dictionary] of Object.entries({ tk, tr })) {
+    for (const key of Object.keys(dictionary)) {
+      assert.ok(key in ru, `${name} has unknown key ${key}`);
+    }
+  }
+});
+
+test("map test finds the nearest branch and advises which rate to change", async () => {
+  const { adviseRateChange, calculateDistanceFeeBreakdown, haversineMeters, nearestBranch } =
+    await import("../src/widgets/delivery-manager/model/distance-fee.ts");
+  const centre = { latitude: 37.96, longitude: 58.33 };
+  assert.equal(haversineMeters(centre, { latitude: 37.97, longitude: 58.33 }), 1112);
+  const branches = [
+    { id: "far", latitude: 38.5, longitude: 58.33 },
+    { id: "near", latitude: 37.961, longitude: 58.33 },
+  ];
+  assert.equal(nearestBranch(centre, branches).branch.id, "near");
+  assert.equal(nearestBranch(centre, []), null);
+
+  const tariff = { baseRate: 4.2, tiers: [{ afterKilometers: 4, rate: 3.5 }] };
+  const eight = calculateDistanceFeeBreakdown(8, tariff);
+  assert.equal(adviseRateChange(eight, 30).kind, "ok");
+  const low = adviseRateChange(eight, 40);
+  assert.equal(low.kind, "low");
+  assert.equal(low.band, 0);
+  // Applying the suggestion must really land on the expected fee.
+  const fixed = calculateDistanceFeeBreakdown(8, {
+    ...tariff,
+    baseRate: low.newRate,
+  });
+  assert.equal(fixed.fee, 40);
+  const high = adviseRateChange(eight, 25);
+  assert.equal(high.kind, "high");
+  assert.equal(
+    calculateDistanceFeeBreakdown(8, { ...tariff, baseRate: high.newRate }).fee,
+    25,
+  );
+});

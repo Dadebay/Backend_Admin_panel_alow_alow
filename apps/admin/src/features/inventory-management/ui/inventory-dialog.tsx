@@ -1,3 +1,4 @@
+import { useI18n } from "@/src/shared/i18n";
 import { useEffect, useId, useRef, type ReactNode } from "react";
 
 export function InventoryDialog({
@@ -17,6 +18,7 @@ export function InventoryDialog({
   testId: string;
   returnFocusTestId: string;
 }) {
+  const { translateMessage: i18nText } = useI18n();
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   useEffect(() => {
@@ -47,13 +49,13 @@ export function InventoryDialog({
     >
       <header className="inventory-dialog-head">
         <div>
-          <h2 id={titleId}>{title}</h2>
-          {description && <p>{description}</p>}
+          <h2 id={titleId}>{i18nText(title)}</h2>
+          {description && <p>{i18nText(description)}</p>}
         </div>
         <button
           type="button"
           className="inventory-icon-button"
-          aria-label="Закрыть окно"
+          aria-label={i18nText("Закрыть окно")}
           data-testid={testId + "-close"}
           disabled={busy}
           onClick={onClose}

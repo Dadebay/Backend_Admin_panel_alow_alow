@@ -3,6 +3,7 @@ import test from "node:test";
 import {
   canCancel,
   canAdministratorEditOrder,
+  canEditOrderDeliveryFee,
   canEditCourierAssignment,
   nextOrderStatus,
   orderPaymentBreakdown,
@@ -10,6 +11,7 @@ import {
   previousOrderStatus,
   orderStatuses,
   ratingStars,
+  roleLabels,
   statusLabels,
 } from "../src/entities/order/model/types.ts";
 import {
@@ -76,6 +78,17 @@ test("frontend keeps cancellation deny-by-default and gives administrators corre
   assert.equal(previousOrderStatus("SUPER_ADMIN", "DELIVERED"), undefined);
   assert.equal(canAdministratorEditOrder("ADMIN", "READY"), true);
   assert.equal(canAdministratorEditOrder("ADMIN", "OUT_FOR_DELIVERY"), false);
+});
+
+test("operators can correct delivery before pickup while full order editing stays administrative", () => {
+  for (const role of Object.keys(roleLabels)) {
+    for (const status of orderStatuses) {
+      assert.equal(canEditOrderDeliveryFee(role, status),
+        ["OPERATOR", "ADMIN", "SUPER_ADMIN"].includes(role) &&
+        ["COOKING", "READY", "ASSIGNED_TO_COURIER"].includes(status), `${role}: ${status}`);
+    }
+  }
+  assert.equal(canAdministratorEditOrder("OPERATOR", "READY"), false);
 });
 
 test("frontend exposes courier correction only to dispatch roles before departure", () => {

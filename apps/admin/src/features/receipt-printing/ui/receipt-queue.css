@@ -2,7 +2,7 @@
   margin: 8px 0 16px;
   border: 1px solid var(--border-color, #ddcfc4);
   border-radius: 12px;
-  background: var(--surface, #fffaf6);
+  background: var(--surface, var(--surface));
   font-size: 13px;
 }
 .receipt-queue > summary {

@@ -1,3 +1,4 @@
+import { translateUiText as i18nText } from "../../i18n/text.ts";
 import { z } from "zod";
 
 export const slugSchema = z
@@ -30,7 +31,7 @@ export function optionalText(maximum: number) {
   return z
     .string()
     .trim()
-    .max(maximum, `Не больше ${maximum} символов`)
+    .max(maximum, i18nText("Не больше {p0} символов", { p0: maximum }))
     .transform((value) => value || undefined);
 }
 

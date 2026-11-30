@@ -1,3 +1,4 @@
+import type { components } from "@alowalow/api-contract";
 import { useQuery } from "@tanstack/react-query";
 import { useSession } from "@/src/shared/auth";
 import type {
@@ -11,6 +12,8 @@ export const ORDER_POLL_INTERVAL_MS = 30_000;
 
 export const orderQueryKeys = {
   all: ["orders"] as const,
+  deliverySlots: (userId: string, items: components["schemas"]["DeliverySlotsRequestDto"]["items"]) => ["order-delivery-slots", userId, items] as const,
+  quote: (userId: string, body: components["schemas"]["QuoteOrderDto"]) => ["order-quotes", userId, body] as const,
   list: (
     userId: string,
     params: {

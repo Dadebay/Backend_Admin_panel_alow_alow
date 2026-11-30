@@ -1,3 +1,4 @@
+import { translateUiText as i18nText } from "../../../shared/i18n/text.ts";
 import { z } from "zod";
 import type { InventoryUnit } from "@/src/entities/inventory";
 import {
@@ -49,8 +50,8 @@ export const ingredientEditorSchema = z
         path: ["costPerUnit"],
         message:
           factor === 1
-            ? "Не более 6 знаков после запятой"
-            : "Не более 3 знаков после запятой",
+            ? i18nText("Не более 6 знаков после запятой")
+            : i18nText("Не более 3 знаков после запятой"),
       });
     if (!precise(value.reorderPoint * factor, 3))
       context.addIssue({
@@ -58,8 +59,8 @@ export const ingredientEditorSchema = z
         path: ["reorderPoint"],
         message:
           factor === 1
-            ? "Не более 3 знаков после запятой"
-            : "Не более 6 знаков после запятой",
+            ? i18nText("Не более 3 знаков после запятой")
+            : i18nText("Не более 6 знаков после запятой"),
       });
   })
   .transform((value) => {
@@ -76,11 +77,11 @@ export function stockEntrySchema(unit: InventoryUnit) {
   const factor = inventoryPurchaseUnits[unit].factor;
   return z
     .object({
-      amount: numericText("Укажите количество").refine(
+      amount: numericText(i18nText("Укажите количество")).refine(
         (value) => precise(value * factor, 3),
         factor === 1
-          ? "Не более 3 знаков после запятой"
-          : "Не более 6 знаков после запятой",
+          ? i18nText("Не более 3 знаков после запятой")
+          : i18nText("Не более 6 знаков после запятой"),
       ),
       type: z.enum(["RECEIPT", "CONSUMPTION", "WASTE", "ADJUSTMENT"]),
       reason: z.string(),

@@ -2,7 +2,7 @@
   --inv-ink: #062f5e;
   --inv-muted: #65758a;
   --inv-line: #062f5e18;
-  --inv-paper: #fffdf7;
+  --inv-paper: var(--surface);
   color: var(--inv-ink);
   gap: 0;
 }
@@ -75,7 +75,7 @@
   right: 0;
   top: 44px;
   width: min(370px, 80vw);
-  background: #fffdf7;
+  background: var(--surface);
   border: 1px solid var(--inv-line);
   border-radius: 16px;
   padding: 22px;
@@ -191,7 +191,7 @@
   padding: 10px 13px;
   border: 1px solid #062f5e26;
   border-radius: 9px;
-  background: #fffdf9;
+  background: var(--surface);
   color: #062f5e;
   font: inherit;
   font-size: 13px;
@@ -233,7 +233,7 @@
   text-align: center;
   border: 1px dashed #062f5e26;
   border-radius: 16px;
-  background: #fffdf74d;
+  background: color-mix(in srgb, var(--surface) 30.20%, transparent);
 }
 .inventory-empty h3 {
   font-size: 20px;
@@ -318,7 +318,7 @@
   border: 1px solid #062f5e26;
   padding: 28px;
   border-radius: 20px;
-  background: #fffdf7;
+  background: var(--surface);
   box-shadow: 0 30px 90px #062f5e40;
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -386,7 +386,7 @@
   border: 1px solid var(--inv-line);
   border-radius: 14px;
   overflow: hidden;
-  background: #fffdf780;
+  background: color-mix(in srgb, var(--surface) 50.20%, transparent);
 }
 .ingredient-row {
   display: grid;
@@ -441,7 +441,7 @@
   border: 1px solid #062f5e15;
   border-radius: 12px;
   padding: 18px 42px 18px 16px;
-  background: #fffdf760;
+  background: color-mix(in srgb, var(--surface) 37.65%, transparent);
   color: #062f5e;
   cursor: pointer;
 }
@@ -496,7 +496,7 @@
   padding: 24px;
   border: 1px solid var(--inv-line);
   border-radius: 16px;
-  background: #fffdf7a6;
+  background: color-mix(in srgb, var(--surface) 65.10%, transparent);
 }
 .recipe-editor-title {
   display: flex;
@@ -561,7 +561,7 @@
   gap: 16px;
   padding: 22px;
   border-radius: 12px;
-  background: #f5eddc;
+  background: var(--surface);
 }
 .recipe-cost > div {
   display: grid;

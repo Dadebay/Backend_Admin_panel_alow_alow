@@ -1,3 +1,5 @@
+import { presentationLocale } from "@/src/shared/i18n";
+import { useI18n } from "@/src/shared/i18n";
 import { useRef, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -51,6 +53,7 @@ const json = (value: unknown) => ({
 });
 
 export function InventoryFlow() {
+  const { translateMessage: i18nText } = useI18n();
   const { session, authorizedRequest } = useSession();
   const queryClient = useQueryClient();
   const branches = useBranches();
@@ -201,7 +204,7 @@ export function InventoryFlow() {
         ...data,
       });
       locationForm.reset();
-      setMessage("Место создано.");
+      setMessage(i18nText("Место создано."));
     } catch {
       /* Mutation error remains visible under the form. */
     }
@@ -223,8 +226,8 @@ export function InventoryFlow() {
       });
       setMessage(
         data.ingredientId
-          ? "Прямая продажа связана со складом."
-          : "Привязка удалена.",
+          ? i18nText("Прямая продажа связана со складом.")
+          : i18nText("Привязка удалена."),
       );
     } catch {
       /* Mutation error remains visible under the form. */
@@ -296,7 +299,7 @@ export function InventoryFlow() {
         kind: data.kind,
         payload: { ...payload, idempotencyKey: attempt.current.key },
       });
-      setMessage(`Документ ${saved.id} проведён.`);
+      setMessage(i18nText("Документ {p0} проведён.", { p0: saved.id }));
       form.reset({
         ...data,
         quantity: "",
@@ -314,14 +317,13 @@ export function InventoryFlow() {
     <section className="inventory-flow" data-testid="inventory-flow">
       <div className="inventory-view-head">
         <div>
-          <h2>Партии и движение</h2>
+          <h2>{i18nText("Партии и движение")}</h2>
           <p>
-            Приход → передача в цех → обработка → отходы → выдача или списание.
-          </p>
+            {i18nText("Приход → передача в цех → обработка → отходы → выдача или списание.")}</p>
         </div>
       </div>
       <label className="flow-branch">
-        Филиал{" "}
+        {i18nText("Филиал")}{" "}
         <select
           data-testid="flow-branch"
           value={selectedBranchId}
@@ -337,24 +339,23 @@ export function InventoryFlow() {
           ))}
         </select>
       </label>
-      {branches.isPending && <p role="status">Загружаем филиалы…</p>}
-      {branches.error && <p role="alert">{branches.error.message}</p>}
+      {branches.isPending && <p role="status">{i18nText("Загружаем филиалы…")}</p>}
+      {branches.error && <p role="alert">{i18nText(branches.error.message)}</p>}
       {message && (
         <p role="status" className="inventory-notice">
-          {message}
+          {i18nText(message)}
         </p>
       )}
       <div className="flow-grid">
         <article className="flow-card">
-          <h3>Места хранения</h3>
-          <p>Например, основной склад и холодный цех.</p>
-          {locations.isPending && <p role="status">Загружаем места…</p>}
+          <h3>{i18nText("Места хранения")}</h3>
+          <p>{i18nText("Например, основной склад и холодный цех.")}</p>
+          {locations.isPending && <p role="status">{i18nText("Загружаем места…")}</p>}
           {locations.error && (
             <p role="alert">
-              {locations.error.message}{" "}
+              {i18nText(locations.error.message)}{" "}
               <button type="button" onClick={() => void locations.refetch()}>
-                Повторить
-              </button>
+                {i18nText("Повторить")}</button>
             </p>
           )}
           <ul>
@@ -365,7 +366,7 @@ export function InventoryFlow() {
             ))}
           </ul>
           {!locations.isPending && !locations.data?.length && (
-            <p>Добавьте место, чтобы принять первую партию.</p>
+            <p>{i18nText("Добавьте место, чтобы принять первую партию.")}</p>
           )}
           <form
             data-testid="flow-location-form"
@@ -375,7 +376,7 @@ export function InventoryFlow() {
             noValidate
           >
             <label>
-              Код{" "}
+              {i18nText("Код")}{" "}
               <input
                 data-testid="flow-location-code"
                 {...locationForm.register("code")}
@@ -383,18 +384,18 @@ export function InventoryFlow() {
               />
             </label>
             <FormFieldError
-              message={locationForm.formState.errors.code?.message}
+              message={i18nText(locationForm.formState.errors.code?.message)}
             />
             <label>
-              Название{" "}
+              {i18nText("Название")}{" "}
               <input
                 data-testid="flow-location-name"
                 {...locationForm.register("name")}
-                placeholder="Холодный цех"
+                placeholder={i18nText("Холодный цех")}
               />
             </label>
             <FormFieldError
-              message={locationForm.formState.errors.name?.message}
+              message={i18nText(locationForm.formState.errors.name?.message)}
             />
             <button
               data-testid="flow-location-save"
@@ -402,26 +403,22 @@ export function InventoryFlow() {
               className="secondary-button"
               disabled={!selectedBranchId || locationMutation.isPending}
             >
-              Добавить место
-            </button>
+              {i18nText("Добавить место")}</button>
             {locationMutation.error && (
-              <p role="alert">{locationMutation.error.message}</p>
+              <p role="alert">{i18nText(locationMutation.error.message)}</p>
             )}
           </form>
         </article>
         <article className="flow-card">
-          <h3>Товар без рецептуры</h3>
+          <h3>{i18nText("Товар без рецептуры")}</h3>
           <p>
-            Одна продажа воды может резервировать одну бутылку. Для варианта
-            можно указать другую норму.
-          </p>
-          {links.isPending && <p role="status">Загружаем товары…</p>}
+            {i18nText("Одна продажа воды может резервировать одну бутылку. Для варианта можно указать другую норму.")}</p>
+          {links.isPending && <p role="status">{i18nText("Загружаем товары…")}</p>}
           {links.error && (
             <p role="alert">
-              {links.error.message}{" "}
+              {i18nText(links.error.message)}{" "}
               <button type="button" onClick={() => void links.refetch()}>
-                Повторить
-              </button>
+                {i18nText("Повторить")}</button>
             </p>
           )}
           <form
@@ -430,12 +427,12 @@ export function InventoryFlow() {
             noValidate
           >
             <label>
-              Товар{" "}
+              {i18nText("Товар")}{" "}
               <select
                 data-testid="flow-link-product"
                 {...linkForm.register("productId")}
               >
-                <option value="">Выберите товар</option>
+                <option value="">{i18nText("Выберите товар")}</option>
                 {links.data?.map((link) => (
                   <option key={link.productId} value={link.productId}>
                     {link.productName}
@@ -444,16 +441,16 @@ export function InventoryFlow() {
               </select>
             </label>
             <FormFieldError
-              message={linkForm.formState.errors.productId?.message}
+              message={i18nText(linkForm.formState.errors.productId?.message)}
             />
             {chosenProduct?.variants.length ? (
               <label>
-                Вариант{" "}
+                {i18nText("Вариант")}{" "}
                 <select
                   data-testid="flow-link-variant"
                   {...linkForm.register("variantId")}
                 >
-                  <option value="">Все варианты по умолчанию</option>
+                  <option value="">{i18nText("Все варианты по умолчанию")}</option>
                   {chosenProduct.variants.map((variant) => (
                     <option key={variant.variantId} value={variant.variantId}>
                       {variant.variantName}
@@ -464,35 +461,35 @@ export function InventoryFlow() {
             ) : null}
             {chosenProduct && (
               <p>
-                Сейчас:{" "}
+                {i18nText("Сейчас:")}{" "}
                 {chosenProduct.hasActiveRecipe
-                  ? "активная рецептура"
+                  ? i18nText("активная рецептура")
                   : chosenProduct.ingredientId
-                    ? `${ingredients.data?.find((item) => item.id === chosenProduct.ingredientId)?.name ?? "Позиция"} × ${chosenProduct.quantity}`
-                    : "без привязки"}
+                    ? `${ingredients.data?.find((item) => item.id === chosenProduct.ingredientId)?.name ?? i18nText("Позиция")} × ${chosenProduct.quantity}`
+                    : i18nText("без привязки")}
               </p>
             )}
             <label>
-              Складская позиция{" "}
+              {i18nText("Складская позиция")}{" "}
               <select
                 data-testid="flow-link-ingredient"
                 {...linkForm.register("ingredientId")}
               >
-                <option value="">Нет прямой привязки</option>
+                <option value="">{i18nText("Нет прямой привязки")}</option>
                 {ingredients.data
                   ?.filter((item) => item.isActive)
                   .map((item) => (
                     <option key={item.id} value={item.id}>
-                      {item.name} ({unitLabels[item.unit]})
+                      {item.name} ({i18nText(unitLabels[item.unit])})
                     </option>
                   ))}
               </select>
             </label>
             <FormFieldError
-              message={linkForm.formState.errors.ingredientId?.message}
+              message={i18nText(linkForm.formState.errors.ingredientId?.message)}
             />
             <label>
-              Количество на одну продажу{" "}
+              {i18nText("Количество на одну продажу")}{" "}
               <input
                 data-testid="flow-link-quantity"
                 inputMode="decimal"
@@ -500,7 +497,7 @@ export function InventoryFlow() {
               />
             </label>
             <FormFieldError
-              message={linkForm.formState.errors.quantity?.message}
+              message={i18nText(linkForm.formState.errors.quantity?.message)}
             />
             <button
               data-testid="flow-link-save"
@@ -508,35 +505,32 @@ export function InventoryFlow() {
               className="secondary-button"
               disabled={linkMutation.isPending || !chosenProduct}
             >
-              Сохранить привязку
-            </button>
+              {i18nText("Сохранить привязку")}</button>
             {linkMutation.error && (
-              <p role="alert">{linkMutation.error.message}</p>
+              <p role="alert">{i18nText(linkMutation.error.message)}</p>
             )}
           </form>
         </article>
       </div>
       <div className="flow-grid">
         <article className="flow-card flow-entry">
-          <h3>Провести документ</h3>
+          <h3>{i18nText("Провести документ")}</h3>
           <p>
-            Количество вводится в базовых единицах: граммы, миллилитры или
-            штуки. Ящик 12 бутылок × 2 = 24 шт.
-          </p>
+            {i18nText("Количество вводится в базовых единицах: граммы, миллилитры или штуки. Ящик 12 бутылок × 2 = 24 шт.")}</p>
           <form
             data-testid="flow-document-form"
             onSubmit={(event) => void form.handleSubmit(saveDocument)(event)}
             noValidate
           >
             <label>
-              Операция{" "}
+              {i18nText("Операция")}{" "}
               <select
                 data-testid="flow-document-kind"
                 {...form.register("kind")}
               >
                 {Object.entries(kindLabels).map(([value, label]) => (
                   <option key={value} value={value}>
-                    {label}
+                    {i18nText(label)}
                   </option>
                 ))}
               </select>
@@ -544,37 +538,37 @@ export function InventoryFlow() {
             {kind === "RECEIPT" ? (
               <>
                 <label>
-                  Позиция{" "}
+                  {i18nText("Позиция")}{" "}
                   <select
                     data-testid="flow-receipt-ingredient"
                     {...form.register("ingredientId")}
                   >
-                    <option value="">Выберите</option>
+                    <option value="">{i18nText("Выберите")}</option>
                     {ingredients.data
                       ?.filter((item) => item.isActive)
                       .map((item) => (
                         <option key={item.id} value={item.id}>
-                          {item.name} ({unitLabels[item.unit]})
+                          {item.name} ({i18nText(unitLabels[item.unit])})
                         </option>
                       ))}
                   </select>
                 </label>
                 <FormFieldError
-                  message={form.formState.errors.ingredientId?.message}
+                  message={i18nText(form.formState.errors.ingredientId?.message)}
                 />
                 <label>
-                  Партия поставщика{" "}
+                  {i18nText("Партия поставщика")}{" "}
                   <input
                     data-testid="flow-receipt-lot-code"
                     {...form.register("lotCode")}
-                    placeholder="Накладная / партия"
+                    placeholder={i18nText("Накладная / партия")}
                   />
                 </label>
                 <FormFieldError
-                  message={form.formState.errors.lotCode?.message}
+                  message={i18nText(form.formState.errors.lotCode?.message)}
                 />
                 <label>
-                  Цена за базовую единицу{" "}
+                  {i18nText("Цена за базовую единицу")}{" "}
                   <input
                     data-testid="flow-receipt-unit-cost"
                     inputMode="decimal"
@@ -582,18 +576,18 @@ export function InventoryFlow() {
                   />
                 </label>
                 <FormFieldError
-                  message={form.formState.errors.unitCost?.message}
+                  message={i18nText(form.formState.errors.unitCost?.message)}
                 />
               </>
             ) : (
               <>
                 <label>
-                  Партия{" "}
+                  {i18nText("Партия")}{" "}
                   <select
                     data-testid="flow-document-lot"
                     {...form.register("lotId")}
                   >
-                    <option value="">Выберите</option>
+                    <option value="">{i18nText("Выберите")}</option>
                     {lots.data
                       ?.filter(
                         (lot) =>
@@ -608,7 +602,7 @@ export function InventoryFlow() {
                   </select>
                 </label>
                 <FormFieldError
-                  message={form.formState.errors.lotId?.message}
+                  message={i18nText(form.formState.errors.lotId?.message)}
                 />
                 {chosenLot?.originNote && (
                   <p className="flow-warning">{chosenLot.originNote}</p>
@@ -616,12 +610,12 @@ export function InventoryFlow() {
               </>
             )}
             <label>
-              {kind === "TRANSFER" ? "Откуда" : "Место"}{" "}
+              {kind === "TRANSFER" ? i18nText("Откуда") : i18nText("Место")}{" "}
               <select
                 data-testid="flow-document-location"
                 {...form.register("locationId")}
               >
-                <option value="">Выберите</option>
+                <option value="">{i18nText("Выберите")}</option>
                 {(kind === "RECEIPT"
                   ? locations.data?.map((location) => ({
                       locationId: location.id,
@@ -638,17 +632,17 @@ export function InventoryFlow() {
               </select>
             </label>
             <FormFieldError
-              message={form.formState.errors.locationId?.message}
+              message={i18nText(form.formState.errors.locationId?.message)}
             />
             {kind === "TRANSFER" && (
               <>
                 <label>
-                  Куда{" "}
+                  {i18nText("Куда")}{" "}
                   <select
                     data-testid="flow-document-destination"
                     {...form.register("toLocationId")}
                   >
-                    <option value="">Выберите</option>
+                    <option value="">{i18nText("Выберите")}</option>
                     {locations.data?.map((location) => (
                       <option key={location.id} value={location.id}>
                         {location.name}
@@ -657,56 +651,56 @@ export function InventoryFlow() {
                   </select>
                 </label>
                 <FormFieldError
-                  message={form.formState.errors.toLocationId?.message}
+                  message={i18nText(form.formState.errors.toLocationId?.message)}
                 />
               </>
             )}
             <label>
               {kind === "STOCKTAKE"
-                ? "Фактически пересчитано"
+                ? i18nText("Фактически пересчитано")
                 : kind === "PROCESS"
-                  ? "Сырья взято"
-                  : "Количество"}
+                  ? i18nText("Сырья взято")
+                  : i18nText("Количество")}
               <input
                 data-testid="flow-document-quantity"
                 inputMode="decimal"
                 {...form.register("quantity")}
               />
             </label>
-            <FormFieldError message={form.formState.errors.quantity?.message} />
+            <FormFieldError message={i18nText(form.formState.errors.quantity?.message)} />
             {kind === "PROCESS" && (
               <>
                 <label>
-                  Полученная позиция{" "}
+                  {i18nText("Полученная позиция")}{" "}
                   <select
                     data-testid="flow-process-output-ingredient"
                     {...form.register("outputIngredientId")}
                   >
-                    <option value="">Выберите</option>
+                    <option value="">{i18nText("Выберите")}</option>
                     {ingredients.data
                       ?.filter((item) => item.isActive)
                       .map((item) => (
                         <option key={item.id} value={item.id}>
-                          {item.name} ({unitLabels[item.unit]})
+                          {item.name} ({i18nText(unitLabels[item.unit])})
                         </option>
                       ))}
                   </select>
                 </label>
                 <FormFieldError
-                  message={form.formState.errors.outputIngredientId?.message}
+                  message={i18nText(form.formState.errors.outputIngredientId?.message)}
                 />
                 <label>
-                  Код новой партии{" "}
+                  {i18nText("Код новой партии")}{" "}
                   <input
                     data-testid="flow-process-output-lot"
                     {...form.register("outputLotCode")}
                   />
                 </label>
                 <FormFieldError
-                  message={form.formState.errors.outputLotCode?.message}
+                  message={i18nText(form.formState.errors.outputLotCode?.message)}
                 />
                 <label>
-                  Фактический выход{" "}
+                  {i18nText("Фактический выход")}{" "}
                   <input
                     data-testid="flow-process-output-quantity"
                     inputMode="decimal"
@@ -714,10 +708,10 @@ export function InventoryFlow() {
                   />
                 </label>
                 <FormFieldError
-                  message={form.formState.errors.outputQuantity?.message}
+                  message={i18nText(form.formState.errors.outputQuantity?.message)}
                 />
                 <label>
-                  Измеренные отходы{" "}
+                  {i18nText("Измеренные отходы")}{" "}
                   <input
                     data-testid="flow-process-waste-quantity"
                     inputMode="decimal"
@@ -725,56 +719,49 @@ export function InventoryFlow() {
                   />
                 </label>
                 <FormFieldError
-                  message={form.formState.errors.wasteQuantity?.message}
+                  message={i18nText(form.formState.errors.wasteQuantity?.message)}
                 />
                 <p>
-                  Для одной единицы: сырьё = выход + отходы. Порча после
-                  обработки проводится отдельным списанием новой партии.
-                </p>
+                  {i18nText("Для одной единицы: сырьё = выход + отходы. Порча после обработки проводится отдельным списанием новой партии.")}</p>
               </>
             )}
             <label>
-              Основание / причина{" "}
+              {i18nText("Основание / причина")}{" "}
               <textarea
                 data-testid="flow-document-reason"
                 {...form.register("reason")}
                 rows={2}
-                placeholder="Накладная, передача, очистка или причина порчи"
+                placeholder={i18nText("Накладная, передача, очистка или причина порчи")}
               />
             </label>
-            <FormFieldError message={form.formState.errors.reason?.message} />
+            <FormFieldError message={i18nText(form.formState.errors.reason?.message)} />
             <button
               data-testid="flow-document-save"
               type="submit"
               className="primary-button"
               disabled={!selectedBranchId || documentMutation.isPending}
             >
-              Провести
-            </button>
+              {i18nText("Провести")}</button>
             {documentMutation.error && (
-              <p role="alert">{documentMutation.error.message}</p>
+              <p role="alert">{i18nText(documentMutation.error.message)}</p>
             )}
           </form>
         </article>
         <article className="flow-card">
-          <h3>Физические партии (последние 500)</h3>
+          <h3>{i18nText("Физические партии (последние 500)")}</h3>
           <p>
-            Остатки по местам. Резервы заказов уменьшают доступный остаток на
-            вкладке «Остатки».
-          </p>
-          {lots.isPending && <p role="status">Загружаем партии…</p>}
+            {i18nText("Остатки по местам. Резервы заказов уменьшают доступный остаток на вкладке «Остатки».")}</p>
+          {lots.isPending && <p role="status">{i18nText("Загружаем партии…")}</p>}
           {lots.error && (
             <p role="alert">
-              {lots.error.message}{" "}
+              {i18nText(lots.error.message)}{" "}
               <button type="button" onClick={() => void lots.refetch()}>
-                Повторить
-              </button>
+                {i18nText("Повторить")}</button>
             </p>
           )}
           {!lots.isPending && !lots.data?.length && (
             <p>
-              Пока нет партий. Проведите приход или сверьте переходный остаток.
-            </p>
+              {i18nText("Пока нет партий. Проведите приход или сверьте переходный остаток.")}</p>
           )}
           <ul className="flow-lot-list">
             {lots.data?.map((lot) => (
@@ -788,12 +775,12 @@ export function InventoryFlow() {
                   {lot.ingredientName} · {lot.code}
                 </button>
                 <small>
-                  {lot.balances
+                  {i18nText(lot.balances
                     .map(
                       (balance) =>
                         `${balance.locationName}: ${balance.quantity} ${unitLabels[lot.unit] ?? lot.unit}`,
                     )
-                    .join(" · ")}
+                    .join(" · "))}
                 </small>
                 {lot.originNote && (
                   <small className="flow-warning">{lot.originNote}</small>
@@ -804,15 +791,14 @@ export function InventoryFlow() {
         </article>
       </div>
       <article className="flow-card" data-testid="flow-trace">
-        <h3>Цепочка партии</h3>
-        {!traceId && <p>Нажмите на партию выше или в строке документа.</p>}
-        {trace.isPending && traceId && <p role="status">Строим цепочку…</p>}
+        <h3>{i18nText("Цепочка партии")}</h3>
+        {!traceId && <p>{i18nText("Нажмите на партию выше или в строке документа.")}</p>}
+        {trace.isPending && traceId && <p role="status">{i18nText("Строим цепочку…")}</p>}
         {trace.error && (
           <p role="alert">
-            {trace.error.message}{" "}
+            {i18nText(trace.error.message)}{" "}
             <button type="button" onClick={() => void trace.refetch()}>
-              Повторить
-            </button>
+              {i18nText("Повторить")}</button>
           </p>
         )}
         {trace.data && (
@@ -820,18 +806,17 @@ export function InventoryFlow() {
         )}
       </article>
       <article className="flow-card">
-        <h3>Последние документы (100)</h3>
-        {documents.isPending && <p role="status">Загружаем документы…</p>}
+        <h3>{i18nText("Последние документы (100)")}</h3>
+        {documents.isPending && <p role="status">{i18nText("Загружаем документы…")}</p>}
         {documents.error && (
           <p role="alert">
-            {documents.error.message}{" "}
+            {i18nText(documents.error.message)}{" "}
             <button type="button" onClick={() => void documents.refetch()}>
-              Повторить
-            </button>
+              {i18nText("Повторить")}</button>
           </p>
         )}
         {!documents.isPending && !documents.data?.length && (
-          <p>Документов пока нет.</p>
+          <p>{i18nText("Документов пока нет.")}</p>
         )}
         <DocumentList documents={documents.data ?? []} onLot={setTraceId} />
       </article>
@@ -846,24 +831,25 @@ function DocumentList({
   documents: Document[];
   onLot: (id: string) => void;
 }) {
+  const { translateMessage: i18nText } = useI18n();
   return (
     <div className="flow-documents">
       {documents.map((document) => (
         <details key={document.id}>
           <summary>
-            {documentLabels[document.kind] ?? document.kind} ·{" "}
-            {new Date(document.createdAt).toLocaleString("ru-RU")}
-            {document.orderId && ` · заказ ${document.orderId.slice(0, 8)}`}
+            {i18nText(documentLabels[document.kind] ?? document.kind)} ·{" "}
+            {new Date(document.createdAt).toLocaleString(presentationLocale())}
+            {document.orderId && i18nText(" · заказ {p0}", { p0: document.orderId.slice(0, 8) })}
           </summary>
           <p>{document.reason}</p>
           {document.kind === "STOCKTAKE" &&
             document.stocktakeExpectedQuantity !== null &&
             document.stocktakeCountedQuantity !== null && (
               <p>
-                По учёту: {document.stocktakeExpectedQuantity}; фактически:{" "}
+                {i18nText("По учёту:")}{document.stocktakeExpectedQuantity}{i18nText("; фактически:")}{" "}
                 {document.stocktakeCountedQuantity}{" "}
-                {unitLabels[document.lines[0]?.unit ?? ""] ??
-                  document.lines[0]?.unit}
+                {i18nText(unitLabels[document.lines[0]?.unit ?? ""] ??
+                  document.lines[0]?.unit)}
               </p>
             )}
           <ul>
@@ -873,9 +859,9 @@ function DocumentList({
                   {line.kind === "IN"
                     ? "+"
                     : line.kind === "PROCESS_WASTE"
-                      ? "Отход "
+                      ? i18nText("Отход ")
                       : "−"}
-                  {line.quantity} {unitLabels[line.unit] ?? line.unit} ·{" "}
+                  {line.quantity} {i18nText(unitLabels[line.unit] ?? line.unit)} ·{" "}
                   {line.ingredientName} · {line.locationName}
                 </span>
                 <button
@@ -887,7 +873,7 @@ function DocumentList({
                   {line.lotCode}
                 </button>
                 {line.orderItemId && (
-                  <small>Строка заказа {line.orderItemId.slice(0, 8)}</small>
+                  <small>{i18nText("Строка заказа")}{line.orderItemId.slice(0, 8)}</small>
                 )}
               </li>
             ))}

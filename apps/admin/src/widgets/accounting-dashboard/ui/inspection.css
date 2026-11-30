@@ -57,7 +57,7 @@
   flex-wrap: wrap;
   gap: 12px 24px;
   padding: 16px;
-  background: var(--brand-cream);
+  background: var(--surface);
   border-radius: 12px;
 }
 .inspection-chart-grid {
@@ -270,80 +270,12 @@
 .inspection-drawer {
   line-height: 1.55;
 }
-.accounting-dashboard .section-head p {
-  font-size: 14px;
-}
-.accounting-period {
-  display: grid;
-  gap: 14px;
-  padding: 20px;
-}
-.accounting-period-heading,
-.accounting-period-controls {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 14px 24px;
-}
-.accounting-period-heading {
-  justify-content: space-between;
-}
-.accounting-period-heading strong {
-  font-size: 17px;
-}
-.accounting-period-heading span {
-  color: var(--muted);
-  font-size: 12px;
-}
-.accounting-period input {
-  min-width: 0;
-  min-height: 44px;
-  padding: 9px 12px;
-  border: 1px solid var(--field-border);
-  border-radius: 10px;
-  background: var(--field-surface);
-  color: var(--brand-navy);
-  font-size: 16px;
-}
-.accounting-month-picker {
-  display: flex;
-  gap: 10px;
-  align-items: end;
-  flex-wrap: wrap;
-}
-.accounting-month-picker label {
-  display: grid;
-  gap: 4px;
-  font-size: 13px;
-}
-.accounting-presets button {
-  min-height: 44px;
-  font-size: 14px;
-  padding: 10px 16px;
-}
-.accounting-custom-period summary,
-.accounting-settings-disclosure summary {
-  cursor: pointer;
-  padding: 12px 0;
-  color: var(--brand-navy);
-  font-weight: 600;
-}
-.accounting-custom-period[open] {
-  width: 100%;
-}
-.accounting-custom-period .accounting-range {
-  display: flex;
-  margin-top: 12px;
-  flex-wrap: wrap;
-  gap: 12px;
-  align-items: end;
-}
 .accounting-workspace-nav {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
   padding: 6px;
-  background: var(--brand-cream);
+  background: var(--surface);
   border: 1px solid var(--line);
   border-radius: 14px;
 }
@@ -425,7 +357,7 @@
   overflow-wrap: anywhere;
 }
 .inspection-orders-table tbody tr:hover {
-  background: color-mix(in srgb, var(--brand-cream) 45%, transparent);
+  background: color-mix(in srgb, var(--surface) 45%, transparent);
 }
 .inspection-order-identity,
 .inspection-order-person,
@@ -475,10 +407,10 @@
   width: fit-content;
   border-radius: 6px;
   color: var(--brand-navy);
-  background: color-mix(in srgb, var(--brand-navy) 7%, var(--brand-cream));
+  background: color-mix(in srgb, var(--brand-navy) 7%, var(--surface));
 }
 .inspection-status:is(.status-cancelled, .status-cooking) {
-  background: color-mix(in srgb, var(--brand-orange) 18%, var(--brand-cream));
+  background: color-mix(in srgb, var(--brand-orange) 18%, var(--surface));
 }
 .inspection-cancel-reason {
   margin: 0;
@@ -487,7 +419,7 @@
 .inspection-empty {
   padding: 36px 16px;
   text-align: center;
-  background: var(--brand-cream);
+  background: var(--surface);
   border-radius: 12px;
 }
 .inspection-event-subject {
@@ -620,7 +552,7 @@
 .inspection-address-card {
   padding: 18px;
   border-radius: 12px;
-  background: var(--brand-cream);
+  background: var(--surface);
   display: grid;
   gap: 6px;
   overflow-wrap: anywhere;
@@ -675,12 +607,12 @@
 .inspection-food-total {
   padding: 12px;
   border-radius: 8px;
-  background: var(--brand-cream);
+  background: var(--surface);
   font-size: 17px;
 }
 .inspection-notice {
   padding: 16px;
-  background: var(--brand-cream);
+  background: var(--surface);
   border-left: 3px solid var(--brand-orange);
   border-radius: 8px;
   overflow-wrap: anywhere;
@@ -731,32 +663,7 @@
   }
 }
 @media (max-width: 760px) {
-  .accounting-period,
-  .accounting-inspection {
-    padding: 16px;
-  }
-  .accounting-period-controls {
-    gap: 14px;
-  }
-  .accounting-period-controls > *,
-  .accounting-month-picker {
-    width: 100%;
-  }
-  .accounting-month-picker {
-    flex-wrap: nowrap;
-  }
-  .accounting-month-picker label {
-    flex: 1;
-    min-width: 0;
-  }
-  .accounting-month-picker input {
-    width: 100%;
-  }
-  .accounting-month-picker button {
-    font-size: 13px;
-    padding: 12px;
-    white-space: nowrap;
-  }
+  .accounting-inspection { padding: 16px; }
   .accounting-workspace-nav {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -901,7 +808,7 @@
 .inspection-day-values button {
   display: grid;
   gap: 5px;
-  background: var(--brand-cream);
+  background: var(--surface);
   color: var(--brand-navy);
   border: 0;
   border-radius: 8px;
@@ -982,12 +889,230 @@
 .inspection-orders-table td strong { font-size: inherit; }
 .inspection-orders-table .inspection-order-amount strong { font-size: 17px; }
 @media(max-width:760px) {
-  .accounting-dashboard > .section-head p, .accounting-period-heading span { display: none; }
-  .accounting-period-controls { gap: 12px; }
-  .accounting-month-picker { order: 0; }
-  .accounting-period-controls .accounting-presets { order: 1; width: auto; }
-  .accounting-period-controls .accounting-custom-period { order: 2; width: auto; margin-left: auto; }
-  .accounting-period-controls .accounting-custom-period[open] { width: 100%; }
   .accounting-inspection { gap: 14px; }
   .inspection-filters { margin-bottom: 0; }
+}
+
+/* ---- Page header: title left, filters in an actions bar on the right ---- */
+.accounting-page-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px 24px;
+}
+.accounting-page-title {
+  min-width: 0;
+  flex: 1 1 180px;
+}
+.accounting-page-title h1 {
+  margin: 0;
+  font-size: 28px;
+  line-height: 1.15;
+  letter-spacing: -0.03em;
+  color: var(--brand-navy);
+}
+.accounting-page-title p {
+  margin: 6px 0 0;
+  color: var(--muted);
+  font-size: 14px;
+}
+.accounting-actions {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: flex-end;
+  gap: 10px 12px;
+  flex: 0 1 auto;
+  margin-left: auto;
+  max-width: 100%;
+}
+.accounting-actions .accounting-presets {
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--surface) 94%, var(--brand-navy));
+}
+.accounting-actions .accounting-presets button {
+  min-height: 38px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--brand-navy);
+  font-size: 14px;
+  font-weight: 650;
+}
+.accounting-actions .accounting-presets button:hover {
+  color: var(--brand-orange);
+}
+.accounting-actions .accounting-presets button[aria-pressed="true"] {
+  background: var(--brand-navy);
+  color: var(--brand-cream);
+}
+.accounting-actions label {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.accounting-field-label {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+.accounting-actions :is(input, select) {
+  min-width: 0;
+  min-height: 42px;
+  padding: 8px 12px;
+  border: 1px solid var(--field-border);
+  border-radius: 10px;
+  background: var(--field-surface);
+  color: var(--brand-navy);
+  font-size: 14px;
+}
+.accounting-actions :is(input, select):focus {
+  outline: 0;
+  border-color: var(--brand-orange);
+  box-shadow: 0 0 0 3px var(--field-focus-ring);
+}
+.accounting-month-picker {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+}
+.accounting-month-picker .secondary-button,
+.accounting-custom-period summary {
+  min-height: 42px;
+}
+.accounting-shift-filter select {
+  width: clamp(180px, 15vw, 220px);
+}
+.accounting-custom-period {
+  position: relative;
+}
+.accounting-custom-period summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--brand-navy);
+  font-size: 14px;
+  font-weight: 650;
+  cursor: pointer;
+  list-style: none;
+  user-select: none;
+}
+.accounting-custom-period summary::-webkit-details-marker {
+  display: none;
+}
+.accounting-custom-period summary svg {
+  width: 18px;
+  height: 18px;
+}
+.accounting-custom-period summary:hover,
+.accounting-custom-period[open] summary {
+  border-color: var(--brand-orange);
+  color: var(--brand-orange);
+}
+.accounting-custom-period summary:focus-visible {
+  outline: 2px solid var(--brand-orange);
+  outline-offset: 2px;
+}
+.accounting-custom-period .accounting-range {
+  position: absolute;
+  z-index: 30;
+  top: calc(100% + 8px);
+  right: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(150px, 1fr));
+  gap: 12px;
+  width: 360px;
+  max-width: calc(100vw - 32px);
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+.accounting-custom-period .accounting-range label {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 650;
+  text-transform: uppercase;
+}
+.accounting-custom-period .accounting-range button {
+  grid-column: 1 / -1;
+  min-height: 42px;
+}
+.accounting-period-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  margin: -4px 0 0;
+}
+.accounting-period-summary strong {
+  font-size: 16px;
+  color: var(--brand-navy);
+}
+.accounting-period-summary span {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+@media (max-width: 1100px) {
+  .accounting-actions {
+    flex: 1 1 100%;
+    justify-content: flex-start;
+  }
+  .accounting-shift-filter select {
+    width: clamp(200px, 40vw, 320px);
+  }
+}
+@media (max-width: 760px) {
+  .accounting-page-title h1 {
+    font-size: 22px;
+  }
+  .accounting-page-title p {
+    display: none;
+  }
+  .accounting-actions {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: end;
+  }
+  .accounting-actions .accounting-presets {
+    justify-self: stretch;
+  }
+  .accounting-actions .accounting-presets button {
+    flex: 1;
+  }
+  .accounting-month-picker,
+  .accounting-shift-filter {
+    grid-column: 1 / -1;
+  }
+  .accounting-month-picker label {
+    flex: 1;
+  }
+  .accounting-month-picker input,
+  .accounting-shift-filter select {
+    width: 100%;
+  }
+  .accounting-custom-period .accounting-range {
+    position: fixed;
+    top: auto;
+    right: 16px;
+    bottom: 16px;
+    left: 16px;
+    width: auto;
+    max-width: none;
+  }
 }

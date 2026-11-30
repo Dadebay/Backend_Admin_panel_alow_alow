@@ -1,3 +1,4 @@
+import { useI18n, presentationLocale } from "@/src/shared/i18n";
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router";
 import { useForm } from "react-hook-form";
@@ -11,6 +12,7 @@ import {
   accountingRangeSchema,
   type AccountingRangeValues,
 } from "../model/accounting-forms";
+import { inspectionTime } from "../model/inspection";
 import { AccountingInspection } from "./accounting-inspection";
 import { AccountingCash } from "./accounting-cash";
 import "./inspection.css";
@@ -24,13 +26,14 @@ const sections = [
   ["out", "Перешло на следующий день"],
 ] as const;
 const dateLabel = (date: string) =>
-  new Intl.DateTimeFormat("ru-RU", {
+  new Intl.DateTimeFormat(presentationLocale(), {
     day: "numeric",
     month: "short",
     year: "numeric",
     timeZone: "UTC",
   }).format(new Date(`${date}T00:00:00Z`));
 export function AccountingDashboard() {
+  const { translateMessage: i18nText, t } = useI18n();
   const { session } = useSession();
   const canInspect =
     session?.user.role === "ACCOUNTANT" || session?.user.role === "SUPER_ADMIN";
@@ -60,6 +63,11 @@ export function AccountingDashboard() {
       ? params.get("inspection")!
       : "orders"
     : "shifts";
+  const shiftKey = params.get("shift") ?? "";
+  const isSingleDay = range.fromDate === range.toDate;
+  const yesterday = new Date(new Date(`${today}T00:00:00Z`).getTime() - 86400000)
+    .toISOString()
+    .slice(0, 10);
   const shifts = useAccountingShifts(range.fromDate, range.toDate);
   const monthForm = useForm<{ month: string }>({
     resolver: zodResolver(accountingMonthSchema),
@@ -121,51 +129,35 @@ export function AccountingDashboard() {
   }
   return (
     <section
-      className="admin-section accounting-dashboard"
+      className={`admin-section accounting-dashboard${view === "shifts" ? " accounting-dashboard--cash" : ""}`}
       data-testid="accounting-dashboard"
     >
-      <header className="section-head">
-        <div>
-          <h1>Бухгалтерия</h1>
-          <p>Каждый заказ, участники и движение денег</p>
+      <header className="accounting-page-head">
+        <div className="accounting-page-title">
+          <h1>{view === "shifts" ? t("cash.title") : i18nText("Бухгалтерия")}</h1>
+          <p>{view === "shifts" ? t("cash.foodOnly") : i18nText("Каждый заказ, участники и движение денег")}</p>
         </div>
-      </header>
-      <section
-        className="accounting-period editor-card"
-        aria-label="Период отчёта"
-        data-testid="accounting-period"
-      >
-        <div className="accounting-period-heading">
-          <strong>
-            {range.fromDate === range.toDate
-              ? dateLabel(range.fromDate)
-              : `${dateLabel(range.fromDate)} — ${dateLabel(range.toDate)}`}
-          </strong>
-          <span>Время Ашхабада</span>
-        </div>
-        <div className="accounting-period-controls">
-          <div className="accounting-presets">
+        <div
+          className="accounting-actions"
+          role="group"
+          aria-label={i18nText("Период отчёта")}
+          data-testid="accounting-period"
+        >
+          <div className="accounting-presets" role="group">
             <button
               data-testid="accounting-today"
               type="button"
+              aria-pressed={isSingleDay && range.fromDate === today}
               onClick={showToday}
             >
-              Сегодня
-            </button>
+              {i18nText("Сегодня")}</button>
             <button
               data-testid="accounting-yesterday"
               type="button"
-              onClick={() => {
-                const day = new Date(
-                  new Date(`${today}T00:00:00Z`).getTime() - 86400000,
-                )
-                  .toISOString()
-                  .slice(0, 10);
-                setRange({ fromDate: day, toDate: day });
-              }}
+              aria-pressed={isSingleDay && range.fromDate === yesterday}
+              onClick={() => setRange({ fromDate: yesterday, toDate: yesterday })}
             >
-              Вчера
-            </button>
+              {i18nText("Вчера")}</button>
           </div>
           <form
             className="accounting-month-picker"
@@ -178,27 +170,30 @@ export function AccountingDashboard() {
             )}
           >
             <label>
-              Месяц
+              <span className="accounting-field-label visually-hidden">{i18nText("Месяц")}</span>
               <input
                 type="month"
                 data-testid="accounting-month"
                 {...monthForm.register("month")}
               />
               <FormFieldError
-                message={monthForm.formState.errors.month?.message}
+                message={i18nText(monthForm.formState.errors.month?.message)}
               />
             </label>
             <button
               type="submit"
-              className="primary-button"
+              className="secondary-button"
               data-testid="accounting-month-apply"
             >
-              Отчёт за месяц
-            </button>
+              {view === "shifts" ? t("cash.showMonth") : i18nText("Отчёт за месяц")}</button>
           </form>
           <details className="accounting-custom-period">
             <summary data-testid="accounting-custom-period">
-              Другие даты
+              <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                <rect x="3" y="4.5" width="14" height="12" rx="2.5" stroke="currentColor" strokeWidth="1.5" />
+                <path d="M3 8.5h14M7 3v3M13 3v3" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+              </svg>
+              <span>{i18nText("Другие даты")}</span>
             </summary>
             <form
               className="accounting-range"
@@ -206,42 +201,80 @@ export function AccountingDashboard() {
               onSubmit={rangeForm.handleSubmit((value) => setRange(value))}
             >
               <label>
-                С даты
-                <input
+                {i18nText("С даты")}<input
                   type="date"
                   data-testid="accounting-from"
                   {...rangeForm.register("fromDate")}
                 />
                 <FormFieldError
-                  message={rangeForm.formState.errors.fromDate?.message}
+                  message={i18nText(rangeForm.formState.errors.fromDate?.message)}
                 />
               </label>
               <label>
-                По дату
-                <input
+                {i18nText("По дату")}<input
                   type="date"
                   data-testid="accounting-to"
                   {...rangeForm.register("toDate")}
                 />
                 <FormFieldError
-                  message={rangeForm.formState.errors.toDate?.message}
+                  message={i18nText(rangeForm.formState.errors.toDate?.message)}
                 />
               </label>
               <button
                 type="submit"
-                className="secondary-button"
+                className="primary-button"
                 data-testid="accounting-range-apply"
               >
-                Показать
-              </button>
+                {i18nText("Показать")}</button>
             </form>
           </details>
+          {canInspect && view !== "shifts" && (
+            <label className="accounting-shift-filter">
+              <span className="accounting-field-label">{i18nText("Период проверки")}</span>
+              <select
+                data-testid="inspection-shift"
+                value={shiftKey}
+                onChange={(event) => {
+                  const value = event.target.value;
+                  setParams((previous) => {
+                    const next = new URLSearchParams(previous);
+                    if (value) next.set("shift", value);
+                    else next.delete("shift");
+                    next.delete("inspectionPage");
+                    next.delete("order");
+                    return next;
+                  });
+                }}
+              >
+                <option value="">
+                  {i18nText("Весь выбранный период:")}{range.fromDate} — {range.toDate}
+                </option>
+                {[...(shifts.data ?? [])].reverse().map((shift) => (
+                  <option key={shift.shiftKey} value={shift.shiftKey}>
+                    {shift.shiftKey.slice(0, 10)} · {inspectionTime(shift.periodStart)} —{" "}
+                    {inspectionTime(shift.periodEnd)}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
         </div>
-      </section>
+      </header>
+      <p
+        className="accounting-period-summary accounting-period-summary-hidden"
+        data-testid="accounting-period-summary"
+      >
+        <strong>
+          {range.fromDate === range.toDate
+            ? dateLabel(range.fromDate)
+            : `${dateLabel(range.fromDate)} — ${dateLabel(range.toDate)}`}
+        </strong>
+        <span>{i18nText("Время Ашхабада")}</span>
+      </p>
       {canInspect && (
         <nav
           className="accounting-workspace-nav"
-          aria-label="Разделы бухгалтерии"
+          aria-label={i18nText("Разделы бухгалтерии")}
         >
           {sections.map(([key, label]) => (
             <button
@@ -252,13 +285,13 @@ export function AccountingDashboard() {
               data-testid={`inspection-tab-${key}`}
               onClick={() => selectSection(key)}
             >
-              {label}
+              {key === "shifts" ? t("cash.title") : i18nText(label)}
             </button>
           ))}
         </nav>
       )}
       {view === "shifts" ? (
-        <AccountingCash />
+        <AccountingCash fromDate={range.fromDate} toDate={range.toDate}/>
       ) : (
         <AccountingInspection
           fromDate={range.fromDate}

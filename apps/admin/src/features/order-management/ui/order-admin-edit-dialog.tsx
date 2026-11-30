@@ -1,3 +1,4 @@
+import { useI18n, translateUiText } from "@/src/shared/i18n";
 import { useEffect, useMemo, useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
@@ -68,13 +69,14 @@ export function OrderAdminEditDialog({
   couriers: Courier[];
   onClose: () => void;
 }) {
+  const { translateMessage: i18nText } = useI18n();
   if (order.latitude === null || order.longitude === null) {
     return (
       <div className="modal-backdrop" data-testid="order-admin-edit-manual-address">
         <section className="modal-card" role="dialog" aria-modal="true">
-          <h2>Ручной адрес без точки</h2>
-          <p>Сначала уточните точку доставки: без неё нельзя пересчитать заказ по карте.</p>
-          <button type="button" onClick={onClose}>Закрыть</button>
+          <h2>{i18nText("Ручной адрес без точки")}</h2>
+          <p>{i18nText("Сначала уточните точку доставки: без неё нельзя пересчитать заказ по карте.")}</p>
+          <button type="button" onClick={onClose}>{i18nText("Закрыть")}</button>
         </section>
       </div>
     );
@@ -91,6 +93,7 @@ function MappedOrderAdminEditDialog({
   couriers: Courier[];
   onClose: () => void;
 }) {
+  const { translateMessage: i18nText } = useI18n();
   const actions = useOrderActions();
   const products = useAdminProducts();
   const deliveryConfig = useDeliveryConfig();
@@ -112,10 +115,20 @@ function MappedOrderAdminEditDialog({
   });
   const [addressQuery, setAddressQuery] = useState(order.address);
   const [submittedAddressQuery, setSubmittedAddressQuery] = useState("");
-  const [productToAdd, setProductToAdd] = useState("");
+  const [productSearch, setProductSearch] = useState("");
   const options = useMemo(
     () => productOptions(products.data ?? []),
     [products.data],
+  );
+  const visibleOptions = useMemo(() => {
+    const needle = productSearch.trim().toLocaleLowerCase();
+    return needle
+      ? options.filter(({ name }) => name.toLocaleLowerCase().includes(needle))
+      : options;
+  }, [options, productSearch]);
+  const quantityByKey = useMemo(
+    () => new Map(items.map((item) => [item.key, item.quantity])),
+    [items],
   );
   const subtotal = items.reduce(
     (sum, item) => sum + item.price * item.quantity,
@@ -149,7 +162,7 @@ function MappedOrderAdminEditDialog({
     if (!quote.data) return;
     const officialAddress =
       quote.data.addressLine ??
-      `Точка на карте: ${quote.data.latitude.toFixed(5)}, ${quote.data.longitude.toFixed(5)}`;
+      translateUiText("Точка на карте: {p0}, {p1}", { p0: quote.data.latitude.toFixed(5), p1: quote.data.longitude.toFixed(5) });
     setValue("address", officialAddress, {
       shouldDirty: true,
       shouldValidate: true,
@@ -182,8 +195,8 @@ function MappedOrderAdminEditDialog({
     );
   }
 
-  function addProduct() {
-    const option = options.find(({ key }) => key === productToAdd);
+  function addProduct(optionKey: string) {
+    const option = options.find(({ key }) => key === optionKey);
     if (!option) return;
     setItems((current) => {
       const existing = current.find(({ key }) => key === option.key);
@@ -196,7 +209,6 @@ function MappedOrderAdminEditDialog({
       }
       return [...current, { ...option, quantity: 1 }];
     });
-    setProductToAdd("");
   }
 
   async function submit(values: OrderAdminEditFormValues) {
@@ -234,13 +246,12 @@ function MappedOrderAdminEditDialog({
       >
         <header className="modal-head">
           <div>
-            <span className="eyebrow">ПОЛНОЕ РЕДАКТИРОВАНИЕ</span>
-            <h2 id="order-admin-edit-title">Заказ #{order.number}</h2>
+            <span className="eyebrow">{i18nText("ПОЛНОЕ РЕДАКТИРОВАНИЕ")}</span>
+            <h2 id="order-admin-edit-title">{i18nText("Заказ #")}{order.number}</h2>
             <p>
-              Суммы, скидка, доставка и ближайший филиал пересчитаются backend.
-            </p>
+              {i18nText("Суммы, скидка, доставка и ближайший филиал пересчитаются backend.")}</p>
           </div>
-          <button aria-label="Закрыть" type="button" onClick={onClose}>
+          <button aria-label={i18nText("Закрыть")} type="button" onClick={onClose}>
             ×
           </button>
         </header>
@@ -248,7 +259,7 @@ function MappedOrderAdminEditDialog({
         <form onSubmit={handleSubmit((values) => void submit(values))}>
           <div className="assisted-order-layout">
             <section className="assisted-order-card">
-              <h3>Состав заказа</h3>
+              <h3>{i18nText("Состав заказа")}</h3>
               <div className="assisted-cart-list">
                 {items.map((item) => (
                   <div className="assisted-cart-row" key={item.key}>
@@ -259,7 +270,7 @@ function MappedOrderAdminEditDialog({
                     <div className="quantity-stepper">
                       <button
                         type="button"
-                        aria-label={`Убрать ${item.name}`}
+                        aria-label={i18nText("Убрать {p0}", { p0: item.name })}
                         onClick={() => changeQuantity(item.key, -1)}
                       >
                         −
@@ -267,7 +278,7 @@ function MappedOrderAdminEditDialog({
                       <strong>{item.quantity}</strong>
                       <button
                         type="button"
-                        aria-label={`Добавить ${item.name}`}
+                        aria-label={i18nText("Добавить {p0}", { p0: item.name })}
                         onClick={() => changeQuantity(item.key, 1)}
                       >
                         +
@@ -277,44 +288,72 @@ function MappedOrderAdminEditDialog({
                 ))}
               </div>
               {!items.length && (
-                <p className="form-error">Добавьте хотя бы одну позицию.</p>
+                <p className="form-error">{i18nText("Добавьте хотя бы одну позицию.")}</p>
               )}
-              <div className="assisted-customer-search">
-                <select
-                  aria-label="Блюдо для добавления"
-                  data-testid="order-admin-edit-product-select"
-                  value={productToAdd}
-                  onChange={(event) => setProductToAdd(event.target.value)}
+              <div className="order-edit-picker" data-testid="order-admin-edit-picker">
+                <label className="order-edit-picker-search">
+                  <span>{i18nText("Добавить блюдо")}</span>
+                  <input
+                    type="search"
+                    inputMode="search"
+                    autoComplete="off"
+                    placeholder={i18nText("Найти блюдо по названию…")}
+                    data-testid="order-admin-edit-product-search"
+                    value={productSearch}
+                    onChange={(event) => setProductSearch(event.target.value)}
+                  />
+                </label>
+                <ul
+                  className="order-edit-picker-list"
+                  aria-label={i18nText("Блюда для добавления")}
+                  data-testid="order-admin-edit-product-list"
                 >
-                  <option value="">Добавить блюдо…</option>
-                  {options.map((option) => (
-                    <option key={option.key} value={option.key}>
-                      {option.name} · {option.price.toFixed(2)} TMT
-                    </option>
-                  ))}
-                </select>
-                <button
-                  className="secondary-button"
-                  data-testid="order-admin-edit-add-product"
-                  type="button"
-                  disabled={!productToAdd}
-                  onClick={addProduct}
-                >
-                  Добавить
-                </button>
+                  {products.isPending && (
+                    <li className="order-edit-picker-empty">{i18nText("Загружаем меню…")}</li>
+                  )}
+                  {!products.isPending && !visibleOptions.length && (
+                    <li className="order-edit-picker-empty">
+                      {i18nText("Ничего не найдено")}</li>
+                  )}
+                  {visibleOptions.map((option) => {
+                    const inOrder = quantityByKey.get(option.key) ?? 0;
+                    return (
+                      <li key={option.key}>
+                        <button
+                          type="button"
+                          className="order-edit-picker-option"
+                          data-testid={`order-admin-edit-product-option-${option.key}`}
+                          aria-label={i18nText("Добавить {p0}", { p0: option.name })}
+                          onClick={() => addProduct(option.key)}
+                        >
+                          <span className="order-edit-picker-name">
+                            {option.name}
+                          </span>
+                          <span className="order-edit-picker-price">
+                            {option.price.toFixed(2)} TMT
+                          </span>
+                          <span
+                            className="order-edit-picker-add"
+                            aria-hidden="true"
+                          >
+                            {inOrder > 0 ? `×${inOrder}` : "+"}
+                          </span>
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
               </div>
-              <strong>Новый подытог: {subtotal.toFixed(2)} TMT</strong>
+              <strong className="order-edit-subtotal">{i18nText("Новый подытог:")}{subtotal.toFixed(2)} TMT</strong>
               {order.status === "ASSIGNED_TO_COURIER" && (
                 <p className="form-hint">
-                  Если состав изменится, заказ вернётся «На кухне»:
-                  приготовление, упаковку и курьера нужно подтвердить заново.
-                </p>
+                  {i18nText("Если состав изменится, заказ вернётся «На кухне»: приготовление, упаковку и курьера нужно подтвердить заново.")}</p>
               )}
               {order.status === "ASSIGNED_TO_COURIER" && (
                 <label>
-                  <span>Курьер</span>
+                  <span>{i18nText("Курьер")}</span>
                   <select {...register("courierId")}>
-                    <option value="">Текущий курьер</option>
+                    <option value="">{i18nText("Текущий курьер")}</option>
                     {couriers.map((courier) => (
                       <option key={courier.id} value={courier.id}>
                         {personName(courier)}
@@ -326,20 +365,19 @@ function MappedOrderAdminEditDialog({
             </section>
 
             <section className="assisted-order-card">
-              <h3>Адрес и доставка</h3>
+              <h3>{i18nText("Адрес и доставка")}</h3>
               <div className="assisted-customer-search">
                 <input
                   value={addressQuery}
                   onChange={(event) => setAddressQuery(event.target.value)}
-                  placeholder="Официальный адрес"
+                  placeholder={i18nText("Официальный адрес")}
                 />
                 <button
                   className="secondary-button"
                   type="button"
                   onClick={() => setSubmittedAddressQuery(addressQuery.trim())}
                 >
-                  Найти
-                </button>
+                  {i18nText("Найти")}</button>
               </div>
               {addressResults.data?.items.map((result) => (
                 <button
@@ -358,7 +396,7 @@ function MappedOrderAdminEditDialog({
                     });
                   }}
                 >
-                  {result.label}
+                  {i18nText(result.label)}
                 </button>
               ))}
               <DeliveryLocationPicker
@@ -367,30 +405,29 @@ function MappedOrderAdminEditDialog({
               />
               {quote.isFetching && (
                 <p className="form-hint">
-                  Обновляем официальный адрес и цену доставки…
-                </p>
+                  {i18nText("Обновляем официальный адрес и цену доставки…")}</p>
               )}
               {quote.data?.addressLine && (
                 <p className="form-hint">
-                  Официальный адрес точки:{" "}
+                  {i18nText("Официальный адрес точки:")}{" "}
                   <strong>{quote.data.addressLine}</strong>
                 </p>
               )}
               <label>
-                <span>Адрес в заказе</span>
+                <span>{i18nText("Адрес в заказе")}</span>
                 <textarea
                   {...register("address")}
                   aria-invalid={Boolean(errors.address)}
                 />
-                <FormFieldError message={errors.address?.message} />
+                <FormFieldError message={i18nText(errors.address?.message)} />
               </label>
               <label>
-                <span>Тарифный район</span>
+                <span>{i18nText("Тарифный район")}</span>
                 <select
                   {...register("deliveryEtrapId")}
                   aria-invalid={Boolean(errors.deliveryEtrapId)}
                 >
-                  <option value="">Выберите район</option>
+                  <option value="">{i18nText("Выберите район")}</option>
                   {deliveryConfig.data?.welayats.map((welayat) => (
                     <optgroup key={welayat.id} label={welayat.nameRu}>
                       {welayat.etraps.map((etrap) => (
@@ -401,42 +438,41 @@ function MappedOrderAdminEditDialog({
                     </optgroup>
                   ))}
                 </select>
-                <FormFieldError message={errors.deliveryEtrapId?.message} />
+                <FormFieldError message={i18nText(errors.deliveryEtrapId?.message)} />
               </label>
               <div className="modal-grid assisted-address-details">
                 <label>
-                  <span>Подъезд</span>
+                  <span>{i18nText("Подъезд")}</span>
                   <input {...register("entrance")} />
                 </label>
                 <label>
-                  <span>Этаж</span>
+                  <span>{i18nText("Этаж")}</span>
                   <input {...register("floor")} />
                 </label>
                 <label>
-                  <span>Квартира</span>
+                  <span>{i18nText("Квартира")}</span>
                   <input {...register("apartment")} />
                 </label>
               </div>
               <label>
-                <span>Комментарий к заказу</span>
+                <span>{i18nText("Комментарий к заказу")}</span>
                 <textarea
                   data-testid="order-admin-edit-note"
                   {...register("customerNote")}
                   maxLength={500}
                   rows={3}
-                  placeholder="Например: без лука, соус отдельно"
+                  placeholder={i18nText("Например: без лука, соус отдельно")}
                   aria-describedby="order-admin-edit-note-hint"
                 />
                 <small id="order-admin-edit-note-hint">
-                  До 500 символов. После сохранения распечатайте обновлённый чек.
-                </small>
-                <FormFieldError message={errors.customerNote?.message} />
+                  {i18nText("До 500 символов. После сохранения распечатайте обновлённый чек.")}</small>
+                <FormFieldError message={i18nText(errors.customerNote?.message)} />
               </label>
             </section>
           </div>
           {actions.adminEdit.error && (
             <div className="inline-alert" role="alert">
-              {actions.adminEdit.error.message}
+              {i18nText(actions.adminEdit.error.message)}
             </div>
           )}
           <div className="modal-actions">
@@ -445,8 +481,7 @@ function MappedOrderAdminEditDialog({
               type="button"
               onClick={onClose}
             >
-              Отмена
-            </button>
+              {i18nText("Отмена")}</button>
             <button
               className="primary-button"
               data-testid="order-admin-edit-submit"
@@ -454,8 +489,8 @@ function MappedOrderAdminEditDialog({
               type="submit"
             >
               {actions.adminEdit.isPending
-                ? "Сохраняем…"
-                : "Сохранить все изменения"}
+                ? i18nText("Сохраняем…")
+                : i18nText("Сохранить все изменения")}
             </button>
           </div>
         </form>

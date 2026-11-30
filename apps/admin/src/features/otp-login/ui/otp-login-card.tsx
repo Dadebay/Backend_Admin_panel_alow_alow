@@ -3,6 +3,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
 import { useSession } from "@/src/shared/auth";
+import { useI18n } from "@/src/shared/i18n";
 import {
   FormFieldError,
   PHONE_PREFIX,
@@ -16,13 +17,15 @@ import {
 import { PhoneIcon } from "./otp-login-icons";
 
 export function OtpLoginCard({
-  title = "Вход по телефону",
-  description = "Получите одноразовый код по SMS.",
+  title,
+  description,
 }: {
   title?: string;
   description?: string;
 }) {
+  const { translateMessage: i18nText } = useI18n();
   const { requestOtp, verifyOtp } = useSession();
+  const { t, translateMessage } = useI18n();
   const [codeRequested, setCodeRequested] = useState(false);
   const [apiError, setApiError] = useState("");
   const [devCode, setDevCode] = useState("");
@@ -64,8 +67,8 @@ export function OtpLoginCard({
         if (!verified.success) {
           setError("code", {
             message:
-              verified.error.issues[0]?.message ??
-              "Введите код подтверждения",
+              translateMessage(verified.error.issues[0]?.message ?? "") ||
+              t("login.enterCode"),
           });
           return;
         }
@@ -73,7 +76,7 @@ export function OtpLoginCard({
       }
     } catch (reason) {
       setApiError(
-        reason instanceof Error ? reason.message : "Не удалось войти",
+        reason instanceof Error ? reason.message : t("login.failed"),
       );
     }
   }
@@ -86,11 +89,11 @@ export function OtpLoginCard({
       onSubmit={handleSubmit(submit)}
     >
       <div>
-        <strong>{title}</strong>
-        <p>{description}</p>
+        <strong>{title ?? t("login.phoneTitle")}</strong>
+        <p>{description ?? t("login.phoneDescription")}</p>
       </div>
       <label>
-        <span>Номер телефона</span>
+        <span>{t("login.phone")}</span>
         <PhoneNumberInput
           testId="otp-login-phone"
           value={localNumber}
@@ -99,11 +102,11 @@ export function OtpLoginCard({
           readOnly={codeRequested || pending}
           icon={<PhoneIcon />}
         />
-        <FormFieldError message={errors.phone?.message} />
+        <FormFieldError message={i18nText(errors.phone?.message)} />
       </label>
       {codeRequested && (
         <label>
-          <span>Код подтверждения</span>
+          <span>{t("login.code")}</span>
           <input
             data-testid="otp-login-code"
             {...register("code", {
@@ -117,18 +120,18 @@ export function OtpLoginCard({
             aria-invalid={Boolean(errors.code)}
             inputMode="numeric"
             maxLength={6}
-            placeholder="0000 или 000000"
+            placeholder={t("login.codePlaceholder")}
             autoComplete="one-time-code"
           />
-          <FormFieldError message={errors.code?.message} />
+          <FormFieldError message={i18nText(errors.code?.message)} />
         </label>
       )}
       {devCode && (
         <p className="otp-dev-code">
-          Локальный SMS-код: <strong>{devCode}</strong>
+          {t("login.devCode")} <strong>{devCode}</strong>
         </p>
       )}
-      {apiError && <p className="form-error">{apiError}</p>}
+      {apiError && <p className="form-error">{i18nText(apiError)}</p>}
       <button
         className="primary-button"
         data-testid="otp-login-submit"
@@ -136,10 +139,10 @@ export function OtpLoginCard({
         disabled={pending}
       >
         {pending
-          ? "Подождите…"
+          ? t("login.wait")
           : codeRequested
-            ? "Подтвердить"
-            : "Получить код"}
+            ? t("login.confirm")
+            : t("login.getCode")}
       </button>
       {codeRequested && (
         <button
@@ -155,7 +158,7 @@ export function OtpLoginCard({
           }}
           disabled={pending}
         >
-          Изменить номер
+          {t("login.changeNumber")}
         </button>
       )}
     </form>

@@ -10,7 +10,6 @@ import {
 } from "react";
 import { Link, NavLink, Outlet, useNavigate } from "react-router";
 import { useMyAdminPageAccess } from "@/src/entities/admin-page-access";
-import { roleLabels } from "@/src/entities/order";
 import {
   canReceiveNewOrderAlerts,
   NewOrderAlert,
@@ -18,6 +17,7 @@ import {
 import { OtpLoginCard } from "@/src/features/otp-login";
 import { canAccessAdminPortal, useSession } from "@/src/shared/auth";
 import { BrandLogo } from "@/src/shared/ui";
+import { LanguageSwitcher, useI18n, type MessageKey } from "@/src/shared/i18n";
 import { HugeiconsIcon } from "@hugeicons/react";
 import {
   PanelLeftCloseIcon,
@@ -47,6 +47,7 @@ function NavIcon({ name }: { name: AdminNavIconName }) {
     contacts: <><path d="M4 14v-2a8 8 0 0 1 16 0v2M4 14h3v5H5a1 1 0 0 1-1-1zM20 14h-3v5h2a1 1 0 0 0 1-1zM17 19c0 2-2 3-5 3h-2" /></>,
     "login-attempts": <><path d="M12 3a9 9 0 1 0 9 9" /><path d="M12 7v5l3 2M15 3h6v6" /></>,
     accounting: <><rect x="3" y="5" width="18" height="14" rx="2" /><path d="M7 9h10M7 13h4M15 13h2M7 17h10" /></>,
+    analytics: <><path d="M3 3v18h18M7 16v-4M12 16V7M17 16v-7" /></>,
     access: <><rect x="3" y="5" width="18" height="14" rx="2" /><path d="M8 10h8M8 14h5" /><circle cx="17" cy="14" r="2" /></>,
   };
 
@@ -65,7 +66,9 @@ function initials(firstName: string | null, lastName: string | null) {
 const SIDEBAR_COLLAPSED_KEY = "admin:sidebar-collapsed";
 
 export function AdminDashboard() {
+  const { translateMessage: i18nText } = useI18n();
   const { session, ready, logout } = useSession();
+  const { t } = useI18n();
   const pageAccess = useMyAdminPageAccess();
   const [isNavigationOpen, setIsNavigationOpen] = useState(false);
   // Genis ekranda kenar cubugu daraltilabilir; secim cihazda kalsin.
@@ -114,7 +117,7 @@ export function AdminDashboard() {
   if (!ready) {
     return (
       <main className="login-page" data-testid="admin-session-loading">
-        Проверяем защищённую сессию…
+        {t("shell.sessionLoading")}
       </main>
     );
   }
@@ -125,14 +128,15 @@ export function AdminDashboard() {
         <div className="login-brand">
           <BrandLogo className="brand-logo brand-logo--login" />
           <div>
-            <h1>A7-tagam Operations</h1>
-            <p>Управление заказами, доставкой и кассой</p>
+            <h1>{i18nText("A7-tagam Operations")}</h1>
+            <p>{t("shell.brandSubtitle")}</p>
           </div>
         </div>
         <OtpLoginCard
-          title="Вход сотрудника"
-          description="Вход доступен сотрудникам с разрешённой рабочей страницей."
+          title={t("shell.loginTitle")}
+          description={t("shell.loginDescription")}
         />
+        <LanguageSwitcher className="language-switcher--login" />
       </main>
     );
   }
@@ -141,10 +145,11 @@ export function AdminDashboard() {
     return (
       <main className="login-page" data-testid="admin-access-denied">
         <div className="access-card">
-          <h1>Нет доступа к админке</h1>
+          <h1>{t("shell.noAccessTitle")}</h1>
           <p>
-            Для роли «{roleLabels[session.user.role]}» вход закрыт. Веб-админка
-            доступна только рабочим ролям сотрудников.
+            {t("shell.noAccessBody", {
+              role: t(`role.${session.user.role}` as MessageKey),
+            })}
           </p>
           {session.user.role === "COURIER" && (
             <Link
@@ -152,7 +157,7 @@ export function AdminDashboard() {
               data-testid="admin-open-courier-screen"
               to="/courier"
             >
-              Открыть экран курьера
+              {t("shell.openCourier")}
             </Link>
           )}
           <button
@@ -160,7 +165,7 @@ export function AdminDashboard() {
             className="secondary-button"
             onClick={() => void logout()}
           >
-            Выйти
+            {t("shell.logout")}
           </button>
         </div>
       </main>
@@ -170,7 +175,7 @@ export function AdminDashboard() {
   if (pageAccess.isPending) {
     return (
       <main className="login-page" data-testid="admin-page-access-loading">
-        Загружаем права доступа…
+        {t("shell.permsLoading")}
       </main>
     );
   }
@@ -179,31 +184,49 @@ export function AdminDashboard() {
     return (
       <main className="login-page" data-testid="admin-page-access-error">
         <section className="access-card">
-          <h1>Не удалось проверить доступ</h1>
-          <p>Разделы закрыты до успешной загрузки серверной матрицы прав.</p>
+          <h1>{t("shell.permsErrorTitle")}</h1>
+          <p>{t("shell.permsErrorBody")}</p>
           <button
             className="primary-button"
             type="button"
             onClick={() => void pageAccess.refetch()}
           >
-            Повторить
+            {t("shell.retry")}
           </button>
           <button
             className="secondary-button"
             type="button"
             onClick={() => void logout()}
           >
-            Выйти
+            {t("shell.logout")}
           </button>
         </section>
       </main>
     );
   }
 
-  const visibleNav = navigationForRole(
+  const allowedNav = navigationForRole(
     session.user.role,
     pageAccess.data.allowedPages,
   );
+  // Contacts live inside "Настройки"; keep the separate entry only for someone
+  // who can open contacts but not settings.
+  const mergedNav = allowedNav.some((item) => item.id === "app-versions")
+    ? allowedNav.filter((item) => item.id !== "contacts")
+    : allowedNav;
+  // Sidebar only: the phone-order, branches and meal-config links are hidden (their pages
+  // and the "new order" button on the orders board still work) and login attempts sit at
+  // the very bottom, under Settings.
+  const visibleNav = [
+    ...mergedNav.filter(
+      (item) =>
+        item.id !== "phone-order" &&
+        item.id !== "branches" &&
+        item.id !== "meal-config" &&
+        item.id !== "login-attempts",
+    ),
+    ...mergedNav.filter((item) => item.id === "login-attempts"),
+  ];
   const homePath = defaultAdminPathForRole(
     session.user.role,
     pageAccess.data.allowedPages,
@@ -226,7 +249,7 @@ export function AdminDashboard() {
           type="button"
           className="drawer-scrim"
           data-testid="admin-navigation-scrim"
-          aria-label="Закрыть меню"
+          aria-label={t("shell.closeMenu")}
           onClick={() => closeNavigation(true)}
         />
       )}
@@ -234,7 +257,7 @@ export function AdminDashboard() {
         id="admin-navigation"
         className={`sidebar ${isNavigationOpen ? "drawer-open" : ""}`}
         data-testid="admin-navigation"
-        aria-label="Основная навигация"
+        aria-label={t("shell.mainNav")}
       >
         <div className="sidebar-head">
           <Link
@@ -246,14 +269,14 @@ export function AdminDashboard() {
             <BrandLogo />
             <span>
               <strong>A7-tagam</strong>
-              <small>Operations</small>
+              <small>{i18nText("Operations")}</small>
             </span>
           </Link>
           <button
             type="button"
             className="sidebar-close"
             data-testid="admin-navigation-close"
-            aria-label="Закрыть боковое меню"
+            aria-label={t("shell.closeSidebar")}
             onClick={() => closeNavigation(true)}
           >
             <svg
@@ -268,14 +291,14 @@ export function AdminDashboard() {
             </svg>
           </button>
         </div>
-        <p className="nav-caption">Управление</p>
-        <nav className="main-nav" aria-label="Разделы админки">
+        <p className="nav-caption">{t("shell.navCaption")}</p>
+        <nav className="main-nav" aria-label={t("shell.sections")}>
           {visibleNav.map((item) => (
             <NavLink
               key={item.id}
               className={({ isActive }) => (isActive ? "active" : undefined)}
-              aria-label={item.label}
-              title={item.label}
+              aria-label={t(`nav.${item.id}` as MessageKey)}
+              title={t(`nav.${item.id}` as MessageKey)}
               data-testid={`admin-nav-${item.id}`}
               data-nav-action={item.id === "phone-order" ? "primary" : undefined}
               end
@@ -283,10 +306,14 @@ export function AdminDashboard() {
               onClick={() => closeNavigation()}
             >
               <span className="nav-icon"><NavIcon name={item.icon} /></span>
-              <span className="nav-label">{item.label}</span>
+              <span className="nav-label">{t(`nav.${item.id}` as MessageKey)}</span>
             </NavLink>
           ))}
         </nav>
+        <div className="sidebar-controls">
+        <div className="sidebar-language">
+          <LanguageSwitcher />
+        </div>
         <div className="sidebar-foot">
           <button
             type="button"
@@ -295,9 +322,11 @@ export function AdminDashboard() {
             aria-controls="admin-navigation"
             aria-expanded={!isSidebarCollapsed}
             aria-label={
-              isSidebarCollapsed ? "Развернуть меню" : "Свернуть меню"
+              isSidebarCollapsed ? t("shell.expandMenu") : t("shell.collapseMenu")
             }
-            title={isSidebarCollapsed ? "Развернуть меню" : "Свернуть меню"}
+            title={
+              isSidebarCollapsed ? t("shell.expandMenu") : t("shell.collapseMenu")
+            }
             onClick={() => setIsSidebarCollapsed((value) => !value)}
           >
             <HugeiconsIcon
@@ -307,17 +336,18 @@ export function AdminDashboard() {
             />
           </button>
         </div>
+        </div>
         <div className="sidebar-user">
           <span className="avatar">
             {initials(session.user.firstName, session.user.lastName)}
           </span>
           <div>
             <strong>{userName}</strong>
-            <small>{roleLabels[session.user.role]}</small>
+            <small>{t(`role.${session.user.role}` as MessageKey)}</small>
           </div>
           <button
             type="button"
-            aria-label="Выйти"
+            aria-label={t("shell.logout")}
             onClick={() => void logout()}
           >
             ↗
@@ -330,7 +360,7 @@ export function AdminDashboard() {
           ref={navigationToggleRef}
           className="mobile-nav-toggle"
           data-testid="admin-navigation-toggle"
-          aria-label="Открыть меню"
+          aria-label={t("shell.openMenu")}
           aria-controls="admin-navigation"
           aria-expanded={isNavigationOpen}
           onClick={() => setIsNavigationOpen(true)}
@@ -350,10 +380,10 @@ export function AdminDashboard() {
         )}
         {canOpenOrders && canReceiveNewOrderAlerts(session.user.role) && <ReceiptQueue />}
         {canOpenInventory && (
-          <div style={{ minHeight: 90 }}><Suspense fallback={null}><InventoryNotifications /></Suspense></div>
+          <div className="hidden-widget-slot"><Suspense fallback={null}><InventoryNotifications /></Suspense></div>
         )}
         <Suspense
-          fallback={<div className="async-state">Загружаем раздел…</div>}
+          fallback={<div className="async-state">{t("shell.sectionLoading")}</div>}
         >
           <Outlet />
         </Suspense>

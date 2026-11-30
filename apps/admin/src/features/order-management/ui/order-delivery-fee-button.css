@@ -1,0 +1,23 @@
+.order-payment-breakdown .order-delivery-fee-edit {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  min-height: 28px;
+  margin-left: 6px;
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  vertical-align: middle;
+  color: var(--brand-navy);
+  background: var(--surface);
+  cursor: pointer;
+}
+.order-payment-breakdown .order-delivery-fee-edit:hover {
+  border-color: var(--brand-orange);
+  color: var(--brand-orange);
+}
+.order-payment-breakdown .order-delivery-fee-edit:disabled {
+  opacity: 0.45;
+  cursor: default;
+}

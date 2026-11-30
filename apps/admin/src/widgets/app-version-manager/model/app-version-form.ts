@@ -1,3 +1,4 @@
+import { translateUiText as i18nText } from "../../../shared/i18n/text.ts";
 import { z } from "zod";
 
 const versionPattern = /^\d+\.\d+\.\d+$/;
@@ -41,7 +42,7 @@ export const appVersionFormSchema = z
       ctx.addIssue({
         code: "custom",
         path: ["minSupportedVersion"],
-        message: "Минимальная версия не может быть выше последней",
+        message: i18nText("Минимальная версия не может быть выше последней"),
       });
     try {
       const url = new URL(values.storeUrl);
@@ -63,8 +64,8 @@ export const appVersionFormSchema = z
         path: ["storeUrl"],
         message:
           values.platform === "ANDROID"
-            ? "Нужна HTTPS-ссылка Play Store для com.gurbanov.alowalow"
-            : "Нужна HTTPS-ссылка apps.apple.com с настоящим числовым App Store ID",
+            ? i18nText("Нужна HTTPS-ссылка Play Store для com.gurbanov.alowalow")
+            : i18nText("Нужна HTTPS-ссылка apps.apple.com с настоящим числовым App Store ID"),
       });
     }
   });

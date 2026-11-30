@@ -112,8 +112,8 @@ for (const viewport of [{ name: "desktop", width: 1440, height: 900 }, { name: "
     await expect(dialog).toBeVisible();
     await expect(submit).toBeInViewport();
 
-    await page.getByTestId("order-admin-edit-product-select").selectOption(`${mantyId}:base`);
-    await page.getByTestId("order-admin-edit-add-product").click();
+    await page.getByTestId("order-admin-edit-product-search").fill("Манты");
+    await page.getByTestId(`order-admin-edit-product-option-${mantyId}:base`).click();
     await page.getByRole("button", { name: "Убрать Лагман" }).click();
     await expect(dialog.locator(".assisted-cart-list strong", { hasText: "Манты" })).toBeVisible();
     await expect(dialog.locator(".assisted-cart-list strong", { hasText: "Лагман" })).toHaveCount(0);

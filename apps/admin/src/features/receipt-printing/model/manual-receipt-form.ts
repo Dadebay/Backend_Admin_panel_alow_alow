@@ -1,3 +1,4 @@
+import { translateUiText as i18nText } from "../../../shared/i18n/text.ts";
 import { z } from "zod";
 
 export const manualReceiptFormSchema = z
@@ -28,7 +29,7 @@ export const manualReceiptFormSchema = z
         context.addIssue({
           code: "custom",
           path: ["routes", index, "destination"],
-          message: "Выберите кухню или включите главную кассу",
+          message: i18nText("Выберите кухню или включите главную кассу"),
         });
     });
   });

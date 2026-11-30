@@ -1,3 +1,4 @@
+import { useI18n } from "@/src/shared/i18n";
 import { lazy, Suspense, useState } from "react";
 import { Navigate, useSearchParams } from "react-router";
 import { InventoryDashboard } from "@/src/widgets/inventory-dashboard";
@@ -23,6 +24,7 @@ const sections = [
 type Section = (typeof sections)[number]["id"];
 
 export function MealConfigCalculator() {
+  const { translateMessage: i18nText } = useI18n();
   const [recipeDirty, setRecipeDirty] = useState(false);
   const [params, setParams] = useSearchParams();
   const section =
@@ -32,7 +34,7 @@ export function MealConfigCalculator() {
       next !== section &&
       recipeDirty &&
       !window.confirm(
-        "Рецептура не сохранена. Перейти в другой раздел без сохранения?",
+        i18nText("Рецептура не сохранена. Перейти в другой раздел без сохранения?"),
       )
     )
       return;
@@ -54,29 +56,27 @@ export function MealConfigCalculator() {
     >
       <header className="inventory-page-head">
         <div>
-          <span className="inventory-kicker">УЧЁТ КУХНИ</span>
-          <h1>Склад и рецептуры</h1>
-          <p>Запасы, партии, передача в цех, состав блюд и фактические потери.</p>
+          <span className="inventory-kicker">{i18nText("УЧЁТ КУХНИ")}</span>
+          <h1>{i18nText("Склад и рецептуры")}</h1>
+          <p>{i18nText("Запасы, партии, передача в цех, состав блюд и фактические потери.")}</p>
         </div>
         <details className="inventory-help">
           <summary data-testid="inventory-help-toggle">
-            Как работает учёт <span aria-hidden="true">?</span>
+            {i18nText("Как работает учёт")}<span aria-hidden="true">?</span>
           </summary>
           <div>
-            <strong>Резерв заказа и движение партии</strong>
+            <strong>{i18nText("Резерв заказа и движение партии")}</strong>
             <ol>
-              <li>Добавьте ингредиенты и их закупочные цены.</li>
-              <li>Создайте место хранения и проведите приход партии или сверьте начальный остаток.</li>
-              <li>Свяжите продаваемый товар со складской позицией либо укажите состав блюда.</li>
+              <li>{i18nText("Добавьте ингредиенты и их закупочные цены.")}</li>
+              <li>{i18nText("Создайте место хранения и проведите приход партии или сверьте начальный остаток.")}</li>
+              <li>{i18nText("Свяжите продаваемый товар со складской позицией либо укажите состав блюда.")}</li>
             </ol>
             <p>
-              Новый заказ резервирует продукты. Передача курьеру фиксирует физическую выдачу.
-              Отменённый до выдачи резерв возвращается; после выдачи товар не восстанавливается автоматически.
-            </p>
+              {i18nText("Новый заказ резервирует продукты. Передача курьеру фиксирует физическую выдачу. Отменённый до выдачи резерв возвращается; после выдачи товар не восстанавливается автоматически.")}</p>
           </div>
         </details>
       </header>
-      <nav className="inventory-tabs" aria-label="Разделы учёта">
+      <nav className="inventory-tabs" aria-label={i18nText("Разделы учёта")}>
         {sections.map((item) => (
           <button
             key={item.id}
@@ -86,7 +86,7 @@ export function MealConfigCalculator() {
             onClick={() => navigate(item.id)}
           >
             <span>{item.number}</span>
-            {item.label}
+            {i18nText(item.label)}
           </button>
         ))}
       </nav>
@@ -94,8 +94,7 @@ export function MealConfigCalculator() {
         <Suspense
           fallback={
             <div className="inventory-skeleton" role="status">
-              Загружаем раздел…
-            </div>
+              {i18nText("Загружаем раздел…")}</div>
           }
         >
           {section === "stock" && (

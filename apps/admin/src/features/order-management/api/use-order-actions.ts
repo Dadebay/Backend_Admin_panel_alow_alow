@@ -10,6 +10,7 @@ import {
 } from "@/src/entities/order";
 import { useSession } from "@/src/shared/auth";
 import { ApiError } from "@/src/shared/api/api-client";
+import { receiptQueueKey } from "@/src/features/receipt-printing";
 
 type TransitionBody = components["schemas"]["TransitionOrderDto"];
 type AssignBody = components["schemas"]["AssignCourierDto"];
@@ -17,6 +18,7 @@ type AdminEditBody = components["schemas"]["AdminEditOrderDto"];
 type ConfirmPackingBody = components["schemas"]["ConfirmOrderPackingDto"];
 type CancelBody = components["schemas"]["CancelOrderDto"];
 type AdminCompleteBody = components["schemas"]["AdminCompleteOrderDto"];
+type DeliveryFeeBody = components["schemas"]["UpdateOrderDeliveryFeeDto"];
 
 export function useOrderActions() {
   const queryClient = useQueryClient();
@@ -138,5 +140,22 @@ export function useOrderActions() {
     onError: refreshConflict,
   });
 
-  return { transition, assignCourier, confirmPacking, adminEdit, cancel, adminComplete };
+  const updateDeliveryFee = useMutation({
+    mutationFn: ({ orderId, body }: { orderId: string; body: DeliveryFeeBody }) =>
+      authorizedRequest<Order>(`/orders/${orderId}/delivery-fee`, {
+        method: "PATCH",
+        body: JSON.stringify(body),
+      }),
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: orderQueryKeys.all }),
+        queryClient.invalidateQueries({ queryKey: courierQueryKeys.all }),
+        queryClient.invalidateQueries({ queryKey: accountingQueryKeys.all }),
+        queryClient.invalidateQueries({ queryKey: receiptQueueKey }),
+      ]);
+    },
+    onError: refreshConflict,
+  });
+
+  return { transition, assignCourier, confirmPacking, adminEdit, cancel, adminComplete, updateDeliveryFee };
 }

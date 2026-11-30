@@ -2,9 +2,9 @@ import assert from "node:assert/strict";
 import { stat, readFile } from "node:fs/promises";
 import test from "node:test";
 
-const palette = new Set(["#062f5e", "#ec7a1b", "#fef7e7"]);
+const palette = new Set(["#062f5e", "#ec7a1b", "#fef7e7", "#ffffff"]);
 
-test("admin branding uses the A7-tagam logo and exact supplied palette", async () => {
+test("admin branding uses the A7-tagam logo and supplied palette with white interface surfaces", async () => {
   const [html, styles, brand, dashboard, courier, logo] = await Promise.all([
     readFile(new URL("../index.html", import.meta.url), "utf8"),
     readFile(

@@ -1,12 +1,14 @@
+import { useI18n, translateUiText as i18nText, presentationLocale } from "@/src/shared/i18n";
 import { lazy, Suspense, useCallback, useMemo, useState } from "react";
 import { Link } from "react-router";
 import { zodResolver } from "@hookform/resolvers/zod";
 import type { ColumnDef } from "@tanstack/react-table";
 import { useForm } from "react-hook-form";
-import { formatBranchDistance, useBranches } from "@/src/entities/branch";
+import { formatBranchDistance } from "@/src/entities/branch";
 import {
   canCancel,
   canAdministratorCompleteOrder,
+  OrderDeliveryWindow,
   canAdministratorEditOrder,
   canEditCourierAssignment,
   kanbanQueueStatusesForRole,
@@ -24,7 +26,7 @@ import {
   type Order,
   type OrderStatus,
 } from "@/src/entities/order";
-import { useOrderActions } from "@/src/features/order-management";
+import { OrderDeliveryFeeButton, useOrderActions } from "@/src/features/order-management";
 import { ApiError } from "@/src/shared/api/api-client";
 import { useSession } from "@/src/shared/auth";
 import { FormFieldError } from "@/src/shared/forms";
@@ -52,6 +54,9 @@ import { OrderPackingChecklist } from "./order-packing-checklist";
 const OrderCompleteDialog = lazy(() =>
   import("@/src/features/order-management/completion").then((module) => ({ default: module.OrderCompleteDialog })),
 );
+const OrderDeliveryFeeDialog = lazy(() =>
+  import("@/src/features/order-management/delivery-fee-editor").then((module) => ({ default: module.OrderDeliveryFeeDialog })),
+);
 const OrderCourierEditDialog = lazy(() =>
   import("@/src/features/order-management/editor").then((module) => ({
     default: module.OrderCourierEditDialog,
@@ -78,20 +83,20 @@ function personName(person: {
   return (
     [person.firstName, person.lastName].filter(Boolean).join(" ") ||
     person.phone ||
-    "Без имени"
+    i18nText("Без имени")
   );
 }
 
 function mutationMessage(error: unknown) {
   if (!(error instanceof Error)) return "";
   if (error instanceof ApiError && error.status === 409) {
-    return "Заказ уже изменён другим сотрудником. Данные обновляются.";
+    return i18nText("Заказ уже изменён другим сотрудником. Данные обновляются.");
   }
   return error.message;
 }
 
 function formatOrderDate(value: string) {
-  return new Intl.DateTimeFormat("ru-RU", {
+  return new Intl.DateTimeFormat(presentationLocale(), {
     day: "2-digit",
     month: "short",
     hour: "2-digit",
@@ -101,9 +106,9 @@ function formatOrderDate(value: string) {
 
 function deliveryDetails(order: Order) {
   const details = [
-    order.entrance && `подъезд ${order.entrance}`,
-    order.floor && `этаж ${order.floor}`,
-    order.apartment && `кв. ${order.apartment}`,
+    order.entrance && i18nText("подъезд {p0}", { p0: order.entrance }),
+    order.floor && i18nText("этаж {p0}", { p0: order.floor }),
+    order.apartment && i18nText("кв. {p0}", { p0: order.apartment }),
   ].filter(Boolean);
 
   return details.join(" · ");
@@ -120,6 +125,7 @@ export function OrderBoard({
   description?: string;
   defaultView?: "table" | "kanban";
 }) {
+  const { translateMessage: i18nText, t } = useI18n();
   const { session } = useSession();
   const role = session?.user.role ?? "CUSTOMER";
   const tableAllowed = roleCanUseOrderTable(role);
@@ -131,7 +137,6 @@ export function OrderBoard({
     fixedStatus ?? "ALL",
   );
   const [search, setSearch] = useState("");
-  const [branchId, setBranchId] = useState("ALL");
   const [page, setPage] = useState(1);
   const [period, setPeriod] = useState<OrderPeriod>("today");
   const [selectedDate, setSelectedDate] = useState(todayDateValue);
@@ -139,6 +144,8 @@ export function OrderBoard({
   const [endHour, setEndHour] = useState(24);
   const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null);
   const [editingOrder, setEditingOrder] = useState<Order | null>(null);
+  const [deliveryFeeOrder, setDeliveryFeeOrder] = useState<Order | null>(null);
+  const [deliveryFeeSaved, setDeliveryFeeSaved] = useState<number | null>(null);
   const [completingOrder, setCompletingOrder] = useState<Order | null>(null);
   const [completionNotice, setCompletionNotice] = useState("");
   const [printOrder, setPrintOrder] = useState<Order | null>(null);
@@ -171,14 +178,12 @@ export function OrderBoard({
       !fixedStatus && viewMode === "kanban"
         ? kanbanQueueStatusesForRole(role)
         : undefined,
-    branchId: branchId === "ALL" ? undefined : branchId,
     search,
     createdFrom: dateRange.createdFrom,
     createdTo: dateRange.createdTo,
     page,
     limit: viewMode === "kanban" ? 100 : 25,
   });
-  const branches = useBranches();
   const couriers = useCouriers();
   const actions = useOrderActions();
   const pending =
@@ -208,11 +213,11 @@ export function OrderBoard({
 
   const rollbackOrder = useCallback(
     (order: Order, previousStatus: OrderStatus) => {
-      const note = window.prompt("Причина возврата заказа на предыдущий этап");
+      const note = window.prompt(i18nText("Причина возврата заказа на предыдущий этап"));
       if (!note?.trim()) return;
       transitionOrder(order, previousStatus, note.trim());
     },
-    [transitionOrder],
+    [transitionOrder, i18nText],
   );
 
   function submitSearch(values: OrderSearchFormValues) {
@@ -222,7 +227,7 @@ export function OrderBoard({
 
   const cancelOrder = useCallback(
     (order: Order) => {
-      const reason = window.prompt("Причина отмены заказа");
+      const reason = window.prompt(i18nText("Причина отмены заказа"));
       if (!reason?.trim()) return;
       actions.cancel.mutate({
         orderId: order.id,
@@ -230,13 +235,13 @@ export function OrderBoard({
         version: order.version,
       });
     },
-    [actions.cancel],
+    [actions.cancel, i18nText],
   );
 
   const columns = useMemo<ColumnDef<Order, unknown>[]>(
     () => [
       {
-        header: "Заказ",
+        header: i18nText("Заказ"),
         cell: ({ row }) => (
           <div className="primary-cell order-identity">
             <div className="order-identity-head">
@@ -244,16 +249,17 @@ export function OrderBoard({
               <span
                 className={`status-pill status-${row.original.status.toLowerCase()}`}
               >
-                {statusLabels[row.original.status]}
+                {row.original.isPreparationPending ? t("schedule.planned") : i18nText(statusLabels[row.original.status])}
               </span>
             </div>
             <small>{formatOrderDate(row.original.createdAt)}</small>
+            <OrderDeliveryWindow order={row.original} />
             {row.original.source === "STAFF_PHONE" && (
-              <span className="order-source-label">Заказ по телефону</span>
+              <span className="order-source-label">{i18nText("Заказ по телефону")}</span>
             )}
             <span className="order-item-count">
-              {row.original.items.length} позиций ·{" "}
-              {row.original.branchName ?? "старый заказ"}
+              {row.original.items.length} {i18nText("позиций ·")}{" "}
+              {row.original.branchName ?? i18nText("старый заказ")}
               {row.original.branchDistanceMeters !== null &&
                 ` · ${formatBranchDistance(row.original.branchDistanceMeters)}`}
             </span>
@@ -261,7 +267,7 @@ export function OrderBoard({
               <span
                 className="order-rating-badge"
                 title={
-                  row.original.rating.comment?.trim() || "Отзыв без комментария"
+                  row.original.rating.comment?.trim() || i18nText("Отзыв без комментария")
                 }
               >
                 {ratingStars(row.original.rating.score)}
@@ -272,14 +278,14 @@ export function OrderBoard({
             )}
             {row.original.cancellationReason && (
               <span className="order-cancellation-reason">
-                Причина отмены: {row.original.cancellationReason}
+                {i18nText("Причина отмены:")}{row.original.cancellationReason}
               </span>
             )}
           </div>
         ),
       },
       {
-        header: "Клиент и адрес",
+        header: i18nText("Клиент и адрес"),
         cell: ({ row }) => (
           <div className="primary-cell customer-address-cell">
             <strong>{personName(row.original.customer)}</strong>
@@ -297,14 +303,14 @@ export function OrderBoard({
                 className="customer-note order-customer-comment"
                 data-testid={`order-table-note-${row.original.id}`}
               >
-                Комментарий к заказу: {row.original.customerNote}
+                {i18nText("Комментарий к заказу:")}{row.original.customerNote}
               </span>
             )}
           </div>
         ),
       },
       {
-        header: "Состав",
+        header: i18nText("Состав"),
         cell: ({ row }) => {
           const order = row.original;
           const administratorIsPacking =
@@ -319,7 +325,7 @@ export function OrderBoard({
                     <b>{item.quantity}×</b> {orderItemLabel(item)}
                   </span>
                 ))}
-              {!administratorIsPacking && order.gifts.map((gift) => <span key={gift.id}><b>{gift.quantity}×</b> Подарок: {gift.name}</span>)}
+              {!administratorIsPacking && order.gifts.map((gift) => <span key={gift.id}><b>{gift.quantity}×</b> {i18nText("Подарок:")}{gift.name}</span>)}
               <OrderPackingChecklist
                 key={`${order.id}-${order.version}`}
                 order={order}
@@ -339,25 +345,26 @@ export function OrderBoard({
         },
       },
       {
-        header: "Оплата",
+        header: i18nText("Оплата"),
         cell: ({ row }) => (
           <div className="amount-cell">
             <OrderPaymentBreakdown
               order={row.original}
               testId={`order-table-payment-${row.original.id}`}
+              deliveryAction={<OrderDeliveryFeeButton order={row.original} role={role} disabled={pending} onClick={() => setDeliveryFeeOrder(row.original)}/>}
             />
-            <small>Наличными</small>
+            <small>{i18nText("Наличными")}</small>
           </div>
         ),
       },
       {
-        header: "Курьер",
+        header: i18nText("Курьер"),
         cell: ({ row }) =>
           row.original.status === "READY" &&
           Boolean(row.original.packingConfirmedAt) &&
           ["OPERATOR", "ADMIN", "SUPER_ADMIN"].includes(role) ? (
             <select
-              aria-label={`Курьер для заказа ${row.original.number}`}
+              aria-label={i18nText("Курьер для заказа {p0}", { p0: row.original.number })}
               value={courierByOrder[row.original.id] ?? ""}
               onChange={(event) =>
                 setCourierByOrder((current) => ({
@@ -366,12 +373,10 @@ export function OrderBoard({
                 }))
               }
             >
-              <option value="">Выберите</option>
+              <option value="">{i18nText("Выберите")}</option>
               {(couriers.data ?? []).map((courier) => (
                 <option key={courier.id} value={courier.id}>
-                  {personName(courier)} · {courier.courierOrders.length} в
-                  работе
-                </option>
+                  {personName(courier)} · {courier.courierOrders.length} {i18nText("в работе")}</option>
               ))}
             </select>
           ) : row.original.courier ? (
@@ -380,12 +385,12 @@ export function OrderBoard({
               <small>{row.original.courier.phone}</small>
             </div>
           ) : (
-            <span className="muted">Не назначен</span>
+            <span className="muted">{i18nText("Не назначен")}</span>
           ),
       },
       {
         id: "actions",
-        header: "Действия",
+        header: i18nText("Действия"),
         cell: ({ row }) => {
           const order = row.original;
           const next = nextOrderStatus(role, order.status);
@@ -395,8 +400,8 @@ export function OrderBoard({
             <div className="row-actions">
               <button
                 type="button"
-                aria-label="Подробнее"
-                title="Подробнее"
+                aria-label={i18nText("Подробнее")}
+                title={i18nText("Подробнее")}
                 className="secondary-button compact row-icon-button"
                 data-testid={`order-table-details-${order.id}`}
                 onClick={() => setSelectedOrderId(order.id)}
@@ -423,15 +428,14 @@ export function OrderBoard({
                       })
                     }
                   >
-                    Отдать курьеру
-                  </button>
+                    {i18nText("Отдать курьеру")}</button>
                 )}
               {(canAdministratorEditOrder(role, order.status) ||
                 canEditCourierAssignment(role, order.status)) && (
                 <button
                   type="button"
-                  aria-label="Редактировать"
-                  title="Редактировать"
+                  aria-label={i18nText("Редактировать")}
+                  title={i18nText("Редактировать")}
                   className="secondary-button compact row-icon-button"
                   data-testid={`order-table-edit-${order.id}`}
                   disabled={pending}
@@ -452,10 +456,10 @@ export function OrderBoard({
                   disabled={pending}
                   onClick={() => rollbackOrder(order, previous)}
                 >
-                  Вернуть: {statusLabels[previous]}
+                  {i18nText("Вернуть:")}{i18nText(statusLabels[previous])}
                 </button>
               )}
-              {next && !(next === "CASH_RETURNED" && canAdministratorCompleteOrder(role, order.status)) && (
+              {next && !order.isPreparationPending && !(order.isDeliveryWindowPending && ["DELIVERED", "CASH_RETURNED", "RECONCILED"].includes(next)) && !(next === "CASH_RETURNED" && canAdministratorCompleteOrder(role, order.status)) && (
                 <button
                   type="button"
                   className="primary-button compact"
@@ -463,19 +467,18 @@ export function OrderBoard({
                   disabled={pending}
                   onClick={() => transitionOrder(order, next)}
                 >
-                  {orderTransitionActionLabel(role, next)}
+                  {i18nText(orderTransitionActionLabel(role, next))}
                 </button>
               )}
-              {canAdministratorCompleteOrder(role, order.status) && (
+              {canAdministratorCompleteOrder(role, order.status) && !order.isDeliveryWindowPending && (
                 <button type="button" className="primary-button compact" data-testid={`order-table-complete-${order.id}`} disabled={pending} onClick={() => setCompletingOrder(order)}>
-                  Завершить заказ
-                </button>
+                  {i18nText("Завершить заказ")}</button>
               )}
-              {["OPERATOR", "ADMIN", "SUPER_ADMIN"].includes(role) && (
+              {["OPERATOR", "ADMIN", "SUPER_ADMIN"].includes(role) && !order.isPreparationPending && (
                 <button
                   type="button"
-                  aria-label="Печать чека"
-                  title="Печать чека"
+                  aria-label={i18nText("Печать чека")}
+                  title={i18nText("Печать чека")}
                   className="secondary-button compact row-icon-button"
                   data-testid={`order-table-print-${order.id}`}
                   onClick={() => setPrintOrder(order)}
@@ -490,8 +493,8 @@ export function OrderBoard({
               {canCancel(role, order.status) && (
                 <button
                   type="button"
-                  aria-label="Отменить заказ"
-                  title="Отменить заказ"
+                  aria-label={i18nText("Отменить заказ")}
+                  title={i18nText("Отменить заказ")}
                   className="danger-button compact row-icon-button"
                   data-testid={`order-table-cancel-${order.id}`}
                   disabled={pending}
@@ -518,6 +521,8 @@ export function OrderBoard({
       role,
       rollbackOrder,
       transitionOrder,
+      i18nText,
+      t,
     ],
   );
 
@@ -528,8 +533,8 @@ export function OrderBoard({
         data-testid="orders-header"
       >
         <div>
-          <h1>{title}</h1>
-          <p>{description}</p>
+          <h1>{i18nText(title)}</h1>
+          <p>{i18nText(description)}</p>
         </div>
         <div
           className="header-actions section-header-actions orders-header-actions"
@@ -539,7 +544,7 @@ export function OrderBoard({
             <div
               className="view-tabs order-view-tabs"
               role="tablist"
-              aria-label="Вид заказов"
+              aria-label={i18nText("Вид заказов")}
             >
               <button
                 type="button"
@@ -552,8 +557,7 @@ export function OrderBoard({
                   setPage(1);
                 }}
               >
-                Доска
-              </button>
+                {i18nText("Доска")}</button>
               <button
                 type="button"
                 role="tab"
@@ -565,14 +569,12 @@ export function OrderBoard({
                   setPage(1);
                 }}
               >
-                Таблица
-              </button>
+                {i18nText("Таблица")}</button>
             </div>
           )}
           {["OPERATOR", "ADMIN", "SUPER_ADMIN"].includes(role) && (
             <Link className="primary-button link-button" data-testid="assisted-order-open" to="/orders/new">
-              + Заказ по звонку
-            </Link>
+              {i18nText("+ Заказ по звонку")}</Link>
           )}
           <button
             className="secondary-button"
@@ -580,14 +582,13 @@ export function OrderBoard({
             type="button"
             onClick={() => void orders.refetch()}
           >
-            Обновить
-          </button>
+            {i18nText("Обновить")}</button>
         </div>
       </header>
 
       <div className="toolbar">
         <label>
-          <span>Период</span>
+          <span>{i18nText("Период")}</span>
           <select
             data-testid="orders-period-filter"
             value={period}
@@ -596,15 +597,15 @@ export function OrderBoard({
               setPage(1);
             }}
           >
-            <option value="today">Сегодня</option>
-            <option value="yesterday">Вчера</option>
-            <option value="date">Выбрать дату</option>
-            <option value="all">Вся история</option>
+            <option value="today">{i18nText("Сегодня")}</option>
+            <option value="yesterday">{i18nText("Вчера")}</option>
+            <option value="date">{i18nText("Выбрать дату")}</option>
+            <option value="all">{i18nText("Вся история")}</option>
           </select>
         </label>
         {period === "date" && (
           <label>
-            <span>Дата</span>
+            <span>{i18nText("Дата")}</span>
             <input
               type="date"
               data-testid="orders-date-filter"
@@ -618,9 +619,9 @@ export function OrderBoard({
           </label>
         )}
         {period !== "all" && (
-          <div className="order-hour-filters" aria-label="Фильтр по часам">
+          <div className="order-hour-filters" aria-label={i18nText("Фильтр по часам")}>
             <label>
-              <span>С часа</span>
+              <span>{i18nText("С часа")}</span>
               <select
                 data-testid="orders-hour-from-filter"
                 value={startHour}
@@ -641,7 +642,7 @@ export function OrderBoard({
               </select>
             </label>
             <label>
-              <span>До часа</span>
+              <span>{i18nText("До часа")}</span>
               <select
                 data-testid="orders-hour-to-filter"
                 value={endHour}
@@ -663,7 +664,7 @@ export function OrderBoard({
         )}
         {!fixedStatus && viewMode === "table" && (
           <label>
-            <span>Статус</span>
+            <span>{i18nText("Статус")}</span>
             <select
               data-testid="orders-status-filter"
               value={status}
@@ -672,34 +673,15 @@ export function OrderBoard({
                 setPage(1);
               }}
             >
-              <option value="ALL">Все статусы</option>
+              <option value="ALL">{i18nText("Все статусы")}</option>
               {orderStatuses.map((value) => (
                 <option value={value} key={value}>
-                  {statusLabels[value]}
+                  {i18nText(statusLabels[value])}
                 </option>
               ))}
             </select>
           </label>
         )}
-        <label>
-          <span>Филиал</span>
-          <select
-            data-testid="orders-branch-filter"
-            value={branchId}
-            onChange={(event) => {
-              setBranchId(event.target.value);
-              setPage(1);
-            }}
-          >
-            <option value="ALL">Все филиалы</option>
-            {(branches.data ?? []).map((branch) => (
-              <option value={branch.id} key={branch.id}>
-                {branch.name}
-                {branch.isActive ? "" : " (отключён)"}
-              </option>
-            ))}
-          </select>
-        </label>
         <form
           className="search-form"
           data-testid="orders-search-form"
@@ -707,22 +689,21 @@ export function OrderBoard({
           onSubmit={handleSearchSubmit(submitSearch)}
         >
           <label>
-            <span>Поиск</span>
+            <span>{i18nText("Поиск")}</span>
             <input
               data-testid="orders-search-input"
               {...registerSearch("search")}
               aria-invalid={Boolean(searchErrors.search)}
-              placeholder="№, телефон, имя или адрес"
+              placeholder={i18nText("№, телефон, имя или адрес")}
             />
-            <FormFieldError message={searchErrors.search?.message} />
+            <FormFieldError message={i18nText(searchErrors.search?.message)} />
           </label>
           <button
             className="secondary-button"
             data-testid="orders-search-submit"
             type="submit"
           >
-            Найти
-          </button>
+            {i18nText("Найти")}</button>
         </form>
       </div>
 
@@ -774,6 +755,7 @@ export function OrderBoard({
               onCancel={cancelOrder}
               onComplete={setCompletingOrder}
               onEditOrder={setEditingOrder}
+              onEditDeliveryFee={setDeliveryFeeOrder}
               onOpenDetails={setSelectedOrderId}
             />
           ) : (
@@ -781,17 +763,17 @@ export function OrderBoard({
               columns={columns}
               data={orders.data?.items ?? []}
               getRowId={(order) => order.id}
-              empty="Заказов по выбранным условиям нет"
-              label="Список заказов"
+              empty={i18nText("Заказов по выбранным условиям нет")}
+              label={i18nText("Список заказов")}
               minWidth={980}
               variant="orders"
             />
           )}
           <footer className="table-pagination">
             <span>
-              Показано: {orders.data?.items.length ?? 0} из{" "}
-              {orders.data?.total ?? 0} · страница {orders.data?.page ?? page}{" "}
-              из {orders.data?.pages || 1}
+              {i18nText("Показано:")}{orders.data?.items.length ?? 0} {i18nText("из")}{" "}
+              {orders.data?.total ?? 0} {i18nText("· страница")}{orders.data?.page ?? page}{" "}
+              {i18nText("из")}{orders.data?.pages || 1}
             </span>
             <div>
               <button
@@ -801,8 +783,7 @@ export function OrderBoard({
                 disabled={page <= 1}
                 onClick={() => setPage((value) => Math.max(1, value - 1))}
               >
-                Назад
-              </button>
+                {i18nText("Назад")}</button>
               <button
                 type="button"
                 className="secondary-button compact"
@@ -810,8 +791,7 @@ export function OrderBoard({
                 disabled={page >= (orders.data?.pages ?? 1)}
                 onClick={() => setPage((value) => value + 1)}
               >
-                Далее
-              </button>
+                {i18nText("Далее")}</button>
             </div>
           </footer>
         </div>
@@ -822,9 +802,10 @@ export function OrderBoard({
           onClose={() => setSelectedOrderId(null)}
         />
       )}
-      {completionNotice && <p className="inline-alert" role="status" data-testid="order-complete-success">{completionNotice}</p>}
+      {completionNotice && <p className="inline-alert" role="status" data-testid="order-complete-success">{i18nText(completionNotice)}</p>}
+      {deliveryFeeSaved !== null && <p className="inline-success" role="status" data-testid="order-delivery-fee-success">{t("deliveryFee.saved", { number: deliveryFeeSaved })}</p>}
       {completingOrder && (
-        <Suspense fallback={<div className="async-state">Открываем завершение…</div>}>
+        <Suspense fallback={<div className="async-state">{i18nText("Открываем завершение…")}</div>}>
           <OrderCompleteDialog
             order={completingOrder}
             couriers={couriers.data ?? []}
@@ -833,13 +814,13 @@ export function OrderBoard({
             onRetryCouriers={() => void couriers.refetch()}
             returnFocusTestId={`order-${viewMode}-complete-${completingOrder.id}`}
             onClose={() => setCompletingOrder(null)}
-            onCompleted={() => setCompletionNotice(`Заказ №${completingOrder.number} завершён. Причина сохранена, деньги учтены в смене.`)}
+            onCompleted={() => setCompletionNotice(i18nText("Заказ №{p0} завершён. Причина сохранена, деньги учтены в смене.", { p0: completingOrder.number }))}
           />
         </Suspense>
       )}
       {printOrder && (
         <Suspense
-          fallback={<div className="async-state">Открываем печать…</div>}
+          fallback={<div className="async-state">{i18nText("Открываем печать…")}</div>}
         >
           <ManualReceiptDialog
             order={printOrder}
@@ -848,9 +829,18 @@ export function OrderBoard({
           />
         </Suspense>
       )}
+      {deliveryFeeOrder && (
+        <Suspense fallback={null}>
+          <OrderDeliveryFeeDialog
+            order={deliveryFeeOrder}
+            onClose={() => setDeliveryFeeOrder(null)}
+            onSaved={() => setDeliveryFeeSaved(deliveryFeeOrder.number)}
+          />
+        </Suspense>
+      )}
       {editingOrder && (
         <Suspense
-          fallback={<div className="async-state">Открываем редактор…</div>}
+          fallback={<div className="async-state">{i18nText("Открываем редактор…")}</div>}
         >
           {role === "ADMIN" || role === "SUPER_ADMIN" ? (
             <OrderAdminEditDialog

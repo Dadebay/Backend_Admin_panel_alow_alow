@@ -1,3 +1,4 @@
+import { useI18n } from "@/src/shared/i18n";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   divIcon,
@@ -72,6 +73,7 @@ export function DeliveryLocationPicker({
   coordinates: DeliveryCoordinates | null;
   onChange: (coordinates: DeliveryCoordinates) => void;
 }) {
+  const { translateMessage: i18nText } = useI18n();
   const markerRef = useRef<LeafletMarker>(null);
   const [mapStatus, setMapStatus] = useState<"loading" | "ready" | "error">(
     "loading",
@@ -120,7 +122,7 @@ export function DeliveryLocationPicker({
               add(event) {
                 event.target
                   .getElement()
-                  ?.setAttribute("aria-label", "Адрес доставки");
+                  ?.setAttribute("aria-label", i18nText("Адрес доставки"));
               },
               dragend() {
                 const point = markerRef.current?.getLatLng();
@@ -130,23 +132,22 @@ export function DeliveryLocationPicker({
             icon={markerIcon}
             position={[coordinates.latitude, coordinates.longitude]}
             ref={markerRef}
-            title="Адрес доставки"
+            title={i18nText("Адрес доставки")}
           >
-            <Tooltip direction="top">Адрес доставки</Tooltip>
+            <Tooltip direction="top">{i18nText("Адрес доставки")}</Tooltip>
           </Marker>
         )}
       </MapContainer>
       <div className="assisted-map-instruction">
-        Нажмите на карту или перетащите маркер в точное место
-      </div>
+        {i18nText("Нажмите на карту или перетащите маркер в точное место")}</div>
       <div
         className={`assisted-map-status ${mapStatus}`}
         data-testid="delivery-location-map-status"
         role="status"
       >
-        {mapStatus === "loading" && "Карта загружается…"}
-        {mapStatus === "ready" && "Карта готова"}
-        {mapStatus === "error" && "Не удалось загрузить слой карты"}
+        {mapStatus === "loading" && i18nText("Карта загружается…")}
+        {mapStatus === "ready" && i18nText("Карта готова")}
+        {mapStatus === "error" && i18nText("Не удалось загрузить слой карты")}
       </div>
     </div>
   );

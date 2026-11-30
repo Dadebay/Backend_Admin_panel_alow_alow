@@ -1,3 +1,4 @@
+import { useI18n } from "@/src/shared/i18n";
 import { lazy, Suspense, useMemo, useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import type { ColumnDef } from "@tanstack/react-table";
@@ -50,7 +51,6 @@ import { CafeCatalogSection } from "./cafe-catalog-section";
 import { CategoryReceiptRoutes } from "./category-receipt-routes";
 import { ProductReceiptRoute } from "./product-receipt-route";
 import { ReceiptPrinterRegistry } from "./receipt-printer-registry";
-import { OrderingHoursSettings } from "./ordering-hours-settings";
 
 const GiftManager = lazy(() => import("./gift-manager").then((module) => ({ default: module.GiftManager })));
 
@@ -63,7 +63,7 @@ type CatalogDeleteTarget =
     }
   | { kind: "product"; id: string; name: string };
 
-type CatalogTab = "cafes" | "categories" | "products" | "printers" | "hours" | "gifts";
+type CatalogTab = "cafes" | "categories" | "products" | "printers" | "gifts";
 
 function errorMessage(error: unknown) {
   return error instanceof Error ? error.message : "";
@@ -76,6 +76,7 @@ function imageFilesFromDrop(event: { dataTransfer: DataTransfer }) {
 }
 
 export function CatalogManager() {
+  const { translateMessage: i18nText, t } = useI18n();
   const { session } = useSession();
   const pageAccess = useMyAdminPageAccess();
   const [catalogSearch, setCatalogSearch] = useState("");
@@ -242,7 +243,7 @@ export function CatalogManager() {
   const categoryColumns = useMemo<ColumnDef<CategoryListItem, unknown>[]>(
     () => [
       {
-        header: "Категория",
+        header: i18nText("Категория"),
         cell: ({ row }) => (
           <div className="media-cell">
             {row.original.imageUrl ? (
@@ -259,8 +260,7 @@ export function CatalogManager() {
             <div className="primary-cell">
               <strong>{row.original.name}</strong>
               <small>
-                {row.original.cafe.name} · {row.original.productCount} блюд ·
-                порядок {row.original.sortOrder}
+                {row.original.cafe.name} · {row.original.productCount} {i18nText("блюд · порядок")}{row.original.sortOrder}
               </small>
               <small
                 title={
@@ -269,20 +269,20 @@ export function CatalogManager() {
                     : undefined
                 }
               >
-                Кухня:{" "}
+                {i18nText("Кухня:")}{" "}
                 {row.original.receiptPrinter
                   ? row.original.receiptPrinter.name
-                  : (row.original.receiptPrinterIp ?? "аппарат не назначен")}
+                  : (row.original.receiptPrinterIp ?? i18nText("аппарат не назначен"))}
               </small>
             </div>
           </div>
         ),
       },
       {
-        header: "Статус",
+        header: i18nText("Статус"),
         cell: ({ row }) => (
           <span className={row.original.isActive ? "enabled" : "disabled"}>
-            {row.original.isActive ? "Активна" : "Скрыта"}
+            {row.original.isActive ? i18nText("Активна") : i18nText("Скрыта")}
           </span>
         ),
       },
@@ -293,8 +293,8 @@ export function CatalogManager() {
           canEdit && (
             <div className="row-actions">
               <button
-                aria-label="Изменить"
-                title="Изменить"
+                aria-label={i18nText("Изменить")}
+                title={i18nText("Изменить")}
                 className="secondary-button compact row-icon-button"
                 data-testid={`category-edit-${row.original.id}`}
                 onClick={() => {
@@ -317,8 +317,8 @@ export function CatalogManager() {
                 />
               </button>
               <button
-                aria-label={row.original.isActive ? "Скрыть" : "Включить"}
-                title={row.original.isActive ? "Скрыть" : "Включить"}
+                aria-label={row.original.isActive ? i18nText("Скрыть") : i18nText("Включить")}
+                title={row.original.isActive ? i18nText("Скрыть") : i18nText("Включить")}
                 className="text-button row-icon-button"
                 data-testid={`category-visibility-table-${row.original.id}`}
                 disabled={actions.updateCategory.isPending}
@@ -339,8 +339,8 @@ export function CatalogManager() {
                 />
               </button>
               <button
-                aria-label="Удалить"
-                title="Удалить"
+                aria-label={i18nText("Удалить")}
+                title={i18nText("Удалить")}
                 className="text-button danger row-icon-button"
                 data-testid={`category-delete-table-open-${row.original.id}`}
                 disabled={actions.deleteCategory.isPending}
@@ -365,13 +365,13 @@ export function CatalogManager() {
           ),
       },
     ],
-    [actions.deleteCategory, actions.updateCategory, canEdit, resetCategory],
+    [actions.deleteCategory, actions.updateCategory, canEdit, resetCategory, i18nText],
   );
 
   const productColumns = useMemo<ColumnDef<Product, unknown>[]>(
     () => [
       {
-        header: "Товар",
+        header: i18nText("Товар"),
         cell: ({ row }) => {
           const imageCount =
             row.original.images.length +
@@ -384,7 +384,7 @@ export function CatalogManager() {
               {row.original.displayImageUrl ? (
                 <div
                   className="product-image-stack"
-                  aria-label={`Изображений: ${imageCount}`}
+                  aria-label={i18nText("Изображений: {p0}", { p0: imageCount })}
                 >
                   <img
                     src={resolveApiUrl(row.original.displayImageUrl)}
@@ -400,18 +400,18 @@ export function CatalogManager() {
               )}
               <div className="primary-cell">
                 <strong>{row.original.name}</strong>
-                <small>{row.original.description}</small>
+                <small>{i18nText(row.original.description)}</small>
               </div>
             </div>
           );
         },
       },
       {
-        header: "Цена",
+        header: i18nText("Цена"),
         cell: ({ row }) => (
           <div className="primary-cell">
             <strong>
-              {row.original.hasVariants ? "от " : ""}
+              {row.original.hasVariants ? i18nText("от ") : ""}
               {Number(row.original.minPrice).toFixed(2)} TMT
             </strong>
             {row.original.hasVariants && (
@@ -423,7 +423,7 @@ export function CatalogManager() {
         ),
       },
       {
-        header: "Чековый аппарат",
+        header: i18nText("Чековый аппарат"),
         cell: ({ row }) => (
           <ProductReceiptRoute
             product={row.original}
@@ -444,10 +444,10 @@ export function CatalogManager() {
         ),
       },
       {
-        header: "Статус",
+        header: i18nText("Статус"),
         cell: ({ row }) => (
           <span className={row.original.isActive ? "enabled" : "disabled"}>
-            {row.original.isActive ? "В продаже" : "Скрыт"}
+            {row.original.isActive ? i18nText("В продаже") : i18nText("Скрыт")}
           </span>
         ),
       },
@@ -458,8 +458,8 @@ export function CatalogManager() {
           canEdit && (
             <div className="row-actions">
               <button
-                aria-label="Изменить"
-                title="Изменить"
+                aria-label={i18nText("Изменить")}
+                title={i18nText("Изменить")}
                 className="secondary-button compact row-icon-button"
                 data-testid={`product-edit-${row.original.id}`}
                 onClick={() => {
@@ -503,8 +503,8 @@ export function CatalogManager() {
                 />
               </button>
               <button
-                aria-label={row.original.isActive ? "Скрыть" : "Включить"}
-                title={row.original.isActive ? "Скрыть" : "Включить"}
+                aria-label={row.original.isActive ? i18nText("Скрыть") : i18nText("Включить")}
+                title={row.original.isActive ? i18nText("Скрыть") : i18nText("Включить")}
                 className="text-button row-icon-button"
                 data-testid={`product-visibility-${row.original.id}`}
                 disabled={actions.updateProduct.isPending}
@@ -525,8 +525,8 @@ export function CatalogManager() {
                 />
               </button>
               <button
-                aria-label="Удалить"
-                title="Удалить"
+                aria-label={i18nText("Удалить")}
+                title={i18nText("Удалить")}
                 className="text-button danger row-icon-button"
                 data-testid={`product-delete-open-${row.original.id}`}
                 disabled={actions.deleteProduct.isPending}
@@ -556,6 +556,7 @@ export function CatalogManager() {
       canEdit,
       receiptPrinters.data,
       resetProduct,
+      i18nText,
     ],
   );
 
@@ -604,7 +605,7 @@ export function CatalogManager() {
       )
     ) {
       setProductImageError(
-        `У блюда может быть не больше ${MAX_PRODUCT_IMAGES} изображений.`,
+        i18nText("У блюда может быть не больше {p0} изображений.", { p0: MAX_PRODUCT_IMAGES }),
       );
       return;
     }
@@ -614,7 +615,7 @@ export function CatalogManager() {
       );
       if (!canAddProductImages(variant.imageUrls.length, files.length)) {
         setProductImageError(
-          `У варианта «${variant.name}» может быть не больше ${MAX_PRODUCT_IMAGES} изображений.`,
+          i18nText("У варианта «{p0}» может быть не больше {p1} изображений.", { p0: variant.name, p1: MAX_PRODUCT_IMAGES }),
         );
         return;
       }
@@ -706,32 +707,31 @@ export function CatalogManager() {
   const catalogTabs: { id: CatalogTab; label: string; count: number }[] = [
     {
       id: "cafes",
-      label: "Кафе",
+      label: t("catalogView.cafes"),
       count: cafes.data?.length ?? 0,
     },
     {
       id: "categories",
-      label: "Категории",
+      label: t("catalogView.categories"),
       count: categories.data?.length ?? 0,
     },
-    { id: "products", label: "Блюда", count: totalProductCount },
+    { id: "products", label: t("catalogView.products"), count: totalProductCount },
     ...(["ADMIN", "SUPER_ADMIN"].includes(session?.user.role ?? "")
-      ? [{ id: "gifts" as const, label: "Подарки", count: 0 }]
+      ? [{ id: "gifts" as const, label: t("catalogView.gifts"), count: 0 }]
       : []),
     {
       id: "printers",
-      label: "Чековые аппараты",
+      label: t("catalogView.printers"),
       count: receiptPrinters.data?.length ?? 0,
     },
-    { id: "hours", label: "Время работы", count: 0 },
   ];
 
   return (
     <section className="admin-section" data-testid="catalog-manager">
       <header className="section-head" data-testid="catalog-header">
         <div>
-          <h1>Каталог кафе</h1>
-          <p>Кафе, вложенные категории, блюда, цены и изображения.</p>
+          <h1>{t("nav.catalog")}</h1>
+          <p>{t("catalogView.description")}</p>
         </div>
         {canEdit && (
           <div
@@ -755,8 +755,7 @@ export function CatalogManager() {
                 setShowCategoryForm((value) => !value);
               }}
             >
-              + Категория
-            </button>
+              {i18nText("+ Категория")}</button>
             <button
               className="primary-button"
               data-testid="catalog-product-open"
@@ -787,8 +786,7 @@ export function CatalogManager() {
                 setShowProductForm((value) => !value);
               }}
             >
-              + Блюдо
-            </button>
+              {i18nText("+ Блюдо")}</button>
           </div>
         )}
       </header>
@@ -802,7 +800,7 @@ export function CatalogManager() {
           className="view-tabs catalog-tabs"
           data-testid="catalog-tabs"
           role="tablist"
-          aria-label="Разделы каталога"
+          aria-label={i18nText("Разделы каталога")}
         >
           {catalogTabs.map((tab) => (
             <button
@@ -819,7 +817,7 @@ export function CatalogManager() {
             </button>
           ))}
         </div>
-        {catalogTab !== "printers" && catalogTab !== "hours" && catalogTab !== "gifts" && (
+        {catalogTab !== "printers" && catalogTab !== "gifts" && (
           <section
             className={
               catalogTab === "cafes"
@@ -828,10 +826,10 @@ export function CatalogManager() {
                   ? "catalog-search-panel catalog-search-panel--triple"
                   : "catalog-search-panel"
             }
-            aria-label="Поиск по каталогу"
+            aria-label={i18nText("Поиск по каталогу")}
           >
             <label className="catalog-search-input">
-              <span className="visually-hidden">Поиск</span>
+              <span className="visually-hidden">{i18nText("Поиск")}</span>
               <span aria-hidden="true">⌕</span>
               <input
                 data-testid="catalog-search-input"
@@ -842,12 +840,12 @@ export function CatalogManager() {
                   if (event.target.value.trim())
                     setExpandedProductGroups("all");
                 }}
-                placeholder="Название или описание…"
+                placeholder={i18nText("Название или описание…")}
               />
               {catalogSearch && (
                 <button
                   type="button"
-                  aria-label="Очистить поиск"
+                  aria-label={i18nText("Очистить поиск")}
                   data-testid="catalog-search-clear"
                   onClick={() => {
                     setCatalogSearch("");
@@ -860,9 +858,9 @@ export function CatalogManager() {
             </label>
             {(catalogTab === "categories" || catalogTab === "products") && (
               <label className="catalog-category-filter">
-                <span>Кафе</span>
+                <span>{i18nText("Кафе")}</span>
                 <select
-                  aria-label="Фильтр по кафе"
+                  aria-label={i18nText("Фильтр по кафе")}
                   data-testid="catalog-cafe-filter"
                   value={catalogCafeFilter}
                   onChange={(event) => {
@@ -872,7 +870,7 @@ export function CatalogManager() {
                     setExpandedProductGroups(null);
                   }}
                 >
-                  <option value="">Все кафе</option>
+                  <option value="">{i18nText("Все кафе")}</option>
                   {(cafes.data ?? []).map((cafe) => (
                     <option key={cafe.id} value={cafe.id}>
                       {cafe.name}
@@ -883,9 +881,9 @@ export function CatalogManager() {
             )}
             {catalogTab === "products" && (
               <label className="catalog-category-filter">
-                <span>Категория</span>
+                <span>{i18nText("Категория")}</span>
                 <select
-                  aria-label="Фильтр по категории"
+                  aria-label={i18nText("Фильтр по категории")}
                   data-testid="catalog-product-category-filter"
                   value={productCategoryFilter}
                   onChange={(event) => {
@@ -894,7 +892,7 @@ export function CatalogManager() {
                     if (event.target.value) setExpandedProductGroups("all");
                   }}
                 >
-                  <option value="">Все категории</option>
+                  <option value="">{i18nText("Все категории")}</option>
                   {(categories.data ?? [])
                     .filter(
                       (category) =>
@@ -919,21 +917,21 @@ export function CatalogManager() {
           titleId="catalog-delete-title"
           title={
             catalogDelete.kind === "category"
-              ? "Удалить категорию?"
-              : "Удалить блюдо?"
+              ? i18nText("Удалить категорию?")
+              : i18nText("Удалить блюдо?")
           }
           description={
             catalogDelete.kind === "category"
-              ? `Категория «${catalogDelete.name}» и все её блюда (${catalogDelete.productCount}) исчезнут из каталога. История заказов сохранится.`
-              : `Блюдо «${catalogDelete.name}» исчезнет из каталога.`
+              ? i18nText("Категория «{p0}» и все её блюда ({p1}) исчезнут из каталога. История заказов сохранится.", { p0: catalogDelete.name, p1: catalogDelete.productCount })
+              : i18nText("Блюдо «{p0}» исчезнет из каталога.", { p0: catalogDelete.name })
           }
-          note={catalogDelete.kind === "category" ? "Блюда, история заказов и изображения сохранятся для учёта." : "Если блюдо уже есть в истории заказов, API сохранит данные и откажет в удалении. Изображения останутся в приватном хранилище."}
+          note={catalogDelete.kind === "category" ? i18nText("Блюда, история заказов и изображения сохранятся для учёта.") : i18nText("Если блюдо уже есть в истории заказов, API сохранит данные и откажет в удалении. Изображения останутся в приватном хранилище.")}
           error={
             errorMessage(
               actions.deleteCategory.error || actions.deleteProduct.error,
             ) ||
             (actions.deleteCategory.error || actions.deleteProduct.error
-              ? "Не удалось удалить запись"
+              ? i18nText("Не удалось удалить запись")
               : undefined)
           }
           isPending={
@@ -954,9 +952,7 @@ export function CatalogManager() {
         <CafeCatalogSection canEdit={canEdit} search={catalogSearch} />
       )}
 
-      {catalogTab === "hours" && <OrderingHoursSettings canEdit={canEdit} />}
-
-      {catalogTab === "gifts" && <Suspense fallback={<p>Загружаем подарки…</p>}><GiftManager canEdit={Boolean(session && ["ADMIN", "SUPER_ADMIN"].includes(session.user.role))} /></Suspense>}
+      {catalogTab === "gifts" && <Suspense fallback={<p>{i18nText("Загружаем подарки…")}</p>}><GiftManager canEdit={Boolean(session && ["ADMIN", "SUPER_ADMIN"].includes(session.user.role))} /></Suspense>}
 
       {catalogTab === "printers" && (
         <>
@@ -992,15 +988,13 @@ export function CatalogManager() {
             )}
           >
             <div className="receipt-print-settings-copy">
-              <h2>Главный чековый аппарат</h2>
+              <h2>{i18nText("Главный чековый аппарат")}</h2>
               <p>
-                Получает полные чеки со всеми блюдами. Кухонные копии ниже
-                маршрутизируются отдельно по категориям.
-              </p>
+                {i18nText("Получает полные чеки со всеми блюдами. Кухонные копии ниже маршрутизируются отдельно по категориям.")}</p>
             </div>
             <div className="receipt-print-settings-controls">
               <label>
-                <span>Главный аппарат</span>
+                <span>{i18nText("Главный аппарат")}</span>
                 <select
                   data-testid="main-receipt-printer-select"
                   {...registerReceiptPrintSettings("mainPrinterId")}
@@ -1009,7 +1003,7 @@ export function CatalogManager() {
                   )}
                   disabled={!canEdit || receiptPrintSettings.isPending}
                 >
-                  <option value="">Не печатать главный чек</option>
+                  <option value="">{i18nText("Не печатать главный чек")}</option>
                   {(receiptPrinters.data ?? []).map((printer) => (
                     <option
                       key={printer.id}
@@ -1020,16 +1014,16 @@ export function CatalogManager() {
                       }
                     >
                       {printer.name} · {printer.ipAddress}:{printer.port}
-                      {printer.isActive ? "" : " · отключён"}
+                      {printer.isActive ? "" : i18nText(" · отключён")}
                     </option>
                   ))}
                 </select>
                 <FormFieldError
-                  message={receiptPrintSettingsErrors.mainPrinterId?.message}
+                  message={i18nText(receiptPrintSettingsErrors.mainPrinterId?.message)}
                 />
               </label>
               <label>
-                <span>Копий на главной кассе</span>
+                <span>{i18nText("Копий на главной кассе")}</span>
                 <input
                   data-testid="main-receipt-copies"
                   type="number"
@@ -1041,14 +1035,14 @@ export function CatalogManager() {
                   disabled={!canEdit || receiptPrintSettings.isPending}
                 />
                 <FormFieldError
-                  message={receiptPrintSettingsErrors.mainCopies?.message}
+                  message={i18nText(receiptPrintSettingsErrors.mainCopies?.message)}
                 />
               </label>
               <div className="receipt-print-settings-actions">
                 {receiptPrintSettings.isError && (
                   <button
-                    aria-label="Повторить загрузку"
-                    title="Повторить загрузку"
+                    aria-label={i18nText("Повторить загрузку")}
+                    title={i18nText("Повторить загрузку")}
                     className="text-button compact icon-action-button"
                     data-testid="main-receipt-printer-retry"
                     type="button"
@@ -1064,8 +1058,8 @@ export function CatalogManager() {
                 {canEdit && (
                   <>
                     <button
-                      aria-label="Убрать аппарат"
-                      title="Убрать аппарат"
+                      aria-label={i18nText("Убрать аппарат")}
+                      title={i18nText("Убрать аппарат")}
                       className="text-button compact icon-action-button"
                       data-testid="main-receipt-printer-clear"
                       disabled={
@@ -1087,8 +1081,8 @@ export function CatalogManager() {
                       />
                     </button>
                     <button
-                      aria-label="Сохранить аппарат"
-                      title="Сохранить аппарат"
+                      aria-label={i18nText("Сохранить аппарат")}
+                      title={i18nText("Сохранить аппарат")}
                       className="primary-button compact icon-action-button"
                       data-testid="main-receipt-printer-save"
                       disabled={actions.updateReceiptPrintSettings.isPending}
@@ -1172,14 +1166,14 @@ export function CatalogManager() {
             <div className="editor-title catalog-editor-title">
               <div>
                 <h2 id="category-editor-title">
-                  {categoryEdit ? "Изменить категорию" : "Новая категория"}
+                  {categoryEdit ? i18nText("Изменить категорию") : i18nText("Новая категория")}
                 </h2>
               </div>
               <button
                 className="catalog-editor-close"
                 data-testid="category-form-close"
                 type="button"
-                aria-label="Закрыть редактор категории"
+                aria-label={i18nText("Закрыть редактор категории")}
                 onClick={() => {
                   setShowCategoryForm(false);
                   setCategoryEdit(null);
@@ -1191,43 +1185,42 @@ export function CatalogManager() {
             </div>
             <div className="form-grid">
               <label>
-                <span>Кафе</span>
+                <span>{i18nText("Кафе")}</span>
                 <select
                   data-testid="category-cafe"
                   {...registerCategory("cafeId")}
                   aria-invalid={Boolean(categoryErrors.cafeId)}
                 >
-                  <option value="">Выберите кафе</option>
+                  <option value="">{i18nText("Выберите кафе")}</option>
                   {(cafes.data ?? []).map((cafe) => (
                     <option key={cafe.id} value={cafe.id}>
                       {cafe.name}
-                      {cafe.isActive ? "" : " · скрыто"}
+                      {cafe.isActive ? "" : i18nText(" · скрыто")}
                     </option>
                   ))}
                 </select>
                 <small>
-                  Смена кафе переносит категорию вместе со всеми блюдами.
-                </small>
-                <FormFieldError message={categoryErrors.cafeId?.message} />
+                  {i18nText("Смена кафе переносит категорию вместе со всеми блюдами.")}</small>
+                <FormFieldError message={i18nText(categoryErrors.cafeId?.message)} />
               </label>
               <label>
-                <span>Название</span>
+                <span>{i18nText("Название")}</span>
                 <input
                   data-testid="category-name"
                   {...registerCategory("name")}
                   aria-invalid={Boolean(categoryErrors.name)}
                   maxLength={100}
                 />
-                <FormFieldError message={categoryErrors.name?.message} />
+                <FormFieldError message={i18nText(categoryErrors.name?.message)} />
               </label>
               <label>
-                <span>Кухонный аппарат</span>
+                <span>{i18nText("Кухонный аппарат")}</span>
                 <select
                   data-testid="category-receipt-printer-select"
                   {...registerCategory("receiptPrinterId")}
                   aria-invalid={Boolean(categoryErrors.receiptPrinterId)}
                 >
-                  <option value="">Без кухонного аппарата</option>
+                  <option value="">{i18nText("Без кухонного аппарата")}</option>
                   {(receiptPrinters.data ?? []).map((printer) => (
                     <option
                       key={printer.id}
@@ -1238,30 +1231,28 @@ export function CatalogManager() {
                       }
                     >
                       {printer.name} · {printer.ipAddress}:{printer.port}
-                      {printer.isActive ? "" : " · отключён"}
+                      {printer.isActive ? "" : i18nText(" · отключён")}
                     </option>
                   ))}
                 </select>
                 <FormFieldError
-                  message={categoryErrors.receiptPrinterId?.message}
+                  message={i18nText(categoryErrors.receiptPrinterId?.message)}
                 />
                 <small>
-                  Все блюда категории наследуют этот аппарат, если у блюда не
-                  указан собственный аппарат.
-                </small>
+                  {i18nText("Все блюда категории наследуют этот аппарат, если у блюда не указан собственный аппарат.")}</small>
               </label>
               <label>
-                <span>Порядок</span>
+                <span>{i18nText("Порядок")}</span>
                 <input
                   data-testid="category-sort-order"
                   {...registerCategory("sortOrder", { valueAsNumber: true })}
                   aria-invalid={Boolean(categoryErrors.sortOrder)}
                   type="number"
                 />
-                <FormFieldError message={categoryErrors.sortOrder?.message} />
+                <FormFieldError message={i18nText(categoryErrors.sortOrder?.message)} />
               </label>
               <label>
-                <span>Изображение до 5 МБ</span>
+                <span>{i18nText("Изображение до 5 МБ")}</span>
                 <input
                   data-testid="category-image"
                   {...registerCategory("image")}
@@ -1275,8 +1266,7 @@ export function CatalogManager() {
                   {...registerCategory("isActive")}
                   type="checkbox"
                 />
-                Активна
-              </label>
+                {i18nText("Активна")}</label>
             </div>
             <button
               className="primary-button"
@@ -1287,8 +1277,7 @@ export function CatalogManager() {
                 actions.updateCategory.isPending
               }
             >
-              Сохранить категорию
-            </button>
+              {i18nText("Сохранить категорию")}</button>
           </form>
         </div>
       )}
@@ -1319,14 +1308,14 @@ export function CatalogManager() {
             <div className="editor-title catalog-editor-title">
               <div>
                 <h2 id="product-editor-title">
-                  {productEdit ? "Изменить блюдо" : "Новое блюдо"}
+                  {productEdit ? i18nText("Изменить блюдо") : i18nText("Новое блюдо")}
                 </h2>
               </div>
               <button
                 className="catalog-editor-close"
                 data-testid="product-form-close"
                 type="button"
-                aria-label="Закрыть редактор блюда"
+                aria-label={i18nText("Закрыть редактор блюда")}
                 onClick={() => {
                   setShowProductForm(false);
                   setProductEdit(null);
@@ -1341,7 +1330,7 @@ export function CatalogManager() {
             </div>
             <div className="form-grid">
               <label>
-                <span>Категория</span>
+                <span>{i18nText("Категория")}</span>
                 <select
                   data-testid="product-category"
                   {...registerProduct("categoryId")}
@@ -1353,19 +1342,19 @@ export function CatalogManager() {
                     </option>
                   ))}
                 </select>
-                <FormFieldError message={productErrors.categoryId?.message} />
+                <FormFieldError message={i18nText(productErrors.categoryId?.message)} />
               </label>
               <label>
-                <span>Название</span>
+                <span>{i18nText("Название")}</span>
                 <input
                   data-testid="product-name"
                   {...registerProduct("name")}
                   aria-invalid={Boolean(productErrors.name)}
                 />
-                <FormFieldError message={productErrors.name?.message} />
+                <FormFieldError message={i18nText(productErrors.name?.message)} />
               </label>
               <label>
-                <span>Как продаётся блюдо</span>
+                <span>{i18nText("Как продаётся блюдо")}</span>
                 <select
                   data-testid="product-pricing-type"
                   {...registerProduct("pricingType", {
@@ -1379,16 +1368,15 @@ export function CatalogManager() {
                     },
                   })}
                 >
-                  <option value="FIXED">Одна цена</option>
-                  <option value="VARIANT">Несколько вариантов</option>
+                  <option value="FIXED">{i18nText("Одна цена")}</option>
+                  <option value="VARIANT">{i18nText("Несколько вариантов")}</option>
                 </select>
                 <small>
-                  Варианты подходят для размера, начинки или способа нарезки.
-                </small>
+                  {i18nText("Варианты подходят для размера, начинки или способа нарезки.")}</small>
               </label>
               {watchedPricingType === "FIXED" && (
                 <label>
-                  <span>Цена TMT</span>
+                  <span>{i18nText("Цена TMT")}</span>
                   <input
                     data-testid="product-price"
                     {...registerProduct("price", { valueAsNumber: true })}
@@ -1397,12 +1385,12 @@ export function CatalogManager() {
                     min="0"
                     step="0.01"
                   />
-                  <FormFieldError message={productErrors.price?.message} />
-                  <small>Полная цена блюда без вариантов.</small>
+                  <FormFieldError message={i18nText(productErrors.price?.message)} />
+                  <small>{i18nText("Полная цена блюда без вариантов.")}</small>
                 </label>
               )}
               <label>
-                <span>Время приготовления, минут</span>
+                <span>{i18nText("Время приготовления, минут")}</span>
                 <input
                   data-testid="product-preparation-minutes"
                   type="number"
@@ -1414,15 +1402,13 @@ export function CatalogManager() {
                   aria-invalid={Boolean(productErrors.preparationMinutes)}
                 />
                 <FormFieldError
-                  message={productErrors.preparationMinutes?.message}
+                  message={i18nText(productErrors.preparationMinutes?.message)}
                 />
                 <small>
-                  Чек для быстрого блюда выйдет позже, чтобы блюда были готовы
-                  одновременно.
-                </small>
+                  {i18nText("Чек для быстрого блюда выйдет позже, чтобы блюда были готовы одновременно.")}</small>
               </label>
               <label>
-                <span>Баллы за одно блюдо</span>
+                <span>{i18nText("Баллы за одно блюдо")}</span>
                 <input
                   data-testid="product-loyalty-points"
                   type="text"
@@ -1435,17 +1421,17 @@ export function CatalogManager() {
                   })}
                   aria-invalid={Boolean(productErrors.loyaltyPoints)}
                 />
-                <small>От 0,01 до 100 000 баллов, например 0,65.</small>
-                <FormFieldError message={productErrors.loyaltyPoints?.message} />
+                <small>{i18nText("От 0,01 до 100 000 баллов, например 0,65.")}</small>
+                <FormFieldError message={i18nText(productErrors.loyaltyPoints?.message)} />
               </label>
               <label>
-                <span>Свой чековый аппарат</span>
+                <span>{i18nText("Свой чековый аппарат")}</span>
                 <select
                   data-testid="product-receipt-printer-select"
                   {...registerProduct("receiptPrinterId")}
                   aria-invalid={Boolean(productErrors.receiptPrinterId)}
                 >
-                  <option value="">Наследовать аппарат категории</option>
+                  <option value="">{i18nText("Наследовать аппарат категории")}</option>
                   {(receiptPrinters.data ?? []).map((printer) => (
                     <option
                       key={printer.id}
@@ -1456,28 +1442,25 @@ export function CatalogManager() {
                       }
                     >
                       {printer.name} · {printer.ipAddress}:{printer.port}
-                      {printer.isActive ? "" : " · отключён"}
+                      {printer.isActive ? "" : i18nText(" · отключён")}
                     </option>
                   ))}
                 </select>
                 <FormFieldError
-                  message={productErrors.receiptPrinterId?.message}
+                  message={i18nText(productErrors.receiptPrinterId?.message)}
                 />
                 <small>
-                  Необязательно. Выбранный аппарат полностью заменяет аппарат
-                  категории: блюдо печатается только здесь. Пустой выбор
-                  наследует аппарат категории.
-                </small>
+                  {i18nText("Необязательно. Выбранный аппарат полностью заменяет аппарат категории: блюдо печатается только здесь. Пустой выбор наследует аппарат категории.")}</small>
               </label>
               <label>
-                <span>Порядок</span>
+                <span>{i18nText("Порядок")}</span>
                 <input
                   data-testid="product-sort-order"
                   {...registerProduct("sortOrder", { valueAsNumber: true })}
                   aria-invalid={Boolean(productErrors.sortOrder)}
                   type="number"
                 />
-                <FormFieldError message={productErrors.sortOrder?.message} />
+                <FormFieldError message={i18nText(productErrors.sortOrder?.message)} />
               </label>
               {watchedPricingType === "VARIANT" && (
                 <section
@@ -1486,11 +1469,9 @@ export function CatalogManager() {
                 >
                   <div className="product-variants-heading">
                     <div>
-                      <strong>Варианты блюда</strong>
+                      <strong>{i18nText("Варианты блюда")}</strong>
                       <small>
-                        Размер пиццы, способ нарезки или любой другой выбор с
-                        отдельной ценой и фотографиями.
-                      </small>
+                        {i18nText("Размер пиццы, способ нарезки или любой другой выбор с отдельной ценой и фотографиями.")}</small>
                     </div>
                     <button
                       className="secondary-button compact"
@@ -1508,21 +1489,20 @@ export function CatalogManager() {
                         })
                       }
                     >
-                      + Добавить вариант
-                    </button>
+                      {i18nText("+ Добавить вариант")}</button>
                   </div>
                   {productVariantFields.length > 0 && (
                     <label className="product-variant-label-field">
-                      <span>Название выбора для клиента</span>
+                      <span>{i18nText("Название выбора для клиента")}</span>
                       <input
                         data-testid="product-variant-label"
                         {...registerProduct("variantLabel")}
                         aria-invalid={Boolean(productErrors.variantLabel)}
-                        placeholder="Например: Размер или Способ нарезки"
+                        placeholder={i18nText("Например: Размер или Способ нарезки")}
                         maxLength={80}
                       />
                       <FormFieldError
-                        message={productErrors.variantLabel?.message}
+                        message={i18nText(productErrors.variantLabel?.message)}
                       />
                     </label>
                   )}
@@ -1542,7 +1522,7 @@ export function CatalogManager() {
                           key={field.formKey}
                         >
                           <header>
-                            <strong>Вариант {index + 1}</strong>
+                            <strong>{i18nText("Вариант")}{index + 1}</strong>
                             <button
                               className="text-button danger"
                               data-testid={`product-variant-toggle-${variantTestId}`}
@@ -1561,27 +1541,27 @@ export function CatalogManager() {
                             >
                               {variant?.id
                                 ? variant.isActive
-                                  ? "Убрать из продажи"
-                                  : "Вернуть в продажу"
-                                : "Удалить"}
+                                  ? i18nText("Убрать из продажи")
+                                  : i18nText("Вернуть в продажу")
+                                : i18nText("Удалить")}
                             </button>
                           </header>
                           <div className="product-variant-fields">
                             <label>
-                              <span>Название</span>
+                              <span>{i18nText("Название")}</span>
                               <input
                                 data-testid={`product-variant-name-${variantTestId}`}
                                 {...registerProduct(`variants.${index}.name`)}
                                 aria-invalid={Boolean(variantError?.name)}
-                                placeholder="Маленькая, 25 см"
+                                placeholder={i18nText("Маленькая, 25 см")}
                                 maxLength={120}
                               />
                               <FormFieldError
-                                message={variantError?.name?.message}
+                                message={i18nText(variantError?.name?.message)}
                               />
                             </label>
                             <label>
-                              <span>Цена TMT</span>
+                              <span>{i18nText("Цена TMT")}</span>
                               <input
                                 data-testid={`product-variant-price-${variantTestId}`}
                                 {...registerProduct(`variants.${index}.price`, {
@@ -1593,11 +1573,11 @@ export function CatalogManager() {
                                 step="0.01"
                               />
                               <FormFieldError
-                                message={variantError?.price?.message}
+                                message={i18nText(variantError?.price?.message)}
                               />
                             </label>
                             <label>
-                              <span>Порядок</span>
+                              <span>{i18nText("Порядок")}</span>
                               <input
                                 data-testid={`product-variant-sort-${variantTestId}`}
                                 {...registerProduct(
@@ -1608,7 +1588,7 @@ export function CatalogManager() {
                                 type="number"
                               />
                               <FormFieldError
-                                message={variantError?.sortOrder?.message}
+                                message={i18nText(variantError?.sortOrder?.message)}
                               />
                             </label>
                             <label className="check-field">
@@ -1619,10 +1599,9 @@ export function CatalogManager() {
                                 )}
                                 type="checkbox"
                               />
-                              В продаже
-                            </label>
+                              {i18nText("В продаже")}</label>
                             <label className="wide-field">
-                              <span>Описание варианта (необязательно)</span>
+                              <span>{i18nText("Описание варианта (необязательно)")}</span>
                               <input
                                 data-testid={`product-variant-description-${variantTestId}`}
                                 {...registerProduct(
@@ -1634,7 +1613,7 @@ export function CatalogManager() {
                                 maxLength={300}
                               />
                               <FormFieldError
-                                message={variantError?.description?.message}
+                                message={i18nText(variantError?.description?.message)}
                               />
                             </label>
                           </div>
@@ -1653,7 +1632,7 @@ export function CatalogManager() {
                                     className="text-button"
                                     data-testid={`product-variant-image-remove-${variantTestId}-${imageIndex}`}
                                     type="button"
-                                    aria-label={`Убрать фото варианта ${imageIndex + 1}`}
+                                    aria-label={i18nText("Убрать фото варианта {p0}", { p0: imageIndex + 1 })}
                                     onClick={() =>
                                       setProductValue(
                                         `variants.${index}.imageUrls`,
@@ -1700,10 +1679,9 @@ export function CatalogManager() {
                             }}
                           >
                             <span>
-                              Фото варианта:{" "}
+                              {i18nText("Фото варианта:")}{" "}
                               {storedUrls.length + selectedFiles.length}/
-                              {MAX_PRODUCT_IMAGES} (или перетащите сюда)
-                            </span>
+                              {MAX_PRODUCT_IMAGES} {i18nText("(или перетащите сюда)")}</span>
                             <input
                               data-testid={`product-variant-images-${variantTestId}`}
                               {...registerProduct(
@@ -1716,7 +1694,7 @@ export function CatalogManager() {
                           </label>
                           {selectedFiles.length > 0 && (
                             <small className="product-variant-file-names">
-                              Будут добавлены:{" "}
+                              {i18nText("Будут добавлены:")}{" "}
                               {selectedFiles.map(({ name }) => name).join(", ")}
                             </small>
                           )}
@@ -1728,11 +1706,10 @@ export function CatalogManager() {
               )}
               <div className="wide-field product-image-editor">
                 <div className="product-image-heading">
-                  <span>Изображения блюда</span>
+                  <span>{i18nText("Изображения блюда")}</span>
                   <small>
                     {storedProductImages.length + selectedProductFiles.length}/
-                    {MAX_PRODUCT_IMAGES}. Первое изображение будет главным.
-                  </small>
+                    {MAX_PRODUCT_IMAGES}{i18nText(". Первое изображение будет главным.")}</small>
                 </div>
                 {storedProductImages.length > 0 && (
                   <div className="product-image-grid">
@@ -1747,20 +1724,19 @@ export function CatalogManager() {
                         />
                         <div>
                           <small>
-                            {index === 0 ? "Главное" : `Фото ${index + 1}`}
+                            {index === 0 ? i18nText("Главное") : i18nText("Фото {p0}", { p0: index + 1 })}
                           </small>
                           <button
                             className="text-button"
                             type="button"
-                            aria-label={`Убрать изображение ${index + 1}`}
+                            aria-label={i18nText("Убрать изображение {p0}", { p0: index + 1 })}
                             onClick={() =>
                               setStoredProductImages((images) =>
                                 images.filter(({ id }) => id !== image.id),
                               )
                             }
                           >
-                            Убрать
-                          </button>
+                            {i18nText("Убрать")}</button>
                         </div>
                       </article>
                     ))}
@@ -1793,7 +1769,7 @@ export function CatalogManager() {
                     ) {
                       setSelectedProductFiles([]);
                       setProductImageError(
-                        `Можно сохранить не больше ${MAX_PRODUCT_IMAGES} изображений.`,
+                        i18nText("Можно сохранить не больше {p0} изображений.", { p0: MAX_PRODUCT_IMAGES }),
                       );
                       return;
                     }
@@ -1801,7 +1777,7 @@ export function CatalogManager() {
                     setProductImageError("");
                   }}
                 >
-                  <span>Добавить файлы до 5 МБ каждый или перетащите сюда</span>
+                  <span>{i18nText("Добавить файлы до 5 МБ каждый или перетащите сюда")}</span>
                   <input
                     data-testid="product-images"
                     type="file"
@@ -1817,7 +1793,7 @@ export function CatalogManager() {
                       ) {
                         setSelectedProductFiles([]);
                         setProductImageError(
-                          `Можно сохранить не больше ${MAX_PRODUCT_IMAGES} изображений.`,
+                          i18nText("Можно сохранить не больше {p0} изображений.", { p0: MAX_PRODUCT_IMAGES }),
                         );
                         event.currentTarget.value = "";
                         return;
@@ -1834,13 +1810,13 @@ export function CatalogManager() {
                         key={`${file.name}-${file.size}-${file.lastModified}`}
                       >
                         {storedProductImages.length === 0 && index === 0
-                          ? "Главное: "
+                          ? i18nText("Главное: ")
                           : ""}
                         {file.name}
                         <button
                           className="text-button"
                           type="button"
-                          aria-label={`Убрать выбранный файл ${file.name}`}
+                          aria-label={i18nText("Убрать выбранный файл {p0}", { p0: file.name })}
                           onClick={() =>
                             setSelectedProductFiles((files) =>
                               files.filter((candidate) => candidate !== file),
@@ -1855,7 +1831,7 @@ export function CatalogManager() {
                 )}
               </div>
               <label className="wide-field">
-                <span>Описание</span>
+                <span>{i18nText("Описание")}</span>
                 <textarea
                   data-testid="product-description"
                   {...registerProduct("description")}
@@ -1863,7 +1839,7 @@ export function CatalogManager() {
                   rows={3}
                   maxLength={4000}
                 />
-                <FormFieldError message={productErrors.description?.message} />
+                <FormFieldError message={i18nText(productErrors.description?.message)} />
               </label>
               <label className="check-field">
                 <input
@@ -1871,8 +1847,7 @@ export function CatalogManager() {
                   {...registerProduct("isActive")}
                   type="checkbox"
                 />
-                В продаже
-              </label>
+                {i18nText("В продаже")}</label>
             </div>
             <button
               className="primary-button"
@@ -1883,8 +1858,7 @@ export function CatalogManager() {
                 actions.updateProduct.isPending
               }
             >
-              Сохранить блюдо
-            </button>
+              {i18nText("Сохранить блюдо")}</button>
           </form>
         </div>
       )}
@@ -1893,7 +1867,7 @@ export function CatalogManager() {
         {catalogTab === "categories" && (
           <article className="table-card">
             <div className="card-title">
-              <h2>Категории</h2>
+              <h2>{i18nText("Категории")}</h2>
               <span>
                 {filteredCategories.length}
                 {hasSearch ? ` / ${categories.data?.length ?? 0}` : ""}
@@ -1908,8 +1882,8 @@ export function CatalogManager() {
                 columns={categoryColumns}
                 data={filteredCategories}
                 getRowId={(category) => category.id}
-                empty="Категорий пока нет"
-                label="Категории каталога"
+                empty={i18nText("Категорий пока нет")}
+                label={i18nText("Категории каталога")}
               />
             </AsyncPanel>
           </article>
@@ -1918,8 +1892,8 @@ export function CatalogManager() {
           <article className="table-card catalog-products-table">
             <div className="card-title">
               <div>
-                <h2>Блюда по категориям</h2>
-                <small>{productGroups.length} групп</small>
+                <h2>{i18nText("Блюда по категориям")}</h2>
+                <small>{productGroups.length} {i18nText("групп")}</small>
               </div>
               <div className="catalog-accordion-actions">
                 <span>
@@ -1935,8 +1909,7 @@ export function CatalogManager() {
                   type="button"
                   onClick={() => setExpandedProductGroups(new Set())}
                 >
-                  Свернуть все
-                </button>
+                  {i18nText("Свернуть все")}</button>
                 <button
                   className="text-button compact"
                   data-testid="catalog-product-groups-expand"
@@ -1947,8 +1920,7 @@ export function CatalogManager() {
                   type="button"
                   onClick={() => setExpandedProductGroups("all")}
                 >
-                  Раскрыть все
-                </button>
+                  {i18nText("Раскрыть все")}</button>
               </div>
             </div>
             <AsyncPanel
@@ -1989,7 +1961,7 @@ export function CatalogManager() {
                                 {group.products[0]?.category?.cafe.name}
                               </small>
                               {!group.isActive && (
-                                <small>Категория скрыта</small>
+                                <small>{i18nText("Категория скрыта")}</small>
                               )}
                             </span>
                             <span className="catalog-product-group-meta">
@@ -2012,7 +1984,7 @@ export function CatalogManager() {
                               columns={productColumns}
                               data={group.products}
                               getRowId={(product) => product.id}
-                              label={`Блюда категории ${group.name}`}
+                              label={i18nText("Блюда категории {p0}", { p0: group.name })}
                             />
                           </div>
                         )}
@@ -2021,7 +1993,7 @@ export function CatalogManager() {
                   })}
                 </div>
               ) : (
-                <div className="async-state">Подходящих блюд нет</div>
+                <div className="async-state">{i18nText("Подходящих блюд нет")}</div>
               )}
             </AsyncPanel>
             {products.data && (

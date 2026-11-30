@@ -1,3 +1,4 @@
+import { useI18n, presentationLocale } from "@/src/shared/i18n";
 import { useState } from "react";
 import { orderItemLabel, type Order, type Role } from "@/src/entities/order";
 
@@ -9,7 +10,7 @@ type OrderPackingChecklistProps = {
 };
 
 function formatPackedAt(value: string) {
-  return new Intl.DateTimeFormat("ru-RU", {
+  return new Intl.DateTimeFormat(presentationLocale(), {
     hour: "2-digit",
     minute: "2-digit",
   }).format(new Date(value));
@@ -21,11 +22,14 @@ export function OrderPackingChecklist({
   pending,
   onConfirm,
 }: OrderPackingChecklistProps) {
+  const { translateMessage: i18nText, t } = useI18n();
   const [checkedItemIds, setCheckedItemIds] = useState<Set<string>>(
     () => new Set(),
   );
 
   if (order.status !== "COOKING" && order.status !== "READY") return null;
+
+  if (order.isPreparationPending) return <p className="order-packing-waiting">{t("schedule.waiting")}</p>;
 
   if (order.packingConfirmedAt) {
     return (
@@ -34,7 +38,7 @@ export function OrderPackingChecklist({
         data-testid={`order-packing-confirmed-${order.id}`}
       >
         <span aria-hidden="true">✓</span>
-        <strong>Заказ собран</strong>
+        <strong>{i18nText("Заказ собран")}</strong>
         <small>{formatPackedAt(order.packingConfirmedAt)}</small>
       </div>
     );
@@ -43,8 +47,7 @@ export function OrderPackingChecklist({
   if (!["ADMIN", "SUPER_ADMIN"].includes(role)) {
     return (
       <p className="order-packing-waiting">
-        Ожидает проверки и сборки администратором
-      </p>
+        {i18nText("Ожидает проверки и сборки администратором")}</p>
     );
   }
 
@@ -59,11 +62,9 @@ export function OrderPackingChecklist({
       data-testid={`order-packing-checklist-${order.id}`}
       disabled={pending}
     >
-      <legend>Соберите заказ</legend>
+      <legend>{i18nText("Соберите заказ")}</legend>
       <p className="order-packing-instructions">
-        Когда еда готова, проверьте количество и отметьте каждую позицию. После
-        подтверждения выберите курьера.
-      </p>
+        {i18nText("Когда еда готова, проверьте количество и отметьте каждую позицию. После подтверждения выберите курьера.")}</p>
       {order.items.map((item) => (
         <label key={item.id}>
           <input
@@ -97,7 +98,7 @@ export function OrderPackingChecklist({
               return next;
             })}
           />
-          <span><b>{gift.quantity}×</b> Подарок: {gift.name} ({gift.totalPoints} баллов)</span>
+          <span><b>{gift.quantity}×</b> {i18nText("Подарок:")}{gift.name} ({gift.totalPoints} {i18nText("баллов)")}</span>
         </label>
       ))}
       <p
@@ -105,7 +106,7 @@ export function OrderPackingChecklist({
         role="status"
         data-testid={`order-packing-progress-${order.id}`}
       >
-        Проверено {checkedCount} из {totalCount}
+        {i18nText("Проверено")}{checkedCount} {i18nText("из")}{totalCount}
       </p>
       <button
         type="button"
@@ -118,7 +119,7 @@ export function OrderPackingChecklist({
           order.gifts.filter((gift) => checkedItemIds.has(gift.id)).map((gift) => gift.id),
         )}
       >
-        {pending ? "Сохраняем…" : "✓ Заказ готов — к передаче курьеру"}
+        {pending ? i18nText("Сохраняем…") : i18nText("✓ Заказ готов — к передаче курьеру")}
       </button>
     </fieldset>
   );

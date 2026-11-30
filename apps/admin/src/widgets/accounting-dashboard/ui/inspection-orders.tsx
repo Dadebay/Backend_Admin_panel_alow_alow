@@ -1,3 +1,4 @@
+import { useI18n } from "@/src/shared/i18n";
 import { useEffect, useMemo, useRef } from "react";
 import {
   flexRender,
@@ -26,13 +27,14 @@ export function InspectionOrders({
   onOrder: (id: string) => void;
   onPage: (page: number) => void;
 }) {
+  const { translateMessage: i18nText } = useI18n();
   const openOrderRef = useRef(onOrder);
   useEffect(() => { openOrderRef.current = onOrder; }, [onOrder]);
   const columns = useMemo<ColumnDef<InspectionOrder>[]>(
     () => [
       {
         id: "order",
-        header: "Заказ / статус",
+        header: i18nText("Заказ / статус"),
         cell: ({ row: { original: o } }) => (
           <div className="inspection-order-identity">
             <button
@@ -41,14 +43,14 @@ export function InspectionOrders({
               data-testid={`inspection-open-order-${o.id}`}
               onClick={(event) => { event.currentTarget.focus(); openOrderRef.current(o.id); }}
             >
-              Заказ №{o.number}
+              {i18nText("Заказ №")}{o.number}
               <span aria-hidden="true">↗</span>
             </button>
             <time dateTime={o.createdAt}>{inspectionTime(o.createdAt)}</time>
             <span
               className={`inspection-status status-${o.status.toLowerCase()}`}
             >
-              {statusLabels[o.status]}
+              {i18nText(statusLabels[o.status])}
             </span>
             {o.cancellationReason && (
               <p className="inspection-cancel-reason">{o.cancellationReason}</p>
@@ -58,42 +60,42 @@ export function InspectionOrders({
       },
       {
         id: "courier",
-        header: "Курьер",
+        header: i18nText("Курьер"),
         cell: ({ row: { original: o } }) => (
           <div className="inspection-order-person">
-            <strong>{o.courier ? personName(o.courier) : "Не назначен"}</strong>
+            <strong>{o.courier ? personName(o.courier) : i18nText("Не назначен")}</strong>
             <small>
               {o.source === "STAFF_PHONE"
-                ? "Заказ по телефону"
-                : "Заказ из приложения"}
+                ? i18nText("Заказ по телефону")
+                : i18nText("Заказ из приложения")}
             </small>
           </div>
         ),
       },
       {
         id: "location",
-        header: "Куда / откуда",
+        header: i18nText("Куда / откуда"),
         cell: ({ row: { original: o } }) => (
           <div className="inspection-order-location">
-            <strong>{o.deliveryEtrapName ?? "Район не указан"}</strong>
+            <strong>{o.deliveryEtrapName ?? i18nText("Район не указан")}</strong>
             <span>{o.address}</span>
-            <small>Кухня: {o.branchName ?? "не указана"}</small>
+            <small>{i18nText("Кухня:")}{o.branchName ?? i18nText("не указана")}</small>
           </div>
         ),
       },
       {
         id: "amount",
-        header: "Сумма",
+        header: i18nText("Сумма"),
         cell: ({ row: { original: o } }) => (
           <div className="inspection-order-amount">
             <strong>{inspectionMoney(o.foodAmount)}</strong>
-            <small>за еду</small>
-            <span>Доставка {inspectionMoney(o.deliveryFee)}</span>
+            <small>{i18nText("за еду")}</small>
+            <span>{i18nText("Доставка")}{inspectionMoney(o.deliveryFee)}</span>
           </div>
         ),
       },
     ],
-    [],
+    [i18nText],
   );
   // eslint-disable-next-line react-hooks/incompatible-library
   const table = useReactTable({
@@ -110,13 +112,13 @@ export function InspectionOrders({
   return (
     <div data-testid="inspection-orders">
       <div className="inspection-list-heading">
-        <strong>Найдено заказов: {data.total}</strong>
-        <span>Нажмите номер для подробностей</span>
+        <strong>{i18nText("Найдено заказов:")}{data.total}</strong>
+        <span>{i18nText("Нажмите номер для подробностей")}</span>
       </div>
       <div className="inspection-orders-scroll">
         <table
           className="inspection-orders-table"
-          aria-label="Заказы за выбранный период"
+          aria-label={i18nText("Заказы за выбранный период")}
         >
           <thead>
             {table.getHeaderGroups().map((group) => (
@@ -151,8 +153,8 @@ export function InspectionOrders({
       </div>
       {!data.items.length && (
         <div className="inspection-empty">
-          <strong>Заказы не найдены.</strong>
-          <p>Проверьте период, номер и выбранный статус.</p>
+          <strong>{i18nText("Заказы не найдены.")}</strong>
+          <p>{i18nText("Проверьте период, номер и выбранный статус.")}</p>
         </div>
       )}
       <InspectionPagination

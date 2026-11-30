@@ -1,3 +1,4 @@
+import { useI18n } from "@/src/shared/i18n";
 import { useEffect } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
@@ -16,6 +17,7 @@ export function NightDeliverySchedule({
   config: DeliveryConfig | undefined;
   onReload: () => void;
 }) {
+  const { translateMessage: i18nText } = useI18n();
   const { updateSettings } = useDeliveryActions();
   const {
     register,
@@ -57,21 +59,19 @@ export function NightDeliverySchedule({
     >
       <div className="editor-title">
         <div>
-          <h2>Ночной тариф</h2>
+          <h2>{i18nText("Ночной тариф")}</h2>
           <p>
-            Время Ашхабада. Ночью действуют отдельные цены за километр или
-            районные цены и пороги бесплатной доставки — по выбранному способу расчёта.
-          </p>
+            {i18nText("Время Ашхабада. Ночью действуют отдельные цены за километр или районные цены и пороги бесплатной доставки — по выбранному способу расчёта.")}</p>
         </div>
         <span
           className={`state-pill ${config?.nightTariffEnabled ? "is-on" : "is-off"}`}
           data-testid="delivery-night-status"
         >
           {!config
-            ? "Загрузка…"
+            ? i18nText("Загрузка…")
             : config.nightTariffEnabled
               ? `${config.nightStartsAt}–${config.nightEndsAt}`
-              : "Выключен"}
+              : i18nText("Выключен")}
         </span>
       </div>
       <div className="form-grid delivery-directory-grid">
@@ -82,10 +82,9 @@ export function NightDeliverySchedule({
             disabled={!config || updateSettings.isPending}
             {...register("nightTariffEnabled")}
           />
-          Включить ночной тариф
-        </label>
+          {i18nText("Включить ночной тариф")}</label>
         <label>
-          <span>Начало</span>
+          <span>{i18nText("Начало")}</span>
           <input
             type="time"
             data-testid="delivery-night-start"
@@ -93,10 +92,10 @@ export function NightDeliverySchedule({
             {...register("nightStartsAt")}
             aria-invalid={Boolean(errors.nightStartsAt)}
           />
-          <FormFieldError message={errors.nightStartsAt?.message} />
+          <FormFieldError message={i18nText(errors.nightStartsAt?.message)} />
         </label>
         <label>
-          <span>Конец</span>
+          <span>{i18nText("Конец")}</span>
           <input
             type="time"
             data-testid="delivery-night-end"
@@ -104,30 +103,26 @@ export function NightDeliverySchedule({
             {...register("nightEndsAt")}
             aria-invalid={Boolean(errors.nightEndsAt)}
           />
-          <FormFieldError message={errors.nightEndsAt?.message} />
+          <FormFieldError message={i18nText(errors.nightEndsAt?.message)} />
         </label>
       </div>
       <p className="delivery-directory-note">
-        Цена определяется при оформлении заказа. Время начала включено в ночной
-        тариф, время окончания — уже дневной тариф.
-      </p>
+        {i18nText("Цена определяется при оформлении заказа. Время начала включено в ночной тариф, время окончания — уже дневной тариф.")}</p>
       {updateSettings.isError && (
         <div className="inline-alert" role="alert">
-          {updateSettings.error.message}{" "}
+          {i18nText(updateSettings.error.message)}{" "}
           <button
             type="button"
             className="text-button"
             data-testid="delivery-night-reload"
             onClick={onReload}
           >
-            Обновить настройки
-          </button>
+            {i18nText("Обновить настройки")}</button>
         </div>
       )}
       {updateSettings.isSuccess && (
         <div className="success-banner" role="status">
-          Расписание ночного тарифа сохранено.
-        </div>
+          {i18nText("Расписание ночного тарифа сохранено.")}</div>
       )}
       <div className="modal-actions">
         <button
@@ -135,7 +130,7 @@ export function NightDeliverySchedule({
           data-testid="delivery-night-save"
           disabled={!config || updateSettings.isPending || !isDirty}
         >
-          {updateSettings.isPending ? "Сохраняем…" : "Сохранить расписание"}
+          {updateSettings.isPending ? i18nText("Сохраняем…") : i18nText("Сохранить расписание")}
         </button>
       </div>
     </form>

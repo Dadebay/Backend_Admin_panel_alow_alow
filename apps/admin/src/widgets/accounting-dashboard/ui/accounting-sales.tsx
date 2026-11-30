@@ -1,3 +1,4 @@
+import { useI18n, translateUiText as i18nText } from "@/src/shared/i18n";
 import { useMemo, type Ref } from "react";
 import { useSearchParams } from "react-router";
 import {
@@ -33,7 +34,7 @@ const columns: ColumnDef<AccountingSale>[] = [
     cell: ({ row }) =>
       row.original.cashReturnedAt
         ? inspectionTime(row.original.cashReturnedAt)
-        : "Ещё не возвращены",
+        : i18nText("Ещё не возвращены"),
   },
   {
     accessorKey: "status",
@@ -69,6 +70,7 @@ export function AccountingSales({
   shifts: AccountingShift[];
   ref?: Ref<HTMLElement>;
 }) {
+  const { translateMessage: i18nText } = useI18n();
   const [params, setParams] = useSearchParams();
   const shiftKey = params.get("salesShift") ?? "";
   const basis =
@@ -115,11 +117,9 @@ export function AccountingSales({
     >
       <header className="editor-title">
         <div>
-          <h2>Продажи за день</h2>
+          <h2>{i18nText("Продажи за день")}</h2>
           <p>
-            Еда после скидок и доставка показаны отдельно. Отменённые заказы
-            исключены.
-          </p>
+            {i18nText("Еда после скидок и доставка показаны отдельно. Отменённые заказы исключены.")}</p>
         </div>
         <button
           className="secondary-button"
@@ -127,18 +127,16 @@ export function AccountingSales({
           data-testid="accounting-sales-refresh"
           onClick={() => void sales.refetch()}
         >
-          Обновить
-        </button>
+          {i18nText("Обновить")}</button>
       </header>
       <div className="inspection-filters">
         <label>
-          День кассы
-          <select
+          {i18nText("День кассы")}<select
             data-testid="accounting-sales-shift"
             value={shiftKey}
             onChange={(event) => update("salesShift", event.target.value)}
           >
-            <option value="">Весь выбранный период</option>
+            <option value="">{i18nText("Весь выбранный период")}</option>
             {[...shifts].reverse().map((shift) => (
               <option key={shift.shiftKey} value={shift.shiftKey}>
                 {shift.shiftName} · {inspectionTime(shift.periodStart)}
@@ -147,21 +145,20 @@ export function AccountingSales({
           </select>
         </label>
         <label>
-          Как считать
-          <select
+          {i18nText("Как считать")}<select
             data-testid="accounting-sales-basis"
             value={basis}
             onChange={(event) => update("salesBasis", event.target.value)}
           >
-            <option value="cashReturned">По возврату денег</option>
-            <option value="created">По созданию заказов</option>
+            <option value="cashReturned">{i18nText("По возврату денег")}</option>
+            <option value="created">{i18nText("По созданию заказов")}</option>
           </select>
         </label>
       </div>
       <p data-testid="accounting-sales-explanation">
         {basis === "cashReturned"
-          ? "В выбранный день вернули деньги по этим заказам. Заказ мог быть создан раньше. Для старой сданной смены показаны заказы её пакета."
-          : "Эти заказы созданы в выбранное время. Суммы по заказам не означают, что деньги уже возвращены."}
+          ? i18nText("В выбранный день вернули деньги по этим заказам. Заказ мог быть создан раньше. Для старой сданной смены показаны заказы её пакета.")
+          : i18nText("Эти заказы созданы в выбранное время. Суммы по заказам не означают, что деньги уже возвращены.")}
       </p>
       <AsyncPanel
         pending={sales.isPending}
@@ -175,23 +172,23 @@ export function AccountingSales({
               data-testid="accounting-sales-summary"
             >
               <article>
-                <span>Заказов</span>
+                <span>{i18nText("Заказов")}</span>
                 <strong>{sales.data.total}</strong>
               </article>
               <article>
-                <span>Еда после скидок</span>
+                <span>{i18nText("Еда после скидок")}</span>
                 <strong>
                   {inspectionMoney(sales.data.summary.foodAmount)}
                 </strong>
               </article>
               <article>
-                <span>Доставка отдельно</span>
+                <span>{i18nText("Доставка отдельно")}</span>
                 <strong>
                   {inspectionMoney(sales.data.summary.deliveryAmount)}
                 </strong>
               </article>
               <article>
-                <span>Всего с доставкой</span>
+                <span>{i18nText("Всего с доставкой")}</span>
                 <strong>
                   {inspectionMoney(sales.data.summary.totalAmount)}
                 </strong>
@@ -201,7 +198,7 @@ export function AccountingSales({
               className="data-table-scroll"
               data-testid="accounting-sales-table"
             >
-              <table className="data-table" aria-label="Продажи кассовой смены">
+              <table className="data-table" aria-label={i18nText("Продажи кассовой смены")}>
                 <thead>
                   {table.getHeaderGroups().map((group) => (
                     <tr key={group.id}>
@@ -237,8 +234,7 @@ export function AccountingSales({
             </div>
             {!data.length && (
               <p className="async-state" data-testid="accounting-sales-empty">
-                Продаж за выбранное время нет.
-              </p>
+                {i18nText("Продаж за выбранное время нет.")}</p>
             )}
             <InspectionPagination
               {...sales.data}

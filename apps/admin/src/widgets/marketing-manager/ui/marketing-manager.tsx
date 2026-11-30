@@ -1,3 +1,4 @@
+import { useI18n, presentationLocale } from "@/src/shared/i18n";
 import { useMemo, useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import type { ColumnDef } from "@tanstack/react-table";
@@ -46,6 +47,7 @@ function imageFileFromDrop(event: { dataTransfer: DataTransfer }) {
 }
 
 export function MarketingManager() {
+  const { translateMessage: i18nText } = useI18n();
   const { session } = useSession();
   const pageAccess = useMyAdminPageAccess();
   const banners = useAdminBanners();
@@ -112,7 +114,7 @@ export function MarketingManager() {
   const bannerColumns = useMemo<ColumnDef<Banner, unknown>[]>(
     () => [
       {
-        header: "Баннер",
+        header: i18nText("Баннер"),
         cell: ({ row }) => (
           <div className="media-cell">
             <img
@@ -123,32 +125,32 @@ export function MarketingManager() {
               height={48}
             />
             <div className="primary-cell">
-              <strong>{row.original.title}</strong>
-              <small>{row.original.subtitle || "Без подзаголовка"}</small>
+              <strong>{i18nText(row.original.title)}</strong>
+              <small>{row.original.subtitle || i18nText("Без подзаголовка")}</small>
             </div>
           </div>
         ),
       },
-      { header: "Порядок", accessorKey: "sortOrder" },
+      { header: i18nText("Порядок"), accessorKey: "sortOrder" },
       {
-        header: "Период",
+        header: i18nText("Период"),
         cell: ({ row }) => (
           <span className="muted">
             {row.original.startsAt
-              ? new Date(row.original.startsAt).toLocaleDateString("ru-RU")
-              : "сейчас"}{" "}
+              ? new Date(row.original.startsAt).toLocaleDateString(presentationLocale())
+              : i18nText("сейчас")}{" "}
             —{" "}
             {row.original.endsAt
-              ? new Date(row.original.endsAt).toLocaleDateString("ru-RU")
-              : "без срока"}
+              ? new Date(row.original.endsAt).toLocaleDateString(presentationLocale())
+              : i18nText("без срока")}
           </span>
         ),
       },
       {
-        header: "Статус",
+        header: i18nText("Статус"),
         cell: ({ row }) => (
           <span className={row.original.isActive ? "enabled" : "disabled"}>
-            {row.original.isActive ? "Показывается" : "Выключен"}
+            {row.original.isActive ? i18nText("Показывается") : i18nText("Выключен")}
           </span>
         ),
       },
@@ -159,8 +161,8 @@ export function MarketingManager() {
           canEdit && (
             <div className="row-actions">
               <button
-                aria-label="Изменить"
-                title="Изменить"
+                aria-label={i18nText("Изменить")}
+                title={i18nText("Изменить")}
                 className="secondary-button compact row-icon-button"
                 onClick={() => {
                   setBannerEdit(row.original);
@@ -183,8 +185,8 @@ export function MarketingManager() {
                 <EditIcon />
               </button>
               <button
-                aria-label={row.original.isActive ? "Выключить" : "Включить"}
-                title={row.original.isActive ? "Выключить" : "Включить"}
+                aria-label={row.original.isActive ? i18nText("Выключить") : i18nText("Включить")}
+                title={row.original.isActive ? i18nText("Выключить") : i18nText("Включить")}
                 className="text-button row-icon-button"
                 data-testid={`banner-toggle-${row.original.id}`}
                 disabled={marketing.updateBanner.isPending}
@@ -199,8 +201,8 @@ export function MarketingManager() {
                 <PowerIcon />
               </button>
               <button
-                aria-label="Удалить"
-                title="Удалить"
+                aria-label={i18nText("Удалить")}
+                title={i18nText("Удалить")}
                 className="danger-button compact row-icon-button"
                 data-testid={`banner-delete-open-${row.original.id}`}
                 disabled={marketing.deleteBanner.isPending}
@@ -221,44 +223,45 @@ export function MarketingManager() {
       marketing.deleteBanner,
       marketing.updateBanner,
       resetBanner,
+      i18nText,
     ],
   );
 
   const promoColumns = useMemo<ColumnDef<Promo, unknown>[]>(
     () => [
       {
-        header: "Промокод",
+        header: i18nText("Промокод"),
         cell: ({ row }) => (
           <div className="primary-cell">
             <strong className="code-value">{row.original.code}</strong>
             <small>
-              использован {row.original.usedCount}
+              {i18nText("использован")}{row.original.usedCount}
               {row.original.totalUsageLimit
                 ? ` / ${row.original.totalUsageLimit}`
-                : " раз"}
+                : i18nText(" раз")}
             </small>
           </div>
         ),
       },
       {
-        header: "Скидка",
+        header: i18nText("Скидка"),
         cell: ({ row }) =>
           row.original.type === "PERCENT"
             ? `${row.original.value}%`
             : `${row.original.value} TMT`,
       },
       {
-        header: "Минимум",
+        header: i18nText("Минимум"),
         cell: ({ row }) =>
           row.original.minOrderAmount
             ? `${row.original.minOrderAmount} TMT`
-            : "Нет",
+            : i18nText("Нет"),
       },
       {
-        header: "Статус",
+        header: i18nText("Статус"),
         cell: ({ row }) => (
           <span className={row.original.isActive ? "enabled" : "disabled"}>
-            {row.original.isActive ? "Активен" : "Выключен"}
+            {row.original.isActive ? i18nText("Активен") : i18nText("Выключен")}
           </span>
         ),
       },
@@ -269,8 +272,8 @@ export function MarketingManager() {
           canEdit && (
             <div className="row-actions">
               <button
-                aria-label="Изменить"
-                title="Изменить"
+                aria-label={i18nText("Изменить")}
+                title={i18nText("Изменить")}
                 className="secondary-button compact row-icon-button"
                 onClick={() => {
                   setPromoEdit(row.original);
@@ -298,8 +301,8 @@ export function MarketingManager() {
                 <EditIcon />
               </button>
               <button
-                aria-label={row.original.isActive ? "Выключить" : "Включить"}
-                title={row.original.isActive ? "Выключить" : "Включить"}
+                aria-label={row.original.isActive ? i18nText("Выключить") : i18nText("Включить")}
+                title={row.original.isActive ? i18nText("Выключить") : i18nText("Включить")}
                 className="text-button row-icon-button"
                 onClick={() =>
                   marketing.updatePromo.mutate({
@@ -317,7 +320,7 @@ export function MarketingManager() {
           ),
       },
     ],
-    [canEdit, marketing.updatePromo, resetPromo],
+    [canEdit, marketing.updatePromo, resetPromo, i18nText],
   );
 
   async function submitBanner(values: BannerFormValues) {
@@ -326,7 +329,7 @@ export function MarketingManager() {
       imageUrl = (await media.uploadImage.mutateAsync(selectedBannerFile)).url;
     }
     if (!imageUrl) {
-      setBannerError("image", { message: "Выберите изображение баннера" });
+      setBannerError("image", { message: i18nText("Выберите изображение баннера") });
       return;
     }
     const body = {
@@ -424,14 +427,14 @@ export function MarketingManager() {
           className="marketing-delete-modal"
           dialogTestId="banner-delete-dialog"
           titleId="banner-delete-title"
-          title="Удалить баннер?"
-          description={`Баннер «${bannerDelete.title}» исчезнет из админки и клиентских приложений.`}
-          note="Запись удаляется навсегда. Файл изображения останется в приватном хранилище и не удалит другие материалы."
+          title={i18nText("Удалить баннер?")}
+          description={i18nText("Баннер «{p0}» исчезнет из админки и клиентских приложений.", { p0: bannerDelete.title })}
+          note={i18nText("Запись удаляется навсегда. Файл изображения останется в приватном хранилище и не удалит другие материалы.")}
           error={
             marketing.deleteBanner.error
               ? marketing.deleteBanner.error instanceof Error
                 ? marketing.deleteBanner.error.message
-                : "Не удалось удалить баннер"
+                : i18nText("Не удалось удалить баннер")
               : undefined
           }
           isPending={marketing.deleteBanner.isPending}
@@ -475,15 +478,13 @@ export function MarketingManager() {
               <header className="modal-head editor-title marketing-editor-title">
                 <div>
                   <h2 id="banner-form-title">
-                    {bannerEdit ? "Изменить баннер" : "Новый баннер"}
+                    {bannerEdit ? i18nText("Изменить баннер") : i18nText("Новый баннер")}
                   </h2>
                   <p>
-                    Укажите текст, изображение и переход, который увидит
-                    клиент в приложении.
-                  </p>
+                    {i18nText("Укажите текст, изображение и переход, который увидит клиент в приложении.")}</p>
                 </div>
                 <button
-                  aria-label="Закрыть"
+                  aria-label={i18nText("Закрыть")}
                   className="modal-close"
                   data-testid="banner-form-close"
                   disabled={
@@ -507,84 +508,84 @@ export function MarketingManager() {
               </header>
               <div className="form-grid marketing-form-grid">
             <label>
-              <span>Заголовок</span>
+              <span>{i18nText("Заголовок")}</span>
               <input
                 data-testid="banner-title"
                 {...registerBanner("title")}
                 aria-invalid={Boolean(bannerErrors.title)}
                 maxLength={160}
               />
-              <FormFieldError message={bannerErrors.title?.message} />
+              <FormFieldError message={i18nText(bannerErrors.title?.message)} />
             </label>
             <label>
-              <span>Подзаголовок</span>
+              <span>{i18nText("Подзаголовок")}</span>
               <input
                 data-testid="banner-subtitle"
                 {...registerBanner("subtitle")}
                 aria-invalid={Boolean(bannerErrors.subtitle)}
               />
-              <FormFieldError message={bannerErrors.subtitle?.message} />
+              <FormFieldError message={i18nText(bannerErrors.subtitle?.message)} />
             </label>
             <label>
-              <span>Переход</span>
+              <span>{i18nText("Переход")}</span>
               <select value={bannerTargetType} onChange={(event) => {
                 setBannerTargetType(event.target.value as "external" | "product" | "category");
                 setBannerTargetId("");
               }}>
-                <option value="external">Внешняя ссылка</option>
-                <option value="product">Открыть блюдо</option>
-                <option value="category">Открыть категорию</option>
+                <option value="external">{i18nText("Внешняя ссылка")}</option>
+                <option value="product">{i18nText("Открыть блюдо")}</option>
+                <option value="category">{i18nText("Открыть категорию")}</option>
               </select>
             </label>
             {bannerTargetType === "external" ? <label>
-              <span>Ссылка</span>
+              <span>{i18nText("Ссылка")}</span>
               <input
                 data-testid="banner-link"
                 {...registerBanner("link")}
                 aria-invalid={Boolean(bannerErrors.link)}
               />
-              <FormFieldError message={bannerErrors.link?.message} />
+              <FormFieldError message={i18nText(bannerErrors.link?.message)} />
             </label> : <label className="wide-field">
-              <span>{bannerTargetType === "product" ? "Блюдо" : "Категория"}</span>
+              <span>{bannerTargetType === "product" ? i18nText("Блюдо") : i18nText("Категория")}</span>
               <select value={bannerTargetId} onChange={(event) => setBannerTargetId(event.target.value)}>
-                <option value="">Выберите…</option>
+                <option value="">{i18nText("Выберите…")}</option>
                 {bannerTargetType === "product"
                     ? (products.data ?? []).map((product) => <option key={product.id} value={product.id}>{product.name}</option>)
                     : (categories.data ?? []).map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}
               </select>
             </label>}
             <label>
-              <span>Порядок</span>
+              <span>{i18nText("Порядок")}</span>
               <input
                 data-testid="banner-sort-order"
                 {...registerBanner("sortOrder", { valueAsNumber: true })}
                 aria-invalid={Boolean(bannerErrors.sortOrder)}
                 type="number"
               />
-              <FormFieldError message={bannerErrors.sortOrder?.message} />
+              <FormFieldError message={i18nText(bannerErrors.sortOrder?.message)} />
             </label>
             <label>
-              <span>Начало</span>
+              <span>{i18nText("Начало")}</span>
               <input
                 data-testid="banner-starts-at"
                 {...registerBanner("startsAt")}
                 aria-invalid={Boolean(bannerErrors.startsAt)}
                 type="datetime-local"
               />
-              <FormFieldError message={bannerErrors.startsAt?.message} />
+              <FormFieldError message={i18nText(bannerErrors.startsAt?.message)} />
             </label>
             <label>
-              <span>Окончание</span>
+              <span>{i18nText("Окончание")}</span>
               <input
                 data-testid="banner-ends-at"
                 {...registerBanner("endsAt")}
                 aria-invalid={Boolean(bannerErrors.endsAt)}
                 type="datetime-local"
               />
-              <FormFieldError message={bannerErrors.endsAt?.message} />
+              <FormFieldError message={i18nText(bannerErrors.endsAt?.message)} />
             </label>
             <label className="wide-field">
-              <span>Изображение до 5 МБ</span>
+              <span>{i18nText("Изображение до 5 МБ")}</span>
               <div
                 className={
                   bannerDragOver
@@ -610,7 +611,7 @@ export function MarketingManager() {
                 <span>
                   {selectedBannerFile
                     ? selectedBannerFile.name
-                    : "Выберите файл или перетащите сюда"}
+                    : i18nText("Выберите файл или перетащите сюда")}
                 </span>
                 <input
                   data-testid="banner-image"
@@ -622,7 +623,7 @@ export function MarketingManager() {
                   }
                 />
               </div>
-              <FormFieldError message={bannerErrors.image?.message} />
+              <FormFieldError message={i18nText(bannerErrors.image?.message)} />
             </label>
             <label className="check-field">
               <input
@@ -630,11 +631,10 @@ export function MarketingManager() {
                 {...registerBanner("isActive")}
                 type="checkbox"
               />
-              Показывать
-            </label>
+              {i18nText("Показывать")}</label>
               </div>
               <footer className="marketing-form-actions">
-                <p>Изменения сразу появятся у клиентов.</p>
+                <p>{i18nText("Изменения сразу появятся у клиентов.")}</p>
                 <div>
                   <button
                     className="secondary-button"
@@ -646,8 +646,7 @@ export function MarketingManager() {
                     type="button"
                     onClick={closeBannerEditor}
                   >
-                    Отмена
-                  </button>
+                    {i18nText("Отмена")}</button>
                   <button
                     className="primary-button"
                     data-testid="banner-save"
@@ -657,8 +656,7 @@ export function MarketingManager() {
                       marketing.updateBanner.isPending
                     }
                   >
-                    Сохранить баннер
-                  </button>
+                    {i18nText("Сохранить баннер")}</button>
                 </div>
               </footer>
             </form>
@@ -695,14 +693,13 @@ export function MarketingManager() {
               <header className="modal-head editor-title marketing-editor-title">
                 <div>
                   <h2 id="promo-form-title">
-                    {promoEdit ? "Изменить промокод" : "Новый промокод"}
+                    {promoEdit ? i18nText("Изменить промокод") : i18nText("Новый промокод")}
                   </h2>
                   <p>
-                    Настройте скидку, лимиты и период действия промокода.
-                  </p>
+                    {i18nText("Настройте скидку, лимиты и период действия промокода.")}</p>
                 </div>
                 <button
-                  aria-label="Закрыть"
+                  aria-label={i18nText("Закрыть")}
                   className="modal-close"
                   data-testid="promo-form-close"
                   disabled={
@@ -725,25 +722,25 @@ export function MarketingManager() {
               </header>
               <div className="form-grid marketing-form-grid">
             <label>
-              <span>Код</span>
+              <span>{i18nText("Код")}</span>
               <input
                 data-testid="promo-code"
                 {...registerPromo("code")}
                 aria-invalid={Boolean(promoErrors.code)}
                 maxLength={40}
               />
-              <FormFieldError message={promoErrors.code?.message} />
+              <FormFieldError message={i18nText(promoErrors.code?.message)} />
             </label>
             <label>
-              <span>Тип скидки</span>
+              <span>{i18nText("Тип скидки")}</span>
               <select data-testid="promo-type" {...registerPromo("type")}>
-                <option value="PERCENT">Процент</option>
-                <option value="FIXED">Сумма TMT</option>
+                <option value="PERCENT">{i18nText("Процент")}</option>
+                <option value="FIXED">{i18nText("Сумма TMT")}</option>
               </select>
-              <FormFieldError message={promoErrors.type?.message} />
+              <FormFieldError message={i18nText(promoErrors.type?.message)} />
             </label>
             <label>
-              <span>Значение</span>
+              <span>{i18nText("Значение")}</span>
               <input
                 data-testid="promo-value"
                 {...registerPromo("value", { valueAsNumber: true })}
@@ -752,10 +749,10 @@ export function MarketingManager() {
                 min="0"
                 step="0.01"
               />
-              <FormFieldError message={promoErrors.value?.message} />
+              <FormFieldError message={i18nText(promoErrors.value?.message)} />
             </label>
             <label>
-              <span>Минимум заказа</span>
+              <span>{i18nText("Минимум заказа")}</span>
               <input
                 data-testid="promo-min-order"
                 {...registerPromo("minOrderAmount", {
@@ -767,10 +764,10 @@ export function MarketingManager() {
                 min="0"
                 step="0.01"
               />
-              <FormFieldError message={promoErrors.minOrderAmount?.message} />
+              <FormFieldError message={i18nText(promoErrors.minOrderAmount?.message)} />
             </label>
             <label>
-              <span>Максимум скидки</span>
+              <span>{i18nText("Максимум скидки")}</span>
               <input
                 data-testid="promo-max-discount"
                 {...registerPromo("maxDiscountAmount", {
@@ -783,11 +780,11 @@ export function MarketingManager() {
                 step="0.01"
               />
               <FormFieldError
-                message={promoErrors.maxDiscountAmount?.message}
+                message={i18nText(promoErrors.maxDiscountAmount?.message)}
               />
             </label>
             <label>
-              <span>Общий лимит</span>
+              <span>{i18nText("Общий лимит")}</span>
               <input
                 data-testid="promo-total-limit"
                 {...registerPromo("totalUsageLimit", {
@@ -798,10 +795,10 @@ export function MarketingManager() {
                 type="number"
                 min="1"
               />
-              <FormFieldError message={promoErrors.totalUsageLimit?.message} />
+              <FormFieldError message={i18nText(promoErrors.totalUsageLimit?.message)} />
             </label>
             <label>
-              <span>На пользователя</span>
+              <span>{i18nText("На пользователя")}</span>
               <input
                 data-testid="promo-user-limit"
                 {...registerPromo("perUserLimit", { valueAsNumber: true })}
@@ -809,27 +806,27 @@ export function MarketingManager() {
                 type="number"
                 min="1"
               />
-              <FormFieldError message={promoErrors.perUserLimit?.message} />
+              <FormFieldError message={i18nText(promoErrors.perUserLimit?.message)} />
             </label>
             <label>
-              <span>Начало</span>
+              <span>{i18nText("Начало")}</span>
               <input
                 data-testid="promo-starts-at"
                 {...registerPromo("startsAt")}
                 aria-invalid={Boolean(promoErrors.startsAt)}
                 type="datetime-local"
               />
-              <FormFieldError message={promoErrors.startsAt?.message} />
+              <FormFieldError message={i18nText(promoErrors.startsAt?.message)} />
             </label>
             <label>
-              <span>Окончание</span>
+              <span>{i18nText("Окончание")}</span>
               <input
                 data-testid="promo-ends-at"
                 {...registerPromo("endsAt")}
                 aria-invalid={Boolean(promoErrors.endsAt)}
                 type="datetime-local"
               />
-              <FormFieldError message={promoErrors.endsAt?.message} />
+              <FormFieldError message={i18nText(promoErrors.endsAt?.message)} />
             </label>
             <label className="check-field">
               <input
@@ -837,11 +834,10 @@ export function MarketingManager() {
                 {...registerPromo("isActive")}
                 type="checkbox"
               />
-              Активен
-            </label>
+              {i18nText("Активен")}</label>
               </div>
               <footer className="marketing-form-actions">
-                <p>Промокод можно отключить в любой момент.</p>
+                <p>{i18nText("Промокод можно отключить в любой момент.")}</p>
                 <div>
                   <button
                     className="secondary-button"
@@ -852,8 +848,7 @@ export function MarketingManager() {
                     type="button"
                     onClick={closePromoEditor}
                   >
-                    Отмена
-                  </button>
+                    {i18nText("Отмена")}</button>
                   <button
                     className="primary-button"
                     data-testid="promo-save"
@@ -862,8 +857,7 @@ export function MarketingManager() {
                       marketing.updatePromo.isPending
                     }
                   >
-                    Сохранить промокод
-                  </button>
+                    {i18nText("Сохранить промокод")}</button>
                 </div>
               </footer>
             </form>
@@ -875,8 +869,8 @@ export function MarketingManager() {
         <article className="table-card marketing-panel">
           <div className="card-title">
             <div>
-              <h2>Баннеры</h2>
-              <small>Главные предложения и переходы в приложении.</small>
+              <h2>{i18nText("Баннеры")}</h2>
+              <small>{i18nText("Главные предложения и переходы в приложении.")}</small>
             </div>
             <div className="marketing-panel-actions">
               <span className="marketing-panel-count">
@@ -896,8 +890,7 @@ export function MarketingManager() {
                     setShowBanner(true);
                   }}
                 >
-                  + Баннер
-                </button>
+                  {i18nText("+ Баннер")}</button>
               )}
             </div>
           </div>
@@ -910,16 +903,16 @@ export function MarketingManager() {
               columns={bannerColumns}
               data={banners.data ?? []}
               getRowId={(banner) => banner.id}
-              empty="Баннеров пока нет"
-              label="Баннеры"
+              empty={i18nText("Баннеров пока нет")}
+              label={i18nText("Баннеры")}
             />
           </AsyncPanel>
         </article>
-        <article className="table-card marketing-panel">
+        <article className="table-card marketing-panel promo-panel-hidden">
           <div className="card-title">
             <div>
-              <h2>Промокоды</h2>
-              <small>Скидки и лимиты использования для заказов.</small>
+              <h2>{i18nText("Промокоды")}</h2>
+              <small>{i18nText("Скидки и лимиты использования для заказов.")}</small>
             </div>
             <div className="marketing-panel-actions">
               <span className="marketing-panel-count">
@@ -936,8 +929,7 @@ export function MarketingManager() {
                     setShowPromo(true);
                   }}
                 >
-                  + Промокод
-                </button>
+                  {i18nText("+ Промокод")}</button>
               )}
             </div>
           </div>
@@ -950,8 +942,8 @@ export function MarketingManager() {
               columns={promoColumns}
               data={promos.data ?? []}
               getRowId={(promo) => promo.id}
-              empty="Промокодов пока нет"
-              label="Промокоды"
+              empty={i18nText("Промокодов пока нет")}
+              label={i18nText("Промокоды")}
             />
           </AsyncPanel>
         </article>

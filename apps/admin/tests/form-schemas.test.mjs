@@ -21,6 +21,7 @@ import {
   promoFormSchema,
 } from "../src/widgets/marketing-manager/model/marketing-forms.ts";
 import { orderSearchFormSchema } from "../src/widgets/order-board/model/order-search-form.ts";
+import { orderDeliveryFeeFormSchema } from "../src/features/order-management/model/order-delivery-fee-form.ts";
 import { notificationFormSchema } from "../src/widgets/notification-manager/model/notification-form.ts";
 import { staffFormSchema } from "../src/widgets/staff-manager/model/staff-form.ts";
 import {
@@ -29,6 +30,17 @@ import {
   normalizeAssistedOrderCoordinates,
 } from "../src/widgets/assisted-order/model/assisted-order-form.ts";
 import { buildAssistedOrderDeliverySelection } from "../src/widgets/assisted-order/model/assisted-order-delivery.ts";
+
+test("delivery fee correction validates decimal money and an audited reason", () => {
+  const schema = orderDeliveryFeeFormSchema((key) => key);
+  assert.deepEqual(schema.parse({ deliveryFee: " 8,25 ", reason: "  Adres doğrulandı  " }), { deliveryFee: 8.25, reason: "Adres doğrulandı" });
+  assert.equal(schema.parse({ deliveryFee: "0", reason: "Ücretsiz teslimat" }).deliveryFee, 0);
+  for (const value of ["", "-1", "1.001", "10000.01", "NaN", "Infinity", "1e2", "1,2,3"]) {
+    assert.equal(schema.safeParse({ deliveryFee: value, reason: "Adres doğrulandı" }).success, false, value);
+  }
+  assert.equal(schema.safeParse({ deliveryFee: "8", reason: "   " }).success, false);
+  assert.equal(schema.safeParse({ deliveryFee: "8", reason: "x".repeat(201) }).success, false);
+});
 
 test("OTP schemas validate Turkmen phone and four- or six-digit verification code", () => {
   assert.equal(
@@ -623,7 +635,8 @@ test("every admin form uses React Hook Form instead of manual FormData", async (
     "../src/widgets/order-board/ui/order-board.tsx",
     "../src/widgets/assisted-order/ui/assisted-order-dialog.tsx",
     "../src/widgets/delivery-manager/ui/delivery-manager.tsx",
-    "../src/widgets/notification-manager/ui/notification-manager.tsx",
+    "../src/widgets/notification-manager/ui/notification-composer.tsx",
+    "../src/features/order-management/ui/order-delivery-fee-dialog.tsx",
     "../src/widgets/staff-manager/ui/staff-manager.tsx",
   ];
 

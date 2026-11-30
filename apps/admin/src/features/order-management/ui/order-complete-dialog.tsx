@@ -1,3 +1,4 @@
+import { useI18n } from "@/src/shared/i18n";
 import { useEffect, useId, useRef } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
@@ -30,6 +31,7 @@ export function OrderCompleteDialog({
   onCompleted: () => void;
   returnFocusTestId: string;
 }) {
+  const { translateMessage: i18nText } = useI18n();
   const { adminComplete } = useOrderActions();
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
@@ -104,10 +106,10 @@ export function OrderCompleteDialog({
       }}
     >
       <header className="modal-head">
-        <h2 id={titleId}>Завершить заказ №{order.number}</h2>
+        <h2 id={titleId}>{i18nText("Завершить заказ №")}{order.number}</h2>
         <button
           type="button"
-          aria-label="Закрыть окно"
+          aria-label={i18nText("Закрыть окно")}
           data-testid="order-complete-close"
           disabled={adminComplete.isPending}
           onClick={onClose}
@@ -116,10 +118,8 @@ export function OrderCompleteDialog({
         </button>
       </header>
       <p className="order-complete-notice">
-        Завершайте заказ только после доставки и получения всей суммы —{" "}
-        <strong>{order.total} TMT</strong>, включая доставку. Деньги должны быть
-        уже получены и сданы администратору.
-      </p>
+        {i18nText("Завершайте заказ только после доставки и получения всей суммы —")}{" "}
+        <strong>{order.total} TMT</strong>{i18nText(", включая доставку. Деньги должны быть уже получены и сданы администратору.")}</p>
       <form
         noValidate
         data-testid="order-complete-form"
@@ -127,11 +127,11 @@ export function OrderCompleteDialog({
       >
         {order.courierId ? (
           <p data-testid="order-complete-assigned-courier">
-            Курьер: <strong>{courierName || "Назначенный курьер"}</strong>
+            {i18nText("Курьер:")}<strong>{courierName || i18nText("Назначенный курьер")}</strong>
           </p>
         ) : (
           <label>
-            <span>Кто доставил заказ</span>
+            <span>{i18nText("Кто доставил заказ")}</span>
             <select
               {...register("courierId")}
               data-testid="order-complete-courier"
@@ -142,7 +142,7 @@ export function OrderCompleteDialog({
                 Boolean(couriersError)
               }
             >
-              <option value="">Выберите настоящего курьера</option>
+              <option value="">{i18nText("Выберите настоящего курьера")}</option>
               {couriers.map((courier) => (
                 <option key={courier.id} value={courier.id}>
                   {[courier.firstName, courier.lastName]
@@ -151,33 +151,30 @@ export function OrderCompleteDialog({
                 </option>
               ))}
             </select>
-            <FormFieldError message={errors.courierId?.message} />
+            <FormFieldError message={i18nText(errors.courierId?.message)} />
             {couriersPending && (
-              <small role="status">Загружаем курьеров…</small>
+              <small role="status">{i18nText("Загружаем курьеров…")}</small>
             )}
             {couriersError && (
               <span role="alert">
-                Не удалось загрузить курьеров.{" "}
+                {i18nText("Не удалось загрузить курьеров.")}{" "}
                 <button
                   type="button"
                   className="secondary-button compact"
                   data-testid="order-complete-couriers-retry"
                   onClick={onRetryCouriers}
                 >
-                  Повторить
-                </button>
+                  {i18nText("Повторить")}</button>
               </span>
             )}
             {!couriersPending && !couriersError && !couriers.length && (
               <small>
-                Нет доступных курьеров. Добавьте сотрудника с ролью «Курьер» и
-                повторите.
-              </small>
+                {i18nText("Нет доступных курьеров. Добавьте сотрудника с ролью «Курьер» и повторите.")}</small>
             )}
           </label>
         )}
         <label>
-          <span>Подробная причина завершения администратором</span>
+          <span>{i18nText("Подробная причина завершения администратором")}</span>
           <textarea
             {...register("reason")}
             data-testid="order-complete-reason"
@@ -186,13 +183,11 @@ export function OrderCompleteDialog({
             maxLength={500}
             autoFocus
             disabled={adminComplete.isPending}
-            placeholder="Что произошло с приложением курьера? Как вы проверили доставку и получение денег?"
+            placeholder={i18nText("Что произошло с приложением курьера? Как вы проверили доставку и получение денег?")}
           />
-          <FormFieldError message={errors.reason?.message} />
+          <FormFieldError message={i18nText(errors.reason?.message)} />
           <small>
-            От 20 до 500 символов. Полная причина и ваше имя сохранятся в
-            истории заказа.
-          </small>
+            {i18nText("От 20 до 500 символов. Полная причина и ваше имя сохранятся в истории заказа.")}</small>
         </label>
         <label className="order-complete-confirmation">
           <input
@@ -203,20 +198,18 @@ export function OrderCompleteDialog({
             disabled={adminComplete.isPending}
           />
           <span>
-            Подтверждаю: заказ доставлен, вся сумма {order.total} TMT получена и
-            сдана мне.
-          </span>
+            {i18nText("Подтверждаю: заказ доставлен, вся сумма")}{order.total} {i18nText("TMT получена и сдана мне.")}</span>
         </label>
-        <FormFieldError message={errors.cashReceived?.message} />
+        <FormFieldError message={i18nText(errors.cashReceived?.message)} />
         {adminComplete.error && (
           <p
             className="inline-alert"
             role="alert"
             data-testid="order-complete-error"
           >
-            {conflict
-              ? "Заказ изменился или уже завершён. Закройте окно и откройте заказ заново: данные обновлены."
-              : adminComplete.error.message}
+            {i18nText(conflict
+              ? i18nText("Заказ изменился или уже завершён. Закройте окно и откройте заказ заново: данные обновлены.")
+              : adminComplete.error.message)}
           </p>
         )}
         <footer className="modal-actions">
@@ -227,8 +220,7 @@ export function OrderCompleteDialog({
             disabled={adminComplete.isPending}
             onClick={onClose}
           >
-            Отмена
-          </button>
+            {i18nText("Отмена")}</button>
           <button
             type="submit"
             className="primary-button"
@@ -239,7 +231,7 @@ export function OrderCompleteDialog({
               (!order.courierId && (couriersPending || Boolean(couriersError)))
             }
           >
-            {adminComplete.isPending ? "Завершаем…" : "Завершить заказ"}
+            {adminComplete.isPending ? i18nText("Завершаем…") : i18nText("Завершить заказ")}
           </button>
         </footer>
       </form>

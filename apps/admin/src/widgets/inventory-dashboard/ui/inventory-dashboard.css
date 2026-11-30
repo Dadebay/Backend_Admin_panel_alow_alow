@@ -30,7 +30,7 @@
   border: 1px solid #062f5e20;
   border-radius: 14px;
   color: #062f5e;
-  background: #fffdf78c;
+  background: color-mix(in srgb, var(--surface) 54.90%, transparent);
   cursor: pointer;
 }
 .stock-stat-label {
@@ -106,7 +106,7 @@
   border: 1px solid #062f5e18;
   border-radius: 14px;
   overflow: hidden;
-  background: #fffdf780;
+  background: color-mix(in srgb, var(--surface) 50.20%, transparent);
 }
 .stock-row {
   display: grid;
@@ -169,7 +169,7 @@
 }
 .stock-receive {
   border: 1px solid #062f5e20;
-  background: #fffdf7;
+  background: var(--surface);
   color: #062f5e;
   padding: 10px 13px;
   border-radius: 8px;
@@ -185,7 +185,7 @@
   padding: 36px;
   border: 1px solid #062f5e18;
   border-radius: 18px;
-  background: #fffdf77a;
+  background: color-mix(in srgb, var(--surface) 47.84%, transparent);
 }
 .inventory-onboarding h2 {
   font-size: 25px;

@@ -192,10 +192,12 @@ test("distance tiers can be added, validated, saved, reloaded and removed", asyn
   await page.getByTestId("delivery-tier-add").click();
   await page.getByTestId("delivery-tier-after-km").fill("5");
   await page.getByTestId("delivery-tier-day-price").fill("4");
+  await page.getByTestId("delivery-tier-night-toggle").click();
   await page.getByTestId("delivery-tier-night-price").fill("6");
   await page.getByTestId("delivery-tier-add").click();
   await page.getByTestId("delivery-tier-after-km").nth(1).fill("5");
   await page.getByTestId("delivery-tier-day-price").nth(1).fill("3,50");
+  await page.getByTestId("delivery-tier-night-toggle").nth(1).click();
   await page.getByTestId("delivery-tier-night-price").nth(1).fill("5");
   await page.getByTestId("delivery-settings-save").click();
   await expect(page.getByText("Каждый следующий порог должен быть больше предыдущего")).toBeVisible();
@@ -229,6 +231,7 @@ test("a conflicting tier save keeps the draft and offers configuration reload", 
   await page.getByTestId("delivery-tier-add").click();
   await page.getByTestId("delivery-tier-after-km").fill("5");
   await page.getByTestId("delivery-tier-day-price").fill("4");
+  await page.getByTestId("delivery-tier-night-toggle").click();
   await page.getByTestId("delivery-tier-night-price").fill("4");
   await page.getByTestId("delivery-settings-save").click();
   await expect(page.getByTestId("delivery-config-reload")).toBeVisible();

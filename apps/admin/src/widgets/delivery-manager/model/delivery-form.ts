@@ -1,3 +1,4 @@
+import { translateUiText as i18nText } from "../../../shared/i18n/text.ts";
 import { z } from "zod";
 
 const moneyInput = z
@@ -28,14 +29,14 @@ const requiredName = (maxLength: number) =>
   z
     .string()
     .trim()
-    .min(1, "Укажите название")
-    .max(maxLength, `Не более ${maxLength} символов`);
+    .min(1, i18nText("Укажите название"))
+    .max(maxLength, i18nText("Не более {p0} символов", { p0: maxLength }));
 
 const optionalName = (maxLength: number) =>
   z
     .string()
     .trim()
-    .max(maxLength, `Не более ${maxLength} символов`)
+    .max(maxLength, i18nText("Не более {p0} символов", { p0: maxLength }))
     .transform((value) => value || null);
 
 const integerInput = z
@@ -97,7 +98,7 @@ export const deliverySettingsFormSchema = z
         ctx.addIssue({
           code: "custom",
           path: ["distancePriceTiers", index, "afterKilometers"],
-          message: "Каждый следующий порог должен быть больше предыдущего",
+          message: i18nText("Каждый следующий порог должен быть больше предыдущего"),
         });
       }
     });

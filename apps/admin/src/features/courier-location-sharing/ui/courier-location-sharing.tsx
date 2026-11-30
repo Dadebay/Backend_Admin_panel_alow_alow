@@ -1,3 +1,4 @@
+import { useI18n, presentationLocale } from "@/src/shared/i18n";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import type { components } from "@alowalow/api-contract";
@@ -14,6 +15,7 @@ type LocationResponse =
   components["schemas"]["UpdateCourierLocationResponseDto"];
 
 export function CourierLocationSharing() {
+  const { translateMessage: i18nText } = useI18n();
   const { authorizedRequest } = useSession();
   const [sharing, setSharing] = useState(false);
   const [geoError, setGeoError] = useState("");
@@ -100,19 +102,19 @@ export function CourierLocationSharing() {
         <span className={sharing ? "sharing-dot active" : "sharing-dot"} />
         <div>
           <strong>
-            {sharing ? "Геолокация передаётся" : "Геолокация выключена"}
+            {sharing ? i18nText("Геолокация передаётся") : i18nText("Геолокация выключена")}
           </strong>
           <p>
             {sharing
-              ? "Новая точка отправляется диспетчеру каждые 15 секунд, даже без активного заказа."
-              : "Включите геолокацию в начале смены и выключите после её завершения."}
+              ? i18nText("Новая точка отправляется диспетчеру каждые 15 секунд, даже без активного заказа.")
+              : i18nText("Включите геолокацию в начале смены и выключите после её завершения.")}
           </p>
         </div>
       </div>
       {lastSentAt && (
         <p className="last-location">
-          Последнее обновление:{" "}
-          {new Intl.DateTimeFormat("ru-RU", {
+          {i18nText("Последнее обновление:")}{" "}
+          {new Intl.DateTimeFormat(presentationLocale(), {
             hour: "2-digit",
             minute: "2-digit",
             second: "2-digit",
@@ -129,8 +131,7 @@ export function CourierLocationSharing() {
           type="button"
           onClick={() => void stopSharing()}
         >
-          Завершить смену и убрать себя с карты
-        </button>
+          {i18nText("Завершить смену и убрать себя с карты")}</button>
       ) : (
         <button
           className="primary-button"
@@ -139,20 +140,16 @@ export function CourierLocationSharing() {
           onClick={() => {
             setGeoError("");
             if (!("geolocation" in navigator)) {
-              setGeoError("Этот браузер не поддерживает геолокацию.");
+              setGeoError(i18nText("Этот браузер не поддерживает геолокацию."));
               return;
             }
             setSharing(true);
           }}
         >
-          Начать смену и показать себя на карте
-        </button>
+          {i18nText("Начать смену и показать себя на карте")}</button>
       )}
       <small>
-        Не выключайте геолокацию после доставки: свободный курьер должен
-        оставаться виден диспетчеру. Мобильный браузер может приостанавливать GPS
-        после блокировки экрана.
-      </small>
+        {i18nText("Не выключайте геолокацию после доставки: свободный курьер должен оставаться виден диспетчеру. Мобильный браузер может приостанавливать GPS после блокировки экрана.")}</small>
     </section>
   );
 }

@@ -1,3 +1,4 @@
+import { useI18n } from "@/src/shared/i18n";
 import { useState } from "react";
 import type { InspectionAuditPage } from "@/src/entities/accounting";
 import { roleLabels, statusLabels } from "@/src/entities/order";
@@ -22,9 +23,10 @@ export function EvidenceValue({
   names?: Record<string, string>;
   field?: string;
 }) {
+  const { translateMessage: i18nText } = useI18n();
   if (value === null || value === undefined)
-    return <span className="muted-text">Не указано</span>;
-  if (typeof value === "boolean") return <span>{value ? "Да" : "Нет"}</span>;
+    return <span className="muted-text">{i18nText("Не указано")}</span>;
+  if (typeof value === "boolean") return <span>{value ? i18nText("Да") : i18nText("Нет")}</span>;
   if (
     typeof value === "number" &&
     field &&
@@ -46,8 +48,7 @@ export function EvidenceValue({
             <li key={index}>
               <strong>{String(row.productName)}</strong>
               <span>
-                {String(row.quantity ?? "—")} шт.
-                {typeof row.unitPrice === "number"
+                {String(row.quantity ?? "—")} {i18nText("шт.")}{typeof row.unitPrice === "number"
                   ? ` × ${inspectionMoney(row.unitPrice)}`
                   : ""}
                 {typeof row.lineTotal === "number"
@@ -69,14 +70,14 @@ export function EvidenceValue({
         ))}
       </ol>
     ) : (
-      <span>Пусто</span>
+      <span>{i18nText("Пусто")}</span>
     );
   if (typeof value === "object")
     return (
       <dl className="inspection-evidence">
         {Object.entries(value).map(([key, item]) => (
           <div key={key}>
-            <dt>{auditFieldLabels[key] ?? key}</dt>
+            <dt>{i18nText(auditFieldLabels[key] ?? key)}</dt>
             <dd>
               <EvidenceValue value={item} names={names} field={key} />
             </dd>
@@ -86,15 +87,15 @@ export function EvidenceValue({
     );
   return (
     <span>
-      {typeof value === "string" && value in statusLabels
+      {i18nText(typeof value === "string" && value in statusLabels
         ? statusLabels[value as keyof typeof statusLabels]
         : names && typeof value === "string" && /^[0-9a-f-]{36}$/i.test(value)
-          ? (names[value] ?? "Неизвестно (см. технические сведения)")
+          ? (names[value] ?? i18nText("Неизвестно (см. технические сведения)"))
           : typeof value === "string" &&
               /^\d{4}-\d{2}-\d{2}T/.test(value) &&
               Number.isFinite(Date.parse(value))
             ? inspectionTime(value)
-            : String(value)}
+            : String(value))}
     </span>
   );
 }
@@ -112,12 +113,13 @@ export function InspectionPagination({
   onPage: (page: number) => void;
   prefix: string;
 }) {
+  const { translateMessage: i18nText } = useI18n();
   return (
-    <nav className="inspection-pagination" aria-label="Страницы результатов">
+    <nav className="inspection-pagination" aria-label={i18nText("Страницы результатов")}>
       <span>
         {total
-          ? `${(page - 1) * limit + 1}–${Math.min(page * limit, total)} из ${total}`
-          : "Нет записей"}
+          ? i18nText("{p0}–{p1} из {p2}", { p0: (page - 1) * limit + 1, p1: Math.min(page * limit, total), p2: total })
+          : i18nText("Нет записей")}
       </span>
       <div>
         <button
@@ -127,8 +129,7 @@ export function InspectionPagination({
           disabled={page <= 1}
           onClick={() => onPage(page - 1)}
         >
-          Назад
-        </button>
+          {i18nText("Назад")}</button>
         <button
           type="button"
           className="secondary-button"
@@ -136,8 +137,7 @@ export function InspectionPagination({
           disabled={page * limit >= total}
           onClick={() => onPage(page + 1)}
         >
-          Далее
-        </button>
+          {i18nText("Далее")}</button>
       </div>
     </nav>
   );
@@ -154,11 +154,12 @@ export function InspectionAuditList({
   onOrder?: (id: string) => void;
   onActor?: (id: string) => void;
 }) {
+  const { translateMessage: i18nText } = useI18n();
   const [expanded, setExpanded] = useState<string | null>(null);
   return (
     <div data-testid="inspection-audit-list">
       {!data.items.length && (
-        <p className="async-state">За выбранный период действий нет.</p>
+        <p className="async-state">{i18nText("За выбранный период действий нет.")}</p>
       )}
       {data.items.map((event) => {
         const changes =
@@ -178,7 +179,7 @@ export function InspectionAuditList({
         const newStatus = String(metadata.toStatus ?? after.status ?? "");
         const title =
           event.action === "order.transitioned" && newStatus in statusLabels
-            ? `Статус: ${statusLabels[newStatus as keyof typeof statusLabels]}`
+            ? i18nText("Статус: {p0}", { p0: statusLabels[newStatus as keyof typeof statusLabels] })
             : actionLabel(event.action);
         return (
           <article
@@ -197,11 +198,11 @@ export function InspectionAuditList({
                       data-testid={`inspection-event-order-${event.id}`}
                       onClick={() => event.orderId && onOrder?.(event.orderId)}
                     >
-                      Заказ №{event.orderNumber}
+                      {i18nText("Заказ №")}{event.orderNumber}
                     </button>
                   ) : (
                     <span>
-                      {entityLabels[event.entityType] ?? "Запись"}
+                      {entityLabels[event.entityType] ?? i18nText("Запись")}
                       {typeof (
                         evidenceRecord(metadata.after).name ?? metadata.name
                       ) === "string"
@@ -210,14 +211,14 @@ export function InspectionAuditList({
                     </span>
                   )}
                 </div>
-                <strong>{title}</strong>
+                <strong>{i18nText(title)}</strong>
                 <p className="inspection-event-summary">
                   {auditSummary(event.metadata)}
                 </p>
                 <small>
                   {inspectionTime(event.createdAt)} ·{" "}
-                  {event.actor ? personName(event.actor) : "Автор не сохранён"}
-                  {event.actor && ` · ${roleLabels[event.actor.role]}`}
+                  {event.actor ? personName(event.actor) : i18nText("Автор не сохранён")}
+                  {i18nText(event.actor && ` · ${roleLabels[event.actor.role]}`)}
                 </small>
               </div>
               <button
@@ -229,7 +230,7 @@ export function InspectionAuditList({
                   setExpanded(expanded === event.id ? null : event.id)
                 }
               >
-                {expanded === event.id ? "Свернуть" : "Подробнее"}
+                {expanded === event.id ? i18nText("Свернуть") : i18nText("Подробнее")}
               </button>
             </div>
             {expanded === event.id && (
@@ -238,17 +239,17 @@ export function InspectionAuditList({
                   <div className="inspection-change-list">
                     {changes.map((change) => (
                       <section key={change.key}>
-                        <h4>{auditFieldLabels[change.key] ?? change.key}</h4>
+                        <h4>{i18nText(auditFieldLabels[change.key] ?? change.key)}</h4>
                         <div className="inspection-before-after">
                           <div>
-                            <strong>Было</strong>
+                            <strong>{i18nText("Было")}</strong>
                             <EvidenceValue
                               value={change.before}
                               names={names}
                             />
                           </div>
                           <div>
-                            <strong>Стало</strong>
+                            <strong>{i18nText("Стало")}</strong>
                             <EvidenceValue
                               value={change.after}
                               names={names}
@@ -262,11 +263,10 @@ export function InspectionAuditList({
                 )}
                 {!changes.length && (
                   <p className="muted-text">
-                    Для этого действия сравнение «до / после» не сохранено.
-                  </p>
+                    {i18nText("Для этого действия сравнение «до / после» не сохранено.")}</p>
                 )}
                 <details>
-                  <summary>Технические сведения</summary>
+                  <summary>{i18nText("Технические сведения")}</summary>
                   <EvidenceValue value={event.metadata} />
                 </details>
                 <div className="inspection-event-actions">
@@ -277,8 +277,7 @@ export function InspectionAuditList({
                       data-testid={`inspection-event-actor-${event.id}`}
                       onClick={() => onActor(event.actor!.id)}
                     >
-                      Все действия этого сотрудника
-                    </button>
+                      {i18nText("Все действия этого сотрудника")}</button>
                   )}
                 </div>
               </div>

@@ -1,3 +1,4 @@
+import { translateUiText as i18nText } from "../../../shared/i18n/text.ts";
 import type { components } from "@alowalow/api-contract";
 import { buildPrintAgentRequest } from "./print-agent-request.ts";
 
@@ -34,7 +35,7 @@ export async function readAgentHealth(
     !health.capabilities.includes("receipt-layout-v2")
   ) {
     throw new Error(
-      "Обновите программу печати: нужна версия с защитой от повторов.",
+      i18nText("Обновите программу печати: нужна версия с защитой от повторов."),
     );
   }
   return {

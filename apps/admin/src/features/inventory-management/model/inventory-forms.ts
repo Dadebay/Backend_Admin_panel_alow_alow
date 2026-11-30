@@ -1,24 +1,25 @@
+import { translateUiText as i18nText } from "../../../shared/i18n/text.ts";
 import { z } from "zod";
 
 function decimal(min: number, precision: number) {
   return z
     .string()
     .trim()
-    .min(1, "Укажите количество")
-    .regex(/^[-+]?\d+(?:[.,]\d+)?$/, "Введите число")
+    .min(1, i18nText("Укажите количество"))
+    .regex(/^[-+]?\d+(?:[.,]\d+)?$/, i18nText("Введите число"))
     .transform((value) => Number(value.replace(",", ".")))
     .pipe(
       z
         .number()
-        .min(min, `Минимум: ${min}`)
-        .max(100_000_000, "Слишком большое значение"),
+        .min(min, i18nText("Минимум: {p0}", { p0: min }))
+        .max(100_000_000, i18nText("Слишком большое значение")),
     )
     .refine(
       (value) =>
         Math.abs(
           value * 10 ** precision - Math.round(value * 10 ** precision),
         ) < 0.00001,
-      `Не более ${precision} знаков после запятой`,
+      i18nText("Не более {p0} знаков после запятой", { p0: precision }),
     );
 }
 

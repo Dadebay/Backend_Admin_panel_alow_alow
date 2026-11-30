@@ -1,3 +1,4 @@
+import { useI18n } from "@/src/shared/i18n";
 import { useEffect } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm, useWatch } from "react-hook-form";
@@ -24,6 +25,7 @@ import {
 } from "./contact-field-icons";
 
 export function ContactManager() {
+  const { translateMessage: i18nText } = useI18n();
   const contactSettings = useContactSettings();
   const actions = useContactSettingsActions();
   const {
@@ -76,11 +78,9 @@ export function ContactManager() {
     <section className="admin-section" data-testid="contact-manager">
       <header className="section-head" data-testid="contact-header">
         <div>
-          <h1>Контакты</h1>
+          <h1>{i18nText("Контакты")}</h1>
           <p>
-            Укажите контакты, которые увидят клиенты в приложении и на странице
-            поддержки.
-          </p>
+            {i18nText("Укажите контакты, которые увидят клиенты в приложении и на странице поддержки.")}</p>
         </div>
       </header>
 
@@ -98,16 +98,16 @@ export function ContactManager() {
           >
             <div className="editor-title">
               <div>
-                <h2>Данные для связи</h2>
-                <p>Телефон и название обязательны. Остальные поля можно оставить пустыми.</p>
+                <h2>{i18nText("Данные для связи")}</h2>
+                <p>{i18nText("Телефон и название обязательны. Остальные поля можно оставить пустыми.")}</p>
               </div>
             </div>
 
             <fieldset className="contact-group">
-              <legend className="contact-group-title">Обязательные данные</legend>
+              <legend className="contact-group-title">{i18nText("Обязательные данные")}</legend>
               <div className="form-grid contact-fields">
                 <label>
-                  <span className="field-label">Название поддержки</span>
+                  <span className="field-label">{i18nText("Название поддержки")}</span>
                   <span className="field-icon-input">
                     <StorefrontIcon />
                     <input
@@ -116,10 +116,10 @@ export function ContactManager() {
                       autoComplete="organization"
                     />
                   </span>
-                  <FormFieldError message={errors.displayName?.message} />
+                  <FormFieldError message={i18nText(errors.displayName?.message)} />
                 </label>
                 <label>
-                  <span className="field-label">Телефон</span>
+                  <span className="field-label">{i18nText("Телефон")}</span>
                   <PhoneNumberInput
                     testId="contact-phone"
                     value={digitsFromPhone(phone)}
@@ -127,19 +127,18 @@ export function ContactManager() {
                     onBlur={() => void trigger("phone")}
                     icon={<PhoneIcon />}
                   />
-                  <FormFieldError message={errors.phone?.message} />
+                  <FormFieldError message={i18nText(errors.phone?.message)} />
                 </label>
               </div>
             </fieldset>
 
             <fieldset className="contact-group contact-group-optional">
               <legend className="contact-group-title">
-                Дополнительно
-                <span className="contact-group-badge">необязательно</span>
+                {i18nText("Дополнительно")}<span className="contact-group-badge">{i18nText("необязательно")}</span>
               </legend>
               <div className="form-grid contact-fields">
                 <label>
-                  <span className="field-label">Telegram</span>
+                  <span className="field-label">{i18nText("Telegram")}</span>
                   <span className="field-icon-input">
                     <TelegramIcon />
                     <input
@@ -148,10 +147,10 @@ export function ContactManager() {
                       placeholder="@alowalow"
                     />
                   </span>
-                  <FormFieldError message={errors.telegram?.message} />
+                  <FormFieldError message={i18nText(errors.telegram?.message)} />
                 </label>
                 <label>
-                  <span className="field-label">Email</span>
+                  <span className="field-label">{i18nText("Email")}</span>
                   <span className="field-icon-input">
                     <MailIcon />
                     <input
@@ -161,10 +160,10 @@ export function ContactManager() {
                       inputMode="email"
                     />
                   </span>
-                  <FormFieldError message={errors.email?.message} />
+                  <FormFieldError message={i18nText(errors.email?.message)} />
                 </label>
                 <label className="wide-field">
-                  <span className="field-label">Ссылка на политику конфиденциальности</span>
+                  <span className="field-label">{i18nText("Ссылка на политику конфиденциальности")}</span>
                   <span className="field-icon-input">
                     <LinkIcon />
                     <input
@@ -174,10 +173,10 @@ export function ContactManager() {
                       placeholder="https://…"
                     />
                   </span>
-                  <FormFieldError message={errors.privacyLink?.message} />
+                  <FormFieldError message={i18nText(errors.privacyLink?.message)} />
                 </label>
                 <label className="wide-field">
-                  <span className="field-label">Ссылка на пользовательское соглашение</span>
+                  <span className="field-label">{i18nText("Ссылка на пользовательское соглашение")}</span>
                   <span className="field-icon-input">
                     <LinkIcon />
                     <input
@@ -187,7 +186,7 @@ export function ContactManager() {
                       placeholder="https://…"
                     />
                   </span>
-                  <FormFieldError message={errors.userAgreementLink?.message} />
+                  <FormFieldError message={i18nText(errors.userAgreementLink?.message)} />
                 </label>
               </div>
             </fieldset>
@@ -196,18 +195,17 @@ export function ContactManager() {
               <div className="inline-alert" role="alert">
                 {actions.updateContactSettings.error instanceof Error
                   ? actions.updateContactSettings.error.message
-                  : "Не удалось сохранить контакты."}
+                  : i18nText("Не удалось сохранить контакты.")}
               </div>
             )}
             {actions.updateContactSettings.isSuccess && !isDirty && (
               <div className="inline-success" role="status">
-                Контакты сохранены.
-              </div>
+                {i18nText("Контакты сохранены.")}</div>
             )}
 
             <div className="contact-editor-footer">
               <span className="contact-editor-hint">
-                {isDirty ? "Есть несохранённые изменения" : "Все изменения сохранены"}
+                {isDirty ? i18nText("Есть несохранённые изменения") : i18nText("Все изменения сохранены")}
               </span>
               <button
                 className="primary-button"
@@ -215,7 +213,7 @@ export function ContactManager() {
                 disabled={actions.updateContactSettings.isPending || !isDirty}
                 type="submit"
               >
-                {actions.updateContactSettings.isPending ? "Сохраняем…" : "Сохранить контакты"}
+                {actions.updateContactSettings.isPending ? i18nText("Сохраняем…") : i18nText("Сохранить контакты")}
               </button>
             </div>
           </form>

@@ -1,3 +1,4 @@
+import { useI18n, presentationLocale } from "@/src/shared/i18n";
 import { useState } from "react";
 import { useSearchParams } from "react-router";
 import { useForm, useWatch } from "react-hook-form";
@@ -25,6 +26,7 @@ function IngredientEditor({
   onClose: () => void;
   onSaved: (name: string) => void;
 }) {
+  const { translateMessage: i18nText } = useI18n();
   const actions = useInventoryActions();
   const factor = inventoryPurchaseUnits[ingredient?.unit ?? "GRAM"].factor;
   const form = useForm<IngredientEditorInput, unknown, IngredientEditorValues>({
@@ -64,8 +66,8 @@ function IngredientEditor({
   }
   return (
     <InventoryDialog
-      title={ingredient ? "Изменить ингредиент" : "Новый ингредиент"}
-      description="Цена нужна для расчёта себестоимости. Остаток добавляется через приход."
+      title={ingredient ? i18nText("Изменить ингредиент") : i18nText("Новый ингредиент")}
+      description={i18nText("Цена нужна для расчёта себестоимости. Остаток добавляется через приход.")}
       testId="inventory-ingredient-dialog"
       returnFocusTestId={
         ingredient
@@ -83,59 +85,54 @@ function IngredientEditor({
       >
         <fieldset disabled={pending}>
           <label>
-            Название
-            <input
-              placeholder="Например, рис"
+            {i18nText("Название")}<input
+              placeholder={i18nText("Например, рис")}
               data-testid="inventory-ingredient-name"
               {...form.register("name")}
             />
-            <FormFieldError message={form.formState.errors.name?.message} />
+            <FormFieldError message={i18nText(form.formState.errors.name?.message)} />
           </label>
           <label>
-            Как измеряем
-            <select
+            {i18nText("Как измеряем")}<select
               data-testid="inventory-ingredient-unit"
               {...form.register("unit")}
               disabled={Boolean(ingredient)}
             >
-              <option value="GRAM">Вес — килограммы</option>
-              <option value="MILLILITER">Объём — литры</option>
-              <option value="PIECE">Количество — штуки</option>
+              <option value="GRAM">{i18nText("Вес — килограммы")}</option>
+              <option value="MILLILITER">{i18nText("Объём — литры")}</option>
+              <option value="PIECE">{i18nText("Количество — штуки")}</option>
             </select>
           </label>
           <div className="inventory-two-fields">
             <label>
-              Цена за 1 {purchase.label}, TMT
-              <input
+              {i18nText("Цена за 1")}{i18nText(purchase.label)}{i18nText(", TMT")}<input
                 inputMode="decimal"
-                placeholder="Например, 20"
+                placeholder={i18nText("Например, 20")}
                 data-testid="inventory-ingredient-cost"
                 {...form.register("costPerUnit")}
               />
               <FormFieldError
-                message={form.formState.errors.costPerUnit?.message}
+                message={i18nText(form.formState.errors.costPerUnit?.message)}
               />
             </label>
             <label>
-              Минимальный запас, {purchase.label}
+              {i18nText("Минимальный запас,")}{i18nText(purchase.label)}
               <input
                 inputMode="decimal"
-                placeholder="Например, 5"
+                placeholder={i18nText("Например, 5")}
                 data-testid="inventory-ingredient-threshold"
                 {...form.register("reorderPoint")}
               />
               <FormFieldError
-                message={form.formState.errors.reorderPoint?.message}
+                message={i18nText(form.formState.errors.reorderPoint?.message)}
               />
             </label>
           </div>
           <p className="inventory-hint">
-            Когда запас достигнет минимума, появится «Заканчивается». Укажите 0,
-            если порог не нужен.
-          </p>
+            {i18nText("Когда запас достигнет минимума, появится «Заканчивается». Укажите 0, если порог не нужен.")}</p>
           {error && (
             <p className="error-text" role="alert">
-              {error.message}
+              {i18nText(error.message)}
             </p>
           )}
           <div className="inventory-form-actions">
@@ -145,18 +142,17 @@ function IngredientEditor({
               data-testid="inventory-ingredient-cancel"
               onClick={onClose}
             >
-              Отмена
-            </button>
+              {i18nText("Отмена")}</button>
             <button
               type="submit"
               className="primary-button"
               data-testid="inventory-ingredient-save"
             >
               {pending
-                ? "Сохраняем…"
+                ? i18nText("Сохраняем…")
                 : ingredient
-                  ? "Сохранить изменения"
-                  : "Добавить ингредиент"}
+                  ? i18nText("Сохранить изменения")
+                  : i18nText("Добавить ингредиент")}
             </button>
           </div>
         </fieldset>
@@ -165,6 +161,7 @@ function IngredientEditor({
   );
 }
 export function IngredientManager({ onReceive }: { onReceive: () => void }) {
+  const { translateMessage: i18nText } = useI18n();
   const query = useInventoryIngredients();
   const [params, setParams] = useSearchParams();
   const [editing, setEditing] = useState<Ingredient | null>(null);
@@ -186,8 +183,8 @@ export function IngredientManager({ onReceive }: { onReceive: () => void }) {
     <section data-testid="inventory-ingredients">
       <div className="inventory-view-head">
         <div>
-          <h2>Ингредиенты</h2>
-          <p>Закупочные цены и минимальные запасы для всех филиалов.</p>
+          <h2>{i18nText("Ингредиенты")}</h2>
+          <p>{i18nText("Закупочные цены и минимальные запасы для всех филиалов.")}</p>
         </div>
         <button
           type="button"
@@ -195,8 +192,7 @@ export function IngredientManager({ onReceive }: { onReceive: () => void }) {
           data-testid="inventory-ingredient-add"
           onClick={() => setAdding(true)}
         >
-          + Добавить ингредиент
-        </button>
+          {i18nText("+ Добавить ингредиент")}</button>
       </div>
       {saved && (
         <div className="inventory-notice" role="status">
@@ -207,15 +203,14 @@ export function IngredientManager({ onReceive }: { onReceive: () => void }) {
             data-testid="inventory-ingredient-receive"
             onClick={onReceive}
           >
-            Оформить приход →
-          </button>
+            {i18nText("Оформить приход →")}</button>
         </div>
       )}
       <label className="inventory-search">
-        <span className="sr-only">Поиск ингредиента</span>
+        <span className="sr-only">{i18nText("Поиск ингредиента")}</span>
         <input
           type="search"
-          placeholder="Найти ингредиент…"
+          placeholder={i18nText("Найти ингредиент…")}
           data-testid="inventory-ingredient-search"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
@@ -223,28 +218,26 @@ export function IngredientManager({ onReceive }: { onReceive: () => void }) {
       </label>
       {query.isPending ? (
         <div className="inventory-skeleton" role="status">
-          Загружаем ингредиенты…
-        </div>
+          {i18nText("Загружаем ингредиенты…")}</div>
       ) : query.error ? (
         <div className="inventory-empty" role="alert">
-          <p>{query.error.message}</p>
+          <p>{i18nText(query.error.message)}</p>
           <button
             className="secondary-button"
             data-testid="inventory-ingredient-retry"
             onClick={() => void query.refetch()}
           >
-            Повторить
-          </button>
+            {i18nText("Повторить")}</button>
         </div>
       ) : !visible?.length ? (
         <div className="inventory-empty">
           <h3>
-            {search ? "Ничего не найдено" : "Какие продукты использует кухня?"}
+            {search ? i18nText("Ничего не найдено") : i18nText("Какие продукты использует кухня?")}
           </h3>
           <p>
             {search
-              ? "Попробуйте другое название."
-              : "Добавьте первый ингредиент, чтобы настроить остатки и рецептуры."}
+              ? i18nText("Попробуйте другое название.")
+              : i18nText("Добавьте первый ингредиент, чтобы настроить остатки и рецептуры.")}
           </p>
           {!search && (
             <button
@@ -252,8 +245,7 @@ export function IngredientManager({ onReceive }: { onReceive: () => void }) {
               data-testid="inventory-ingredient-first"
               onClick={() => setAdding(true)}
             >
-              Добавить ингредиент
-            </button>
+              {i18nText("Добавить ингредиент")}</button>
           )}
         </div>
       ) : (
@@ -268,26 +260,26 @@ export function IngredientManager({ onReceive }: { onReceive: () => void }) {
               >
                 <div>
                   <strong>{item.name}</strong>
-                  <span>{item.isActive ? "" : "Выключен"}</span>
+                  <span>{item.isActive ? "" : i18nText("Выключен")}</span>
                 </div>
                 <div>
-                  <span>Закупочная цена</span>
+                  <span>{i18nText("Закупочная цена")}</span>
                   <strong>
                     {(item.costPerUnit * purchase.factor).toLocaleString(
-                      "ru-RU",
+                      presentationLocale(),
                       { maximumFractionDigits: 6 },
                     )}{" "}
-                    <small>TMT / {purchase.label}</small>
+                    <small>{i18nText("TMT /")}{i18nText(purchase.label)}</small>
                   </strong>
                 </div>
                 <div>
-                  <span>Минимальный запас</span>
+                  <span>{i18nText("Минимальный запас")}</span>
                   <strong>
                     {(item.reorderPoint / purchase.factor).toLocaleString(
-                      "ru-RU",
+                      presentationLocale(),
                       { maximumFractionDigits: 6 },
                     )}{" "}
-                    <small>{purchase.label}</small>
+                    <small>{i18nText(purchase.label)}</small>
                   </strong>
                 </div>
                 <button
@@ -296,8 +288,7 @@ export function IngredientManager({ onReceive }: { onReceive: () => void }) {
                   data-testid={`inventory-ingredient-edit-${item.id}`}
                   onClick={() => setEditing(item)}
                 >
-                  Изменить
-                </button>
+                  {i18nText("Изменить")}</button>
               </article>
             );
           })}
@@ -312,7 +303,7 @@ export function IngredientManager({ onReceive }: { onReceive: () => void }) {
           }}
           onSaved={(name) => {
             setSaved(
-              `${name}: ${editing ? "изменения сохранены." : "ингредиент добавлен. Теперь укажите остаток на складе."}`,
+              `${name}: ${editing ? i18nText("изменения сохранены.") : i18nText("ингредиент добавлен. Теперь укажите остаток на складе.")}`,
             );
             setEditing(null);
             setAdding(false);

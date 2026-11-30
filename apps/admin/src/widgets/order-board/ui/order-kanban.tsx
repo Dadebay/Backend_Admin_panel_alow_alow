@@ -1,7 +1,9 @@
+import { presentationLocale } from "@/src/shared/i18n";
 import { useCallback, useMemo, useRef, useState } from "react";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import {
   OrderPaymentBreakdown,
+  OrderDeliveryWindow,
   canCancel,
   canAdministratorCompleteOrder,
   canEditCourierAssignment,
@@ -13,13 +15,15 @@ import {
   orderItemLabel,
   orderCardFieldsForRole,
   roleCanUseOrderTable,
-  statusLabels,
   type Courier,
   type Order,
   type OrderKanbanLane,
   type OrderStatus,
   type Role,
 } from "@/src/entities/order";
+import { useI18n, type MessageKey, type Translate } from "@/src/shared/i18n";
+import { OrderPrintStatusBadge } from "@/src/features/receipt-printing";
+import { OrderDeliveryFeeButton } from "@/src/features/order-management";
 import { OrderPackingChecklist } from "./order-packing-checklist";
 
 type OrderKanbanProps = {
@@ -37,6 +41,7 @@ type OrderKanbanProps = {
   onCancel: (order: Order) => void;
   onComplete: (order: Order) => void;
   onEditOrder: (order: Order) => void;
+  onEditDeliveryFee: (order: Order) => void;
   onOpenDetails: (orderId: string) => void;
 };
 
@@ -44,20 +49,23 @@ type OrderCardProps = Omit<OrderKanbanProps, "orders" | "fixedStatus"> & {
   order: Order;
 };
 
-function personName(person: {
-  firstName: string | null;
-  lastName: string | null;
-  phone?: string;
-}) {
+function personName(
+  person: {
+    firstName: string | null;
+    lastName: string | null;
+    phone?: string;
+  },
+  t: Translate,
+) {
   return (
     [person.firstName, person.lastName].filter(Boolean).join(" ") ||
     person.phone ||
-    "Без имени"
+    t("kanban.noName")
   );
 }
 
-function formatOrderTime(value: string) {
-  return new Intl.DateTimeFormat("ru-RU", {
+function formatOrderTime(value: string, locale: string) {
+  return new Intl.DateTimeFormat(locale, {
     day: "2-digit",
     month: "short",
     hour: "2-digit",
@@ -65,11 +73,11 @@ function formatOrderTime(value: string) {
   }).format(new Date(value));
 }
 
-function deliveryMeta(order: Order) {
+function deliveryMeta(order: Order, t: Translate) {
   return [
-    order.entrance && `подъезд ${order.entrance}`,
-    order.floor && `этаж ${order.floor}`,
-    order.apartment && `кв. ${order.apartment}`,
+    order.entrance && t("kanban.entrance", { value: order.entrance }),
+    order.floor && t("kanban.floor", { value: order.floor }),
+    order.apartment && t("kanban.apartment", { value: order.apartment }),
   ]
     .filter(Boolean)
     .join(" · ");
@@ -89,21 +97,24 @@ function OrderCard({
   onCancel,
   onComplete,
   onEditOrder,
+  onEditDeliveryFee,
   onOpenDetails,
 }: OrderCardProps) {
+  const { t, locale, translateMessage } = useI18n();
+  const dateLocale = locale === "ru" ? presentationLocale() : locale === "tr" ? "tr-TR" : "tk";
   const fields = orderCardFieldsForRole(role);
   const canOpenDetails = roleCanUseOrderTable(role);
   const next = nextOrderStatus(role, order.status);
   const previous = previousOrderStatus(role, order.status);
   const selectedCourier = courierByOrder[order.id] ?? "";
-  const meta = deliveryMeta(order);
+  const meta = deliveryMeta(order, t);
   const canAssign =
     order.status === "READY" &&
     Boolean(order.packingConfirmedAt) &&
     ["OPERATOR", "ADMIN", "SUPER_ADMIN"].includes(role);
   const administratorIsPacking =
     ["COOKING", "READY"].includes(order.status) &&
-    !order.packingConfirmedAt &&
+    !order.packingConfirmedAt && !order.isPreparationPending &&
     ["ADMIN", "SUPER_ADMIN"].includes(role);
   const [isExpanded, setIsExpanded] = useState(false);
 
@@ -121,18 +132,18 @@ function OrderCard({
         <span className="order-kanban-card-summary-main">
           <strong>#{order.number}</strong>
           <time dateTime={order.createdAt}>
-            {formatOrderTime(order.createdAt)}
+            {formatOrderTime(order.createdAt, dateLocale)}
           </time>
         </span>
         <span className={`status-pill status-${order.status.toLowerCase()}`}>
-          {statusLabels[order.status]}
+          {order.isPreparationPending ? t("schedule.planned") : t(`status.${order.status}` as MessageKey)}
         </span>
         <span className="order-kanban-card-summary-meta">
-          {fields.has("customer") && <b>{personName(order.customer)}</b>}
+          {fields.has("customer") && <b>{personName(order.customer, t)}</b>}
           <small>
             {order.courier
-              ? `Курьер: ${personName(order.courier)}`
-              : (order.branchName ?? "Филиал не назначен")}
+              ? t("kanban.courier", { name: personName(order.courier, t) })
+              : (order.branchName ?? t("kanban.noBranch"))}
           </small>
         </span>
         {(administratorIsPacking || canAssign) && (
@@ -141,19 +152,20 @@ function OrderCard({
             data-testid={`order-kanban-workflow-${order.id}`}
           >
             {administratorIsPacking
-              ? "1. Проверить готовность и собрать"
-              : "2. Назначить курьера"}
+              ? t("kanban.step1")
+              : t("kanban.step2")}
           </span>
         )}
       </summary>
 
       <div className="order-kanban-card-body">
+        <OrderDeliveryWindow order={order} />
         {order.customerNote && (role === "COOK" || fields.has("delivery")) && (
           <p
             className="order-kanban-note order-customer-comment"
             data-testid={`order-kanban-note-${order.id}`}
           >
-            <strong>Комментарий к заказу:</strong> {order.customerNote}
+            <strong>{t("kanban.note")}</strong> {order.customerNote}
           </p>
         )}
         {fields.has("items") && (
@@ -172,21 +184,21 @@ function OrderCard({
             data-testid={`order-kanban-handoff-${order.id}`}
           >
             <label className="order-kanban-courier">
-              <span>Назначить курьера</span>
+              <span>{t("kanban.assignCourier")}</span>
               <select
                 data-testid={`order-kanban-courier-${order.id}`}
-                aria-label={`Курьер для заказа ${order.number}`}
+                aria-label={t("kanban.courierFor", { number: order.number })}
                 value={selectedCourier}
                 disabled={pending}
                 onChange={(event) =>
                   onCourierChange(order.id, event.target.value)
                 }
               >
-                <option value="">Выберите курьера</option>
+                <option value="">{t("kanban.pickCourier")}</option>
                 {couriers.map((courier) => (
                   <option key={courier.id} value={courier.id}>
-                    {personName(courier)} · {courier.courierOrders.length} в
-                    работе
+                    {personName(courier, t)} ·{" "}
+                    {t("kanban.inWork", { count: courier.courierOrders.length })}
                   </option>
                 ))}
               </select>
@@ -198,26 +210,26 @@ function OrderCard({
               disabled={!selectedCourier || pending}
               onClick={() => onAssignCourier(order, selectedCourier)}
             >
-              Отдать курьеру
+              {t("kanban.handOver")}
             </button>
           </div>
         )}
 
         {order.source === "STAFF_PHONE" && (
-          <span className="order-source-label">Заказ по телефону</span>
+          <span className="order-source-label">{t("kanban.phoneOrder")}</span>
         )}
 
         {fields.has("customer") && (
           <div className="order-kanban-person">
-            <span>Клиент</span>
-            <strong>{personName(order.customer)}</strong>
+            <span>{t("kanban.client")}</span>
+            <strong>{personName(order.customer, t)}</strong>
             <a href={`tel:${order.customer.phone}`}>{order.customer.phone}</a>
           </div>
         )}
 
         {fields.has("delivery") && (
           <div className="order-kanban-address">
-            <span>Куда доставить</span>
+            <span>{t("kanban.address")}</span>
             <strong>{order.address}</strong>
             {order.deliveryEtrapName && (
               <small>{order.deliveryEtrapName}</small>
@@ -227,27 +239,27 @@ function OrderCard({
         )}
 
         {fields.has("branch") && (
-          <div className="order-kanban-meta">
-            <span>Филиал</span>
-            <strong>{order.branchName ?? "Старый заказ"}</strong>
+          <div className="order-kanban-meta order-kanban-branch-hidden">
+            <span>{t("kanban.branch")}</span>
+            <strong>{order.branchName ?? t("kanban.oldOrder")}</strong>
           </div>
         )}
 
         {fields.has("items") && !administratorIsPacking && (
-          <ul className="order-kanban-items" aria-label="Состав заказа">
+          <ul className="order-kanban-items" aria-label={t("kanban.items")}>
             {order.items.map((item) => (
               <li key={item.id}>
                 <b>{item.quantity}×</b>
                 <span>{orderItemLabel(item)}</span>
               </li>
             ))}
-            {order.gifts.map((gift) => <li key={gift.id}><b>{gift.quantity}×</b><span>Подарок: {gift.name}</span></li>)}
+            {order.gifts.map((gift) => <li key={gift.id}><b>{gift.quantity}×</b><span>{t("kanban.gift", { name: gift.name })}</span></li>)}
           </ul>
         )}
 
         {order.cancellationReason && canOpenDetails && (
           <p className="order-kanban-note">
-            <strong>Причина отмены:</strong> {order.cancellationReason}
+            <strong>{t("kanban.cancelReason")}</strong> {order.cancellationReason}
           </p>
         )}
 
@@ -256,15 +268,20 @@ function OrderCard({
             <OrderPaymentBreakdown
               order={order}
               testId={`order-kanban-payment-${order.id}`}
+              deliveryAction={<OrderDeliveryFeeButton order={order} role={role} disabled={pending} onClick={() => onEditDeliveryFee(order)}/>}
             />
           )}
           {fields.has("courier") && order.courier && (
             <div>
-              <span>Курьер</span>
-              <strong>{personName(order.courier)}</strong>
+              <span>{t("kanban.courierLabel")}</span>
+              <strong>{personName(order.courier, t)}</strong>
             </div>
           )}
         </div>
+
+        {["OPERATOR", "ADMIN", "SUPER_ADMIN"].includes(role) && (
+          <OrderPrintStatusBadge orderId={order.id} />
+        )}
 
         <div className="order-kanban-actions">
           {canOpenDetails && (
@@ -274,7 +291,7 @@ function OrderCard({
               data-testid={`order-kanban-details-${order.id}`}
               onClick={() => onOpenDetails(order.id)}
             >
-              Подробнее
+              {t("kanban.details")}
             </button>
           )}
           {(canAdministratorEditOrder(role, order.status) ||
@@ -286,7 +303,7 @@ function OrderCard({
               disabled={pending}
               onClick={() => onEditOrder(order)}
             >
-              Редактировать
+              {t("kanban.edit")}
             </button>
           )}
           {previous && (
@@ -296,18 +313,16 @@ function OrderCard({
               data-testid={`order-kanban-rollback-${order.id}`}
               disabled={pending}
               onClick={() => {
-                const note = window.prompt(
-                  "Причина возврата заказа на предыдущий этап",
-                );
+                const note = window.prompt(t("kanban.returnReason"));
                 if (note?.trim()) {
                   onTransition(order, previous, note.trim());
                 }
               }}
             >
-              Вернуть: {statusLabels[previous]}
+              {t("kanban.return", { status: t(`status.${previous}` as MessageKey) })}
             </button>
           )}
-          {next && !(next === "CASH_RETURNED" && canAdministratorCompleteOrder(role, order.status)) && (
+          {next && !order.isPreparationPending && !(order.isDeliveryWindowPending && ["DELIVERED", "CASH_RETURNED", "RECONCILED"].includes(next)) && !(next === "CASH_RETURNED" && canAdministratorCompleteOrder(role, order.status)) && (
             <button
               type="button"
               className="primary-button compact"
@@ -315,15 +330,15 @@ function OrderCard({
               disabled={pending}
               onClick={() => onTransition(order, next)}
             >
-              {orderTransitionActionLabel(role, next)}
+              {translateMessage(orderTransitionActionLabel(role, next))}
             </button>
           )}
-          {canAdministratorCompleteOrder(role, order.status) && (
+          {canAdministratorCompleteOrder(role, order.status) && !order.isDeliveryWindowPending && (
             <button type="button" className="primary-button compact" data-testid={`order-kanban-complete-${order.id}`} disabled={pending} onClick={() => onComplete(order)}>
-              Завершить заказ
+              {t("kanban.finish")}
             </button>
           )}
-          {["OPERATOR", "ADMIN", "SUPER_ADMIN"].includes(role) && (
+          {["OPERATOR", "ADMIN", "SUPER_ADMIN"].includes(role) && !order.isPreparationPending && (
             <button
               type="button"
               className="secondary-button compact"
@@ -331,7 +346,7 @@ function OrderCard({
               disabled={pending}
               onClick={() => onPrintReceipt(order)}
             >
-              Печать
+              {t("kanban.print")}
             </button>
           )}
           {canCancel(role, order.status) && (
@@ -342,7 +357,7 @@ function OrderCard({
               disabled={pending}
               onClick={() => onCancel(order)}
             >
-              Отменить
+              {t("kanban.cancel")}
             </button>
           )}
         </div>
@@ -361,6 +376,7 @@ function VirtualizedOrderLane({
   orders: Order[];
   archive?: boolean;
 }) {
+  const { t, translateMessage } = useI18n();
   const scrollRef = useRef<HTMLDivElement>(null);
   const getItemKey = useCallback(
     (index: number) => orders[index]?.id ?? index,
@@ -382,16 +398,16 @@ function VirtualizedOrderLane({
     <section
       className={`order-kanban-lane order-kanban-lane--${lane.id}`}
       data-testid={`order-kanban-column-${lane.id}`}
-      aria-label={archive ? lane.title : undefined}
+      aria-label={archive ? translateMessage(lane.title) : undefined}
       aria-labelledby={archive ? undefined : `order-kanban-title-${lane.id}`}
     >
       {!archive && (
         <header className="order-kanban-lane-head">
           <div>
-            <span>{lane.responsibility}</span>
-            <h2 id={`order-kanban-title-${lane.id}`}>{lane.title}</h2>
+            <span>{translateMessage(lane.responsibility)}</span>
+            <h2 id={`order-kanban-title-${lane.id}`}>{translateMessage(lane.title)}</h2>
           </div>
-          <strong aria-label={`${orders.length} заказов`}>
+          <strong aria-label={t("kanban.ordersCount", { count: orders.length })}>
             {orders.length}
           </strong>
         </header>
@@ -403,7 +419,7 @@ function VirtualizedOrderLane({
         data-testid={`order-kanban-scroll-${lane.id}`}
       >
         {orders.length === 0 ? (
-          <p className="order-kanban-empty">В этой колонке заказов нет</p>
+          <p className="order-kanban-empty">{t("kanban.empty")}</p>
         ) : (
           <div
             className="order-kanban-virtual-space"
@@ -436,6 +452,7 @@ export function OrderKanban({
   fixedStatus,
   ...props
 }: OrderKanbanProps) {
+  const { t, translateMessage } = useI18n();
   const lanes = useMemo(
     () =>
       kanbanLanesForRole(props.role).filter(
@@ -457,7 +474,7 @@ export function OrderKanban({
       <div
         className="order-kanban"
         data-testid="order-kanban"
-        aria-label="Канбан-доска заказов"
+        aria-label={t("kanban.board")}
       >
         {activeLanes.map((lane) => (
           <VirtualizedOrderLane
@@ -476,8 +493,8 @@ export function OrderKanban({
         >
           <summary>
             <span>
-              <strong>{archiveLane.title}</strong>
-              <small>{archiveLane.responsibility}</small>
+              <strong>{translateMessage(archiveLane.title)}</strong>
+              <small>{translateMessage(archiveLane.responsibility)}</small>
             </span>
             <b>{archiveOrders.length}</b>
           </summary>

@@ -1,3 +1,4 @@
+import { useI18n } from "@/src/shared/i18n";
 import { useEffect, useId, useRef } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useQuery } from "@tanstack/react-query";
@@ -26,6 +27,7 @@ export function ManualReceiptDialog({
   onClose: () => void;
   returnFocusTestId: string;
 }) {
+  const { translateMessage: i18nText } = useI18n();
   const { authorizedRequest, session } = useSession();
   const canRoute =
     session?.user.role === "ADMIN" || session?.user.role === "SUPER_ADMIN";
@@ -70,11 +72,11 @@ export function ManualReceiptDialog({
       }}
     >
       <header className="manual-receipt-head">
-        <h2 id={titleId}>Печать заказа №{order.number}</h2>
+        <h2 id={titleId}>{i18nText("Печать заказа №")}{order.number}</h2>
         <button
           type="button"
           className="modal-close"
-          aria-label="Закрыть окно"
+          aria-label={i18nText("Закрыть окно")}
           data-testid="manual-receipt-close"
           disabled={print.isPending}
           onClick={onClose}
@@ -84,12 +86,11 @@ export function ManualReceiptDialog({
       </header>
       {(plan.isPending || printers.isPending) && (
         <p className="manual-receipt-message" role="status">
-          Загружаем аппараты…
-        </p>
+          {i18nText("Загружаем аппараты…")}</p>
       )}
       {(plan.isError || printers.isError) && (
         <p className="manual-receipt-message" role="alert">
-          Не удалось загрузить аппараты.{" "}
+          {i18nText("Не удалось загрузить аппараты.")}{" "}
           <button
             type="button"
             data-testid="manual-receipt-retry"
@@ -98,8 +99,7 @@ export function ManualReceiptDialog({
               void printers.refetch();
             }}
           >
-            Повторить
-          </button>
+            {i18nText("Повторить")}</button>
         </p>
       )}
       {plan.data && printers.data && (
@@ -131,6 +131,7 @@ function ManualReceiptForm({
   print: ReturnType<typeof useReceiptPrinting>;
   onClose: () => void;
 }) {
+  const { translateMessage: i18nText } = useI18n();
   const {
     register,
     control,
@@ -177,33 +178,30 @@ function ManualReceiptForm({
       <div className="manual-receipt-main">
         <label>
           <span>
-            Главная касса
-            {plan.mainJob ? ` · ${plan.mainJob.printerIp}` : " · не настроена"}
+            {i18nText("Главная касса")}{plan.mainJob ? ` · ${plan.mainJob.printerIp}` : i18nText(" · не настроена")}
           </span>
           <select
             data-testid="manual-receipt-main-copies"
-            aria-label="Копии для главной кассы"
+            aria-label={i18nText("Копии для главной кассы")}
             {...register("mainCopies", { valueAsNumber: true })}
             disabled={!canRoute || !plan.mainJob || print.isPending}
           >
-            <option value="0">Не печатать на главной кассе</option>
-            <option value="1">1 копия</option>
-            <option value="2">2 копии</option>
-            <option value="3">3 копии</option>
+            <option value="0">{i18nText("Не печатать на главной кассе")}</option>
+            <option value="1">{i18nText("1 копия")}</option>
+            <option value="2">{i18nText("2 копии")}</option>
+            <option value="3">{i18nText("3 копии")}</option>
           </select>
         </label>
-        <FormFieldError message={errors.mainCopies?.message} />
+        <FormFieldError message={i18nText(errors.mainCopies?.message)} />
         <small>
           {mainCopies > 0
-            ? "На главной кассе — все отмеченные блюда. Кухонный аппарат выбирается ниже."
-            : "Главный чек не выйдет. Отмеченные блюда отправятся только на выбранные аппараты."}
+            ? i18nText("На главной кассе — все отмеченные блюда. Кухонный аппарат выбирается ниже.")
+            : i18nText("Главный чек не выйдет. Отмеченные блюда отправятся только на выбранные аппараты.")}
         </small>
       </div>
       <div className="manual-receipt-body" data-testid="manual-receipt-body">
         <p className="manual-receipt-instructions">
-          Отмечено: {includedCount} из {order.items.length}. Снимите галочку,
-          чтобы совсем не печатать блюдо.
-        </p>
+          {i18nText("Отмечено:")}{includedCount} {i18nText("из")}{order.items.length}{i18nText(". Снимите галочку, чтобы совсем не печатать блюдо.")}</p>
         {order.items.map((item, index) => (
           <div className="manual-receipt-item" key={item.id}>
             <label className="manual-receipt-inclusion">
@@ -222,7 +220,7 @@ function ManualReceiptForm({
             <input type="hidden" {...register(`routes.${index}.itemId`)} />
             <div>
               <select
-                aria-label={`Кухонный аппарат: ${item.productName}`}
+                aria-label={i18nText("Кухонный аппарат: {p0}", { p0: item.productName })}
                 data-testid={`manual-receipt-route-${item.id}`}
                 {...register(`routes.${index}.destination`)}
                 disabled={
@@ -231,11 +229,11 @@ function ManualReceiptForm({
               >
                 <option value="DEFAULT">
                   {assigned.has(item.id)
-                    ? `По настройке: ${assigned.get(item.id)}`
-                    : "Кухня не назначена"}
+                    ? i18nText("По настройке: {p0}", { p0: assigned.get(item.id) })
+                    : i18nText("Кухня не назначена")}
                 </option>
                 {plan.mainJob && (
-                  <option value="MAIN">Только главная касса</option>
+                  <option value="MAIN">{i18nText("Только главная касса")}</option>
                 )}
                 {printers
                   .filter((printer) => printer.isActive)
@@ -246,7 +244,7 @@ function ManualReceiptForm({
                   ))}
               </select>
               <FormFieldError
-                message={errors.routes?.[index]?.destination?.message}
+                message={i18nText(errors.routes?.[index]?.destination?.message)}
               />
             </div>
           </div>
@@ -254,16 +252,14 @@ function ManualReceiptForm({
       </div>
       <footer className="manual-receipt-footer">
         <FormFieldError
-          message={errors.routes?.root?.message ?? errors.routes?.message}
+          message={i18nText(errors.routes?.root?.message ?? errors.routes?.message)}
         />
         {includedCount < order.items.length && (
-          <small>В частичном чеке указана сумма всего заказа.</small>
+          <small>{i18nText("В частичном чеке указана сумма всего заказа.")}</small>
         )}
         <small>
-          Печать сразу. Ожидающие автоматические чеки этого заказа будут
-          отменены.
-        </small>
-        {print.isError && <p role="alert">{print.error.message}</p>}
+          {i18nText("Печать сразу. Ожидающие автоматические чеки этого заказа будут отменены.")}</small>
+        {print.isError && <p role="alert">{i18nText(print.error.message)}</p>}
         <div className="modal-actions">
           <button
             type="button"
@@ -272,15 +268,14 @@ function ManualReceiptForm({
             disabled={print.isPending}
             onClick={onClose}
           >
-            Отмена
-          </button>
+            {i18nText("Отмена")}</button>
           <button
             type="submit"
             className="primary-button"
             data-testid="manual-receipt-submit"
             disabled={print.isPending || includedCount === 0}
           >
-            {print.isPending ? "Отправляем…" : "Напечатать сейчас"}
+            {print.isPending ? i18nText("Отправляем…") : i18nText("Напечатать сейчас")}
           </button>
         </div>
       </footer>

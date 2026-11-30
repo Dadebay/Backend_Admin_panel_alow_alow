@@ -1,3 +1,4 @@
+import { useI18n } from "@/src/shared/i18n";
 import {
   useAccountingReport,
   type InspectionOverview,
@@ -15,11 +16,12 @@ function Ranking({
   rows: { name: string; count: number; foodAmount?: number }[];
   money?: boolean;
 }) {
+  const { translateMessage: i18nText } = useI18n();
   const max = Math.max(1, ...rows.map((row) => row.count));
   return (
     <section className="inspection-chart">
-      <h3>{title}</h3>
-      {!rows.length && <p>Нет данных за период.</p>}
+      <h3>{i18nText(title)}</h3>
+      {!rows.length && <p>{i18nText("Нет данных за период.")}</p>}
       <ol>
         {rows.map((row, index) => (
           <li key={`${row.name}-${index}`}>
@@ -34,7 +36,7 @@ function Ranking({
               aria-label={`${row.name}: ${row.count}`}
             />
             {money && (
-              <small>Еда: {inspectionMoney(row.foodAmount ?? 0)}</small>
+              <small>{i18nText("Еда:")}{inspectionMoney(row.foodAmount ?? 0)}</small>
             )}
           </li>
         ))}
@@ -56,6 +58,7 @@ export function InspectionOverviewPanel({
   toDate: string;
   showRevenue: boolean;
 }) {
+  const { translateMessage: i18nText } = useI18n();
   const { summary } = data;
   const report = useAccountingReport(fromDate, toDate, false, showRevenue);
   const amounts = new Map(
@@ -65,28 +68,28 @@ export function InspectionOverviewPanel({
     <div data-testid="inspection-overview">
       <div className="accounting-metrics inspection-metrics">
         <article>
-          <small>Создано заказов</small>
+          <small>{i18nText("Создано заказов")}</small>
           <strong>{summary.createdOrders}</strong>
         </article>
         <article>
-          <small>Отменено из этих заказов</small>
+          <small>{i18nText("Отменено из этих заказов")}</small>
           <strong>
             {summary.cancelledOrders} · {summary.cancellationRate}%
           </strong>
         </article>
         <article>
-          <small>Еда по неотменённым заказам</small>
+          <small>{i18nText("Еда по неотменённым заказам")}</small>
           <strong>{inspectionMoney(summary.orderedFoodAmount)}</strong>
         </article>
         <article>
-          <small>Доставлено, деньги ещё не вернули</small>
+          <small>{i18nText("Доставлено, деньги ещё не вернули")}</small>
           <strong>{inspectionMoney(summary.deliveredUnreturnedAmount)}</strong>
         </article>
       </div>
       <div className="inspection-chart-grid">
         <DailyChart
-          title="Заказы по дням"
-          unit="заказов"
+          title={i18nText("Заказы по дням")}
+          unit={i18nText("заказов")}
           rows={data.daily.map((day) => ({
             date: day.date,
             value: day.orders,
@@ -102,7 +105,7 @@ export function InspectionOverviewPanel({
           >
             {report.data && (
               <DailyChart
-                title="Получено денег за еду"
+                title={i18nText("Получено денег за еду")}
                 unit="TMT"
                 rows={data.daily.map((day) => ({
                   date: day.date,
@@ -115,41 +118,35 @@ export function InspectionOverviewPanel({
         )}
       </div>
       <p className="muted-text">
-        Заказы — по дате создания. Деньги — по фактическому возврату, без
-        доставки. Для просмотра заказов выберите день под графиком.
-      </p>
+        {i18nText("Заказы — по дате создания. Деньги — по фактическому возврату, без доставки. Для просмотра заказов выберите день под графиком.")}</p>
       <div className="inspection-chart-grid">
-        <Ranking title="Районы доставки" rows={data.districts} money />
-        <Ranking title="Филиалы приготовления" rows={data.branches} money />
+        <Ranking title={i18nText("Районы доставки")} rows={data.districts} money />
+        <Ranking title={i18nText("Филиалы приготовления")} rows={data.branches} money />
         <Ranking
-          title="Заказывают чаще"
+          title={i18nText("Заказывают чаще")}
           rows={data.mostOrderedProducts.map((item) => ({
             name: item.name,
             count: item.quantity,
           }))}
         />
         <Ranking
-          title="Заказывают реже"
+          title={i18nText("Заказывают реже")}
           rows={data.leastOrderedProducts.map((item) => ({
             name: item.name,
             count: item.quantity,
           }))}
         />
         <Ranking
-          title="Причины отмен заказов периода"
+          title={i18nText("Причины отмен заказов периода")}
           rows={data.cancellationReasons}
           money
         />
       </div>
       <p className="muted-text">
-        За период: {summary.editEvents} редактирований и{" "}
-        {summary.cancellationEvents} действий отмены.
-      </p>
+        {i18nText("За период:")}{summary.editEvents} {i18nText("редактирований и")}{" "}
+        {summary.cancellationEvents} {i18nText("действий отмены.")}</p>
       <p className="muted-text">
-        Популярность — количество порций в неотменённых заказах. В «реже» входят
-        блюда, которые хотя бы раз заказали за период. Переименование блюда
-        сохраняется отдельной исторической строкой.
-      </p>
+        {i18nText("Популярность — количество порций в неотменённых заказах. В «реже» входят блюда, которые хотя бы раз заказали за период. Переименование блюда сохраняется отдельной исторической строкой.")}</p>
     </div>
   );
 }

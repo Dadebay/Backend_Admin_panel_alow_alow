@@ -1,3 +1,4 @@
+import { translateUiText as i18nText } from "../../../shared/i18n/text.ts";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useSession } from "@/src/shared/auth";
 import type { AssistedCustomerList } from "../model/types";
@@ -14,7 +15,7 @@ export function useAssistedCustomerSearch() {
   return useMutation({
     mutationFn: (phone: string) => {
       const normalized = phone.trim();
-      if (!session) throw new Error("Требуется авторизация");
+      if (!session) throw new Error(i18nText("Требуется авторизация"));
       const query = new URLSearchParams({ phone: normalized, limit: "10" });
       return queryClient.fetchQuery({
         queryKey: customerQueryKeys.assistedSearch(session.user.id, normalized),

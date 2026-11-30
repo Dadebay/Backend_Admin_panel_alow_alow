@@ -1,3 +1,4 @@
+import { translateUiText as i18nText } from "../../../shared/i18n/text.ts";
 import { z } from "zod";
 
 export const receiptPrinterIpSchema = z
@@ -138,21 +139,21 @@ export const productFormSchema = z
       context.addIssue({
         code: "custom",
         path: ["variants"],
-        message: "Для блюда с одной ценой удалите варианты",
+        message: i18nText("Для блюда с одной ценой удалите варианты"),
       });
     }
     if (values.pricingType === "VARIANT" && !values.variants.length) {
       context.addIssue({
         code: "custom",
         path: ["variants"],
-        message: "Добавьте хотя бы один вариант блюда",
+        message: i18nText("Добавьте хотя бы один вариант блюда"),
       });
     }
     if (values.pricingType === "VARIANT" && !values.variantLabel) {
       context.addIssue({
         code: "custom",
         path: ["variantLabel"],
-        message: "Укажите название выбора: например, Размер",
+        message: i18nText("Укажите название выбора: например, Размер"),
       });
     }
     if (
@@ -162,7 +163,7 @@ export const productFormSchema = z
       context.addIssue({
         code: "custom",
         path: ["variants"],
-        message: "Оставьте в продаже хотя бы один вариант",
+        message: i18nText("Оставьте в продаже хотя бы один вариант"),
       });
     }
     const names = values.variants.map(({ name }) =>
@@ -172,7 +173,7 @@ export const productFormSchema = z
       context.addIssue({
         code: "custom",
         path: ["variants"],
-        message: "Названия вариантов не должны повторяться",
+        message: i18nText("Названия вариантов не должны повторяться"),
       });
     }
   });

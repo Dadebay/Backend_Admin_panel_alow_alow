@@ -1,7 +1,9 @@
+import { useI18n } from "@/src/shared/i18n";
 import type { DispatchCourier } from "@/src/entities/courier";
 import { orderItemLabel } from "@/src/entities/order";
 
 export function CourierOrderDetails({ courier }: { courier: DispatchCourier }) {
+  const { translateMessage: i18nText } = useI18n();
   return (
     <div
       className="dispatch-order-details"
@@ -12,17 +14,15 @@ export function CourierOrderDetails({ courier }: { courier: DispatchCourier }) {
         href={`tel:${courier.phone}`}
         data-testid={`dispatch-call-courier-${courier.id}`}
       >
-        Позвонить курьеру · {courier.phone}
+        {i18nText("Позвонить курьеру ·")}{courier.phone}
       </a>
       {!courier.location && (
         <p className="dispatch-detail-notice">
-          Нет GPS — положение курьера пока неизвестно.
-        </p>
+          {i18nText("Нет GPS — положение курьера пока неизвестно.")}</p>
       )}
       {courier.activeOrders.length === 0 ? (
         <p className="dispatch-detail-notice">
-          Нет активных заказов. Курьер свободен.
-        </p>
+          {i18nText("Нет активных заказов. Курьер свободен.")}</p>
       ) : (
         courier.activeOrders.map((order) => (
           <article
@@ -31,41 +31,41 @@ export function CourierOrderDetails({ courier }: { courier: DispatchCourier }) {
             data-testid={`dispatch-order-${order.id}`}
           >
             <header>
-              <strong>Заказ #{order.number}</strong>
+              <strong>{i18nText("Заказ #")}{order.number}</strong>
               <b>{order.cashToCollect} TMT</b>
             </header>
             <span className="dispatch-order-stage">
               {order.status === "OUT_FOR_DELIVERY"
-                ? "В пути к клиенту"
-                : "Забирает заказ"}
+                ? i18nText("В пути к клиенту")
+                : i18nText("Забирает заказ")}
             </span>
             {order.branch && (
               <p>
                 <small>
                   {order.status === "OUT_FOR_DELIVERY"
-                    ? "Заказ из филиала"
-                    : "Забрать из филиала"}
+                    ? i18nText("Заказ из филиала")
+                    : i18nText("Забрать из филиала")}
                 </small>
                 {order.branch.name}
                 {order.branch.address && ` · ${order.branch.address}`}
               </p>
             )}
             <p>
-              <small>Куда доставить</small>
+              <small>{i18nText("Куда доставить")}</small>
               {order.address}
             </p>
             {order.addressLocationStatus === "MANUAL_UNVERIFIED" && (
-              <p className="dispatch-detail-notice">Адрес со слов клиента: точка на карте не проверена.</p>
+              <p className="dispatch-detail-notice">{i18nText("Адрес со слов клиента: точка на карте не проверена.")}</p>
             )}
             {order.addressLandmark && (
-              <p className="dispatch-address-extra">Ориентир: {order.addressLandmark}</p>
+              <p className="dispatch-address-extra">{i18nText("Ориентир:")}{order.addressLandmark}</p>
             )}
             {(order.entrance || order.floor || order.apartment) && (
               <p className="dispatch-address-extra">
                 {[
-                  order.entrance && `Подъезд ${order.entrance}`,
-                  order.floor && `Этаж ${order.floor}`,
-                  order.apartment && `Кв. ${order.apartment}`,
+                  order.entrance && i18nText("Подъезд {p0}", { p0: order.entrance }),
+                  order.floor && i18nText("Этаж {p0}", { p0: order.floor }),
+                  order.apartment && i18nText("Кв. {p0}", { p0: order.apartment }),
                 ]
                   .filter(Boolean)
                   .join(" · ")}
@@ -77,11 +77,11 @@ export function CourierOrderDetails({ courier }: { courier: DispatchCourier }) {
             >
               {[order.customer.firstName, order.customer.lastName]
                 .filter(Boolean)
-                .join(" ") || "Клиент"}{" "}
+                .join(" ") || i18nText("Клиент")}{" "}
               · {order.customer.phone}
             </a>
             <div className="dispatch-order-meals">
-              <small>Что в заказе</small>
+              <small>{i18nText("Что в заказе")}</small>
               <ul>
                 {order.items.map((item) => (
                   <li key={`${item.productName}:${item.variantName ?? "base"}`}>
@@ -99,8 +99,8 @@ export function CourierOrderDetails({ courier }: { courier: DispatchCourier }) {
               }
               data-testid={`dispatch-comment-${order.id}`}
             >
-              <small>Комментарий клиента</small>
-              {order.customerNote || "Без комментария"}
+              <small>{i18nText("Комментарий клиента")}</small>
+              {order.customerNote || i18nText("Без комментария")}
             </p>
           </article>
         ))

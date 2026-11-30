@@ -1,3 +1,4 @@
+import { OtpService } from "../auth/otp.service";
 import {
   BadRequestException,
   ConflictException,
@@ -23,7 +24,10 @@ import { toApiResponse } from "../common/api-response";
 
 @Injectable()
 export class UsersService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly otp: OtpService,
+  ) {}
 
   async me(userId: string) {
     const user = await this.prisma.user.findUnique({
@@ -114,7 +118,7 @@ export class UsersService {
     };
   }
 
-  async loginAttempts(query: LoginAttemptsQueryDto) {
+  async loginAttempts(actor: AuthUser, query: LoginAttemptsQueryDto) {
     const page = query.page ?? 1;
     const limit = query.limit ?? 25;
     const where: Prisma.LoginAttemptWhereInput = {
@@ -157,13 +161,75 @@ export class UsersService {
           },
         }),
       ]);
+    const visibleItems =
+      actor.role === Role.SUPER_ADMIN
+        ? await Promise.all(
+            items.map(async (attempt) => {
+              const eligible =
+                attempt.status === LoginAttemptStatus.REQUESTED ||
+                attempt.status === LoginAttemptStatus.FAILED;
+              const active = eligible
+                ? await this.otp.reveal(attempt.phone, attempt.id)
+                : { code: null, expiresAt: null };
+              return {
+                ...attempt,
+                otpCode: active.code,
+                otpExpiresAt: active.expiresAt,
+              };
+            }),
+          )
+        : items;
+    if (actor.role === Role.SUPER_ADMIN) {
+      const disclosedIds = visibleItems
+        .filter((attempt) => "otpCode" in attempt && attempt.otpCode !== null)
+        .map((attempt) => attempt.id);
+      if (disclosedIds.length)
+        await this.prisma.auditLog.create({
+          data: {
+            actorId: actor.id,
+            action: "auth.otp_viewed",
+            entityType: "LoginAttempt",
+            metadata: {
+              attemptIds: disclosedIds,
+              availableCount: disclosedIds.length,
+            },
+          },
+        });
+    }
     return {
-      items,
+      items: visibleItems,
       page,
       limit,
       total,
       summary: { total, verified, failed, requestedOrExpired },
     };
+  }
+
+  async revealLoginOtp(actor: AuthUser, id: string) {
+    if (actor.role !== Role.SUPER_ADMIN)
+      throw new ForbiddenException(
+        "Only a super administrator can view active OTP codes",
+      );
+    const attempt = await this.prisma.loginAttempt.findUnique({
+      where: { id },
+    });
+    if (!attempt) throw new NotFoundException("Login attempt not found");
+    const available =
+      attempt.status === LoginAttemptStatus.REQUESTED ||
+      attempt.status === LoginAttemptStatus.FAILED;
+    const result = available
+      ? await this.otp.reveal(attempt.phone, id)
+      : { code: null, expiresAt: null };
+    await this.prisma.auditLog.create({
+      data: {
+        actorId: actor.id,
+        action: "auth.otp_viewed",
+        entityType: "LoginAttempt",
+        entityId: id,
+        metadata: { available: result.code !== null },
+      },
+    });
+    return result;
   }
 
   async create(actor: AuthUser, dto: CreateStaffDto) {

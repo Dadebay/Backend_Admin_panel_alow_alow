@@ -1,21 +1,20 @@
+import { useI18n } from "@/src/shared/i18n";
 import { useState } from "react";
 import { useAppVersions } from "@/src/entities/app-version";
 import { AppVersionForm } from "./app-version-form";
 import "./app-version-manager.css";
 
 export function AppVersionManager() {
+  const { translateMessage: i18nText } = useI18n();
   const versions = useAppVersions();
   const [saved, setSaved] = useState<string | null>(null);
   return (
     <section className="app-version-manager" data-testid="app-version-manager">
       <header className="app-version-heading">
-        <span className="eyebrow">Настройки</span>
-        <h1>Версии приложения</h1>
+        <span className="eyebrow">{i18nText("Настройки")}</span>
+        <h1>{i18nText("Версии приложения")}</h1>
         <p>
-          Сначала опубликуйте обновление в магазине. Затем укажите последнюю
-          версию. Повышайте минимальную только тогда, когда старые сборки больше
-          не могут работать корректно.
-        </p>
+          {i18nText("Сначала опубликуйте обновление в магазине. Затем укажите последнюю версию. Повышайте минимальную только тогда, когда старые сборки больше не могут работать корректно.")}</p>
       </header>
       {saved && (
         <p
@@ -23,26 +22,22 @@ export function AppVersionManager() {
           role="status"
           data-testid="app-version-save-success"
         >
-          Настройки {saved} сохранены. Приложение получит их при следующей
-          проверке.
-        </p>
+          {i18nText("Настройки")}{saved} {i18nText("сохранены. Приложение получит их при следующей проверке.")}</p>
       )}
       {versions.isPending && (
         <p role="status" data-testid="app-version-loading">
-          Загружаем настройки…
-        </p>
+          {i18nText("Загружаем настройки…")}</p>
       )}
       {versions.isError && (
         <div role="alert" data-testid="app-version-load-error">
-          <p>Не удалось загрузить настройки: {versions.error.message}</p>
+          <p>{i18nText("Не удалось загрузить настройки:")}{i18nText(versions.error.message)}</p>
           <button
             type="button"
             className="secondary-button"
             data-testid="app-version-retry"
             onClick={() => void versions.refetch()}
           >
-            Повторить
-          </button>
+            {i18nText("Повторить")}</button>
         </div>
       )}
       {versions.data && (

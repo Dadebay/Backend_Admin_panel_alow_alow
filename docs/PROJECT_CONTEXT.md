@@ -35,8 +35,11 @@ and 443, with port 80 redirecting to HTTPS, while SSH remains on port 22.
 The customer-facing brand is `A7-tagam`. Existing repository, package, service,
 deployment-directory, map-style, and storage identifiers named `alowalow`
 remain stable technical identifiers for backward compatibility. The admin uses
-the supplied hot-food delivery-bag mark and only its cream `#FEF7E7`, navy
-`#062F5E`, and orange `#EC7A1B` palette or blends derived from those colors. Courier map
+the supplied hot-food delivery-bag mark with navy `#062F5E` and orange
+`#EC7A1B` accents. On 2026-11-29 the owner chose white `#FFFFFF` for the admin
+canvas, cards, tables and dialogs instead of yellow/cream backgrounds. Form
+surfaces and borders use neutral blends of white and navy. The mark retains
+its original cream `#FEF7E7`; semantic status colors remain distinct. Courier map
 identifiers and routes use distinct operational colors so couriers can be told
 apart; their numbers also identify them independently of color.
 
@@ -98,9 +101,12 @@ alowalow/
 │   ├── ACCOUNTING_OVERSIGHT_MOBILE.md
 │   ├── ACCOUNTING_OVERSIGHT_QA.md
 │   ├── ANDROID_SMS_GATEWAY.md
+│   ├── ADMIN_ANALYTICS_QA.md
 │   ├── ADMIN_TABLET_QA.md
 │   ├── ADMIN_ORDER_COMPLETION_QA.md
 │   ├── APP_FORCE_UPDATE.md
+│   ├── CUSTOMER_ANALYTICS.md
+│   ├── SCHEDULED_DELIVERY.md
 │   ├── CATALOG_CATEGORY_GROUPING.md
 │   ├── COURIER_MAP_AND_PRINTER_ROUTING_QA.md
 │   ├── DEPLOYMENT.md
@@ -148,6 +154,7 @@ alowalow/
 │   │   │   └── seed.ts
 │   │   ├── src/
 │   │   │   ├── auth/      # OTP, JWT, refresh, Android pull SMS gateway
+│   │   │   ├── analytics/  # durable customer interaction ingestion and owner demand reports
 │   │   │   ├── accounting/ # Ashgabat calendar days, cash handoffs, reports
 │   │   │   ├── inventory/ # stock items, recipes, lot/location documents, order reservations and audit
 │   │   │   ├── users/     # staff, customer addresses and admin page-access policy
@@ -178,9 +185,9 @@ alowalow/
 │       ├── package-lock.json # isolated frontend dependency/security tree
 │       ├── src/            # FSD product layers
 │       │   ├── app/        # SPA bootstrap, routes, providers, global styles
-│       │   ├── widgets/    # inventory-dashboard, meal/recipe configurator, boards/maps/managers, incl. gift management
+│       │   ├── widgets/    # analytics-dashboard, inventory-dashboard, meal/recipe configurator, boards/maps/managers, incl. gift management
 │       │   ├── features/   # inventory/page-access/gift actions, notifications, typed mutations and app-version management
-│       │   ├── entities/   # typed queries/models, incl. inventory/accounting/delivery/loyalty/page-access/app-version
+│       │   ├── entities/   # typed queries/models, incl. analytics/inventory/accounting/delivery/loyalty/page-access/app-version
 │       │   └── shared/     # HTTP/query clients, auth, Zod form helpers, UI
 │       ├── public/
 │       └── tests/
@@ -220,9 +227,11 @@ Prisma access in React, or duplicate backend policies in client state.
 - `OPERATOR`: monitors orders that enter the kitchen automatically, may create
   a cash order for a caller through the assisted-order API/admin form, and
   assigns or reassigns packed orders to couriers before pickup. The operator
+  may also make an audited delivery-fee correction before courier pickup,
+  with the existing order version and a reason. This does not grant full order editing.
   cannot cancel orders or change their workflow status.
 - `COOK`: sees unowned `COOKING` orders and orders already associated with that
-  cook for kitchen awareness. The current transition policy grants `COOK` no
+  cook for kitchen awareness, once a scheduled order's preparation is due. The current transition policy grants `COOK` no
   status mutation; packing confirmation is an administrator action.
 - `COURIER`: handles only assigned orders, confirms pickup and delivery, and
   confirms collected cash was returned.
@@ -337,19 +346,25 @@ or EXE restart. Main and kitchen copies remain intentionally separate.
 
 The recipe/stock configurator (`/meal-config`) is an `ADMIN`/`SUPER_ADMIN` only
 screen. The separate menu-budget planner has been removed. `/orders/quote`
-remains an authoritative, side-effect-free pricing API for customers and
-administrators; other staff roles are denied, and promo eligibility uses the
-signed-in account. The configurator manages product recipes, ingredient
+is an authenticated, side-effect-free pricing API; promo eligibility and gift
+balance use the signed-in account. Staff delivery-time previews omit promos and
+gifts rather than pricing them against the employee's personal account. The configurator manages product recipes, ingredient
 base units (`GRAM`, `MILLILITER`, `PIECE`), cost per unit, branch stock and
 reorder alerts through `/inventory`. `OPERATOR` and `COOK` may read inventory
 endpoints for kitchen visibility, while ingredient, recipe and stock mutations
 are restricted to `ADMIN`/`SUPER_ADMIN` and create audit records. Stock cannot
 become negative, and recipe lines reference active ingredients only.
 
+On 2026-11-29 the owner temporarily hid the «Ammar we reseptler»
+(`/meal-config`) sidebar entry for every role. This is a navigation-only
+change: the authorized route, inventory/recipe functions, background alerts,
+and backend stock reservations and movements remain intact.
+
 ## Ingredient reservations and inventory — 2026-09-13
 
 Orders continue to enter `COOKING` immediately, with the existing cooking and
-packing workflow. No separate kitchen-start action is required. Creating either
+packing workflow. Scheduled bookings wait until `preparationStartsAt` before
+kitchen visibility, packing and ORDER printing. No separate kitchen-start action is required. Creating either
 customer or assisted orders atomically reserves ingredients from the assigned
 branch: recipe quantity × ordered portions ÷ recipe yield. Displayed stock is
 availability after reservations. Active product recipes apply to all variants;
@@ -512,8 +527,9 @@ COOKING
 Role ownership:
 
 - customer-app and assisted orders are created directly as `COOKING`;
-- a new `COOKING` order is visible to kitchen staff and prints through its
-  snapshotted kitchen routes, but printing or viewing it never changes status;
+- a new ASAP `COOKING` order is visible to kitchen staff and prints through its
+  snapshotted kitchen routes; a scheduled booking waits until its preparation
+  deadline. Printing or viewing it never changes status;
 - an `ADMIN` or `SUPER_ADMIN` checks every immutable order line in the assembly
   UI while it is `COOKING`. One optimistic-locked `confirm-packing` mutation
   atomically records the confirmation and moves it to `READY`; generic
@@ -593,6 +609,16 @@ and revenue analytics. `ADMIN` is denied the financial report endpoint and
 sees only the daily amount they must submit. The UI is lazy-loaded and changes
 from multiple summary columns/two day columns to one column on a phone.
 
+On 2026-11-29 the owner requested a simpler `/accounting?inspection=shifts`
+presentation. The daily cash view shows four financial totals and a compact
+day ledger. Day details retain discrepancy, actor, note and historical packet
+evidence; pending historical packets remain confirmable. Sales and report
+details open on request instead of loading the initial view with text. Existing
+`salesShift` links still open the selected sales cohort. Handoff submission uses
+a focused dialog; 409 responses refresh accounting data and preserve the draft
+until it is closed. Food-only amounts, frozen packet membership and backend
+permissions are unchanged.
+
 Each newly created order has a receipt/order number starting at 1 each
 Ashgabat calendar day. PostgreSQL increments the per-day counter inside the
 order transaction; concurrent orders receive distinct numbers and a rolled-back
@@ -633,6 +659,24 @@ never accepted. Changing items after cooking began returns the order to
 `COOKING` and clears cook, packing and courier assignment. Identity, order
 number/source/payment, accounting records, timestamps, and audit/history remain
 system-owned. Every edit is optimistic-locked and audited.
+
+On 2026-11-29 the owner requested a delivery-fee correction on received orders.
+`PATCH /orders/:id/delivery-fee` is a narrow exception to automatic tariff
+calculation: `OPERATOR`, `ADMIN` and `SUPER_ADMIN`, in `COOKING`, `READY` or
+`ASSIGNED_TO_COURIER`, may set a fee from 0 to 10,000 TMT with at most two
+decimal places and a trimmed 5–200 character reason. It requires the current
+order version and rejects settled orders. Backend calculates
+`total = subtotal - discount + deliveryFee` using decimal arithmetic; the
+client cannot supply totals. Food, promo discount, points, address (including
+manual addresses without coordinates), packing, assignment and status stay
+intact. The existing `order.admin-edited` audit records before/after snapshots,
+reason and actor, so accounting history keeps the same reconstruction path.
+Unattempted receipt snapshots receive the corrected amounts; failed main-only
+copies are replaced without rewriting the frozen original. An in-progress or
+uncertain main receipt must be resolved first. Printed receipts remain history;
+new print plans use the corrected amount. General `admin-edit` still explicitly
+recalculates the automatic tariff. The admin offers a pencil next to delivery
+in board and table, with RU/TK/TR labels, total preview and conflict feedback.
 
 Every mutation uses the order `version` for optimistic concurrency. Status
 changes record an order transition; a same-status courier correction records a
@@ -971,7 +1015,15 @@ heights; visual density must not be reduced to the previous pale compact map.
 - The assigned courier, `ADMIN`, or `SUPER_ADMIN` confirms
   `DELIVERED → CASH_RETURNED`; the accountant then reconciles the order as
   part of a submitted daily cash packet.
-- Customer may submit one rating/comment after delivery.
+- Customer may submit one integer 1–5 rating and optional comment after delivery
+  (`DELIVERED`, `CASH_RETURNED`, or `RECONCILED`). A duplicate or changed rating
+  returns `409`; another customer's order and undelivered/cancelled orders are
+  rejected. Eligibility and insertion share a PostgreSQL order-row lock so a
+  concurrent cancellation cannot admit a new rating after it commits. The
+  Flutter client displays saved stars only after server confirmation, retains
+  that immutable value across polling, and reconciles a retry's `409` by reading
+  the existing server rating. The 2026-11-30 fixes are local and await release;
+  proof and limits: `ORDER_RATING_QA_2026-11-30.md`.
 
 ## Catalog and marketing
 
@@ -1262,8 +1314,10 @@ Current status:
   branches, banners, promos, notifications, and staff read/write through the
   NestJS API;
 - administrators manage branch addresses and choose branch locations only with
-  a map marker in a lazy-loaded FSD screen; the order board can filter by branch
-  and shows the assigned distance;
+  a map marker in a lazy-loaded FSD screen; the order board shows the assigned
+  distance. On 2026-11-30 the owner hid its branch selector: order lists use
+  their normal role scope across branches, while backend branch filtering and
+  assignment remain available;
 - administrators manage the complete delivery directory on the lazy
   `/delivery` screen: fallback pricing, creation and multilingual editing of
   welayats and etraps, display order, parent assignment, availability,
@@ -1368,6 +1422,16 @@ Current status:
 - the notification manager is a lazy FSD screen; only a pending/sending
   campaign triggers its three-second TanStack Query refresh, and polling stops
   when all visible campaigns are terminal.
+- The 2026-11-29 notification presentation uses translated RU/TK/TR audience
+  choices, a live message preview and a native modal that preserves its draft
+  and creation key across close/reopen and failed sends. History pagination is
+  in the URL; customer counts and unknown topic delivery remain distinct.
+  Catalog gift labels use typed translations and gift media aligns to the
+  start of its cell. Saved gift names/descriptions remain server content.
+  Completed notification cards also offer resend: the composer is prefilled
+  with the saved title, body, audience and internal link. Sending creates a new
+  campaign with a fresh idempotency key after the normal send action; original
+  campaign history stays intact. Retrying a failed dispatch remains separate.
 
 Accepted target:
 
@@ -2214,6 +2278,52 @@ controller and service belong to `orders`. See `RECEIPT_QUEUE.md` for protocol,
 tests, Windows/Mac releases, upgrade coordination and rollback. Production
 push/deployment was explicitly authorized by the user on 2026-09-04.
 
+## Same-day scheduled delivery — accepted 2026-11-29, amended 2026-11-30
+
+Customers and staff phone-order forms choose ASAP or one separate delivery hour
+later today (for example 17:00, then 18:00), using Ashgabat server time. The
+selected value is an exact delivery instant, not an hour-long delivery interval.
+`POST /orders/delivery-slots` advertises `scheduledDeliveryAt` for each option.
+Quote and customer/assisted creation accept that single ISO instant, or the
+legacy `deliveryWindowStartAt`/`deliveryWindowEndAt` pair, but never both forms.
+The existing pair remains in responses/storage for installed clients; its start
+is the sole selected instant. Updated clients use the new field when advertised
+and retain the legacy request shape with older servers. No second stored clock
+or database migration is introduced by this amendment.
+
+Existing same-day hourly availability, ordering-hour bounds and preparation
+cutoffs remain. Lead time is the longest basket preparation plus 30 minutes.
+Past/next-day or arbitrary times are rejected. Bookings before opening remain
+allowed for valid later hours. Delivery/night tariffs use the selected instant;
+promotions use creation time. Idempotency includes the chosen representation.
+
+Scheduled orders remain `COOKING`, with existing nullable schedule columns and
+computed `isPreparationPending` / `isDeliveryWindowPending` flags. Operations
+see the planned label and single 24-hour UTC+5 delivery hour. Delivery-time
+cards show no preparation or printing-start timestamp. Customer history, detail
+and tracking likewise show only the selected delivery hour.
+Cooks do not see the order until preparation is due. **All scheduled main and
+kitchen receipts become eligible immediately at creation**, including dishes
+with shorter preparation times. Never-attempted pending scheduled ORDER tasks
+from an older deployment are also immediately claimable. Delivered/uncertain
+work, station ownership, in-flight claims and attempted-task retry backoff are
+preserved. Authorized manual printing/retry may run before preparation.
+Packing still cannot start before preparation; delivery/completion and cash
+transitions cannot precede the selected delivery instant.
+
+Item edits recompute future preparation deadlines and use the existing audited
+receipt reconciliation, preserving delivered kitchen quantities and printing
+only required additions/cancellations immediately for scheduled orders. Edits
+needing preparation in the past conflict. Address-only edits retain timing;
+preparation already started cannot be postponed. Existing roles, transitions,
+inventory reservations and 15-minute customer cancellation remain unchanged.
+Customer history/tracking displays one selected hour and expired choices use
+server time plus monotonic elapsed time. Details: `docs/SCHEDULED_DELIVERY.md`.
+The backend amendment is live in production as `e22097c` since 2026-11-30
+16:59:36 Asia/Ashgabat. Admin presentation is live as `b5a5a4a` since 17:18:19,
+showing the selected hour alone with no preparation/printing-start caption. The
+customer debug app is installed on the connected Android against production.
+
 ## Preparation timing, receipt copies and ordering hours — 2026-09-24
 
 Each product has an administrator-managed `preparationMinutes` (0–1440). The
@@ -2222,8 +2332,10 @@ created order, the kitchen receipt for each line becomes eligible at
 `order.createdAt + max(order line preparationMinutes) - line preparationMinutes`.
 Thus a 30-minute dish prints immediately while a 10-minute dish in the same
 order prints 20 minutes later. The delay is durable in `ReceiptPrintTask` and
-survives agent disconnection. The complete main receipt is immediate and its
-audited setting controls 1–3 copies, defaulting to two. The API queues one
+survives agent disconnection. This per-dish delay applies to ASAP orders;
+scheduled bookings print every kitchen line immediately at creation under the
+2026-11-30 amendment above. The complete main receipt is immediate for both
+types; its audited setting controls 1–3 copies, defaulting to two. The API queues one
 ordinary task per main copy, so the existing print agent and browser bridge
 print one main job per task without a software update. Kitchen jobs keep the
 line's snapshotted printer route. Cancelling an order cancels its pending/failed
@@ -2231,7 +2343,8 @@ ORDER receipts, including manual and edit tasks, before queuing one main
 cancellation copy and cancellation of only already delivered kitchen portions.
 The configured 1–3 ordinary main copies do not multiply automatic cancellations.
 
-Manual print from the order board sends selected lines immediately. An
+Manual print from the order board sends selected lines immediately, including
+scheduled orders whose preparation has not started. An
 administrator may override each line's kitchen apparatus for that one print,
 choose only the main cash register, or omit a dish from both the main and
 kitchen copies. For that manual print an administrator may independently
@@ -2301,8 +2414,11 @@ feature branch into `main`, followed by deployment over local workstation SSH.
 
 The separate `GET /ordering-hours` response is public and contains the
 server-calculated `isOpen`, `Asia/Ashgabat` timezone, local open/close times,
-and server time. Administrators configure it on the catalog's «Время работы»
-tab with optimistic version checking and audit. The setting is initially
+and server time. Updates use optimistic version checking and audit. On
+2026-11-29 the owner temporarily hid the catalog's «Время работы» tab and
+form from every admin role, including `SUPER_ADMIN`. The UI does not mount or
+fetch this editor; existing schedule values and API enforcement remain intact.
+The setting is initially
 disabled (ordering always open); when enabled, customer-app order creation is
 rejected outside the daily interval, including intervals crossing midnight.
 Phone-assisted staff orders remain available. The public response is for mobile
@@ -2310,8 +2426,10 @@ display; the API check is authoritative.
 
 The login-attempts workspace counts customer accounts with a successful OTP
 login as registered, and accounts created by staff but without a successful
-login separately. Anonymous app visitors cannot be counted reliably from the
-current data model because no anonymous installation telemetry is stored.
+login separately. The separate customer analytics module now records anonymous
+installation activity when the instrumented mobile client reports it. These unverified
+installation counts are not people or registrations; the login-attempts
+workspace retains its successful-OTP registration semantics.
 
 ## Dispatcher map usability — 2026-09-12
 
@@ -2432,6 +2550,11 @@ An order saves the point amount of each line and its total. Points are credited 
 order reaches `DELIVERED`. A later permitted administrator cancellation reverses
 that credit. A balance can become negative after reversal if the customer has
 already spent the earned points; new redemptions require sufficient balance.
+
+The Flutter customer app preserves these fractional JSON numbers throughout
+catalog, quote, order, wallet and ledger displays. It re-reads the server wallet
+when an observed order becomes delivered/cancelled and when Profile is opened;
+the points screen explains that credit happens after delivery.
 
 The administrator manages toy/gift names, descriptions, WebP photos, point
 prices, visibility, and optional stock in the catalog's Gifts tab. Gift edits
@@ -2643,3 +2766,159 @@ use frozen packet membership. The alternative creation-time cohort includes unfi
 is explicitly labelled as order amounts, not received money. Both creation and
 cash-return timestamps are shown in the admin shift sales table. Accountant-only
 inspection/audit and financial-report permissions remain unchanged.
+
+## Operations admin languages — 2026-11-29
+
+The admin offers Russian (`ru`), Turkmen (`tk`) and Turkish (`tr`). The selected
+language applies to navigation, every operational screen, dialogs, form
+validation, known public API errors and date/number presentation, and persists
+on the workstation. Catalog names, customer/staff names, addresses, comments,
+identifiers and API enum values remain server-owned data.
+
+`apps/admin/src/shared/i18n/` owns the locale store and complete translation
+catalogs. Components subscribe through `useI18n`; presentation helpers use the
+same store. Source-text translations support legacy Russian labels and
+parameterized messages. Turkmen/Turkish catalogs are bundled as separate local
+chunks and loaded before changing the active language; changing language must
+preserve open dialogs and unsaved forms. There is no runtime translation
+service. All selectable languages must cover the same source keys and retain
+message parameters; missing translations are a test failure.
+
+Turkmen copy follows the terminology and sentence-style guidance in
+`docs/ADMIN_TURKMEN_COPY.md`. Cash handoff labels describe money returned by
+operations staff, not customer refunds; available couriers are `boş`, while
+free-of-charge delivery is `mugt`. Keep these meanings when adding labels.
+
+
+## Durable customer behavior analytics — 2026-11-29
+
+The owner requested long-term customer interaction history for analysis after
+one or two years, including most-tapped/ordered dishes and delivery demand by
+location. `analytics/` stores append-only, schema-versioned PostgreSQL events
+from the Flutter customer app. Accepted events have no automatic expiry.
+Product/category/cafe/variant IDs and receipt-time names are snapshotted; later
+catalog changes do not rewrite accepted events. Real orders, item/price/address
+snapshots, status history, ratings and accounting remain authoritative. Client
+telemetry cannot claim a purchase or write money/status/identity fields.
+
+Public `POST /analytics/guest-events` always stores anonymous observations;
+authenticated `POST /analytics/events` derives account and current role from
+the verified session. Both accept 1–50 typed events, deduplicate concurrent
+retries by installation/event UUID and retain first-write identity/payload.
+Supported observations cover app/screen entry, cafe/category selection, product
+taps/detail views, debounced menu searches/result counts, cart add/remove/view/
+clear, checkout start/errors, favorite changes, banner taps and notification
+opens. OTPs, tokens, hardware IDs, precise device GPS, arbitrary properties,
+address/order-note input and raw exception messages are excluded.
+
+Only `SUPER_ADMIN` may read overview, product rankings, approximate location
+demand and a filtered cursor event timeline, even when another staff role has
+expanded page grants. Other roles keep their existing accounting permissions.
+Reports default to personal CUSTOMER_APP orders, support STAFF_PHONE separately,
+exclude cancellations from product/location demand and keep delivery separate.
+Client engagement aggregates include anonymous/CUSTOMER observations, excluding
+staff events; installations are not people and stage counts are not attributed
+purchase conversion. Dates use Asia/Ashgabat, with up to 1096 days per query.
+Aggregation stays in PostgreSQL. Existing historical orders are reportable;
+pre-instrumentation clicks cannot be reconstructed.
+
+The Flutter repository `A7-TAGAM-food-delivery` reuses its central AnalyticsService
+and ApiClient, with an app-owned installation UUID, session UUIDs, and a durable
+Hive retry queue. Signed-in pending events can only be sent under their original
+account; HTTP rechecks account identity before attaching bearer credentials.
+Analytics failures cannot sign out customers or block checkout/navigation. The
+local unsent queue is limited to 5000 events/30 days; server-accepted events are
+retained. Firebase remains secondary. The owner-only admin analytics workspace
+is described below. Apply additive migration
+`20261129100000_customer_analytics` before the matching API/mobile rollout.
+See CUSTOMER_ANALYTICS.md for exact metrics, transport and reporting contracts.
+
+
+## Owner analytics admin workspace — 2026-11-29
+
+The owner requested the customer analytics reports inside the operations admin.
+The lazy `/analytics` route has overview, product rankings, approximate location
+demand and a filterable event timeline. Only `SUPER_ADMIN` receives its navigation
+item, may mount the screen or enable its queries. This is a fixed owner-only
+route with no assignable AdminPage grant; another role cannot gain it through
+the role-page editor or by typing the URL. Backend owner authorization remains
+unchanged and authoritative.
+
+`entities/analytics` reuses generated OpenAPI types, the existing authenticated
+HTTP client and TanStack Query. `widgets/analytics-dashboard` owns URL date/source/
+tab/rank/page and timeline filters, React Hook Form/Zod validation, TanStack
+server-paginated tables and charts. Queries are scoped by account/resource/full
+filters, mounted only for the visible tab, abortable, cached for 60 seconds and
+never polled. A language switch preserves unsaved filter drafts. Russian,
+Turkmen and Turkish labels follow the existing shared locale provider.
+
+The overview separates actual order amounts from client observations, shows
+daily/monthly trends, weekday/hour demand, search and screen rankings, stages,
+versions/languages and empty-telemetry guidance. Product sorting is server-owned;
+locations retain approximate cell centers and missing-coordinate rows; raw
+events distinguish guests/accounts and occurrence/receipt times with expandable
+identifiers. Creation cohorts are not presented as received cash or attributed
+purchase conversion. No order, account, payment or workflow mutation is added.
+See CUSTOMER_ANALYTICS.md and ADMIN_ANALYTICS_QA.md.
+
+## Owner OTP inspection and login journal — 2026-11-29
+
+The user requested automatic OTP visibility in the login-attempt journal.
+Only `SUPER_ADMIN` receives `otpCode`/`otpExpiresAt` in `GET /staff/login-attempts`.
+Those fields are omitted entirely for other roles, including expanded page
+grants. The owner sees active codes directly as badges; no reveal button or
+per-code action column is shown. Each response disclosing codes is audited as
+`auth.otp_viewed`, recording attempt IDs and the count, never codes or phones.
+Responses are `no-store`. The existing audited owner-only individual
+`POST /staff/login-attempts/:id/otp` remains backward compatible.
+
+OTP verification remains HMAC-based and one-time. The existing five-minute
+Redis challenge additionally holds an AES-256-GCM encrypted inspection copy,
+using a purpose-separated key derived from the existing OTP pepper and the
+request UUID as authenticated context. The new login-attempt UUID matches its
+challenge UUID; an old record cannot reveal a replacement code. Verification,
+attempt lockout, cancellation, replacement and expiry make that code unavailable.
+PostgreSQL never stores OTP values. Historical codes cannot be recovered.
+
+The visible journal refreshes every 15 seconds through its existing single
+query; there is no additional request per row. Codes disappear at their exact
+expiry. Hiding/leaving the page or changing role detaches and immediately
+collects the secret-bearing query cache; no codes are persisted in browser
+storage. The six summary cards share one row on wide screens and adapt to
+available content width. Sidebar labels remain single-line with ellipsis,
+full accessible names and hover titles.
+
+The journal uses phone-first rows with OTP badges, status and creation columns.
+Creation timestamps and date filters always use `Asia/Ashgabat` (UTC+5),
+independent of workstation timezone or UI language. Dates are
+`DD.MM.YYYY, HH:mm` in 24-hour notation; filter input is converted from Ashgabat
+local time to UTC before calling the API. Reference styling uses light surfaces,
+compact code badges and status pills within the admin palette.
+
+## Backend production release — 2026-11-30
+
+The owner authorized backend-only publication with additive schema migrations
+and preserved production data. API/migration code revision `619d184` is live;
+`20261129100000_customer_analytics` and
+`20261129180000_scheduled_delivery` are applied. Existing rows in all 57 tables
+were verified unchanged, including 1,321 orders and owner balance 50.50.
+The admin remains at `c55c6c6`; its new local planned-order UI, translations and
+other pending edits were deliberately not published. Backend timing guards apply
+to old clients too. Recovery copies, exact image references and verification
+limits are recorded in `BACKEND_PRODUCTION_RELEASE_2026-11-30.md`.
+
+## Admin production release — 2026-11-30
+
+The owner then authorized publishing the updated admin. Code revision
+`2dd0cc5` was deployed at 14:15 Asia/Ashgabat, including the accepted white
+operations surfaces, RU/TK/TR localization, same-day delivery windows,
+delivery-fee correction, owner analytics/login journal and simplified daily
+cash/notification workspaces. Its independent dependency tree now has exact
+security fixes for Zod, Vite, TypeScript ESLint and the minimatch override;
+full and production-only audits report zero findings.
+
+Only the static Nginx admin image changed. The backend remains `619d184`,
+runtime settings and every non-admin container were preserved, and no database
+or mobile release occurred. The local rating API/Flutter corrections remain
+unpublished. Source snapshot, checks, measured performance, recovery references
+and verification limits are documented in `ADMIN_PRODUCTION_RELEASE_2026-11-30.md`.

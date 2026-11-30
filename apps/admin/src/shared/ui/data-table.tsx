@@ -1,3 +1,4 @@
+import { useI18n, translateUiText as i18nText } from "@/src/shared/i18n";
 import {
   flexRender,
   getCoreRowModel,
@@ -22,7 +23,7 @@ function responsiveLabel<TData>(column: ColumnDef<TData, unknown>) {
     return column.header;
   }
 
-  return column.id === "actions" ? "Действия" : "Поле";
+  return column.id === "actions" ? i18nText("Действия") : i18nText("Поле");
 }
 
 export function DataTable<TData>({
@@ -46,6 +47,7 @@ export function DataTable<TData>({
   pageSize?: number;
   variant?: "default" | "orders";
 }) {
+  const { translateMessage: i18nText } = useI18n();
   // TanStack Table intentionally exposes a mutable table instance.
   // eslint-disable-next-line react-hooks/incompatible-library
   const table = useReactTable({
@@ -72,7 +74,7 @@ export function DataTable<TData>({
     <>
       <div className="data-table-scroll">
         <table
-          aria-label={label}
+          aria-label={i18nText(label)}
           className={`data-table data-table--${variant}`}
           style={tableStyle}
         >
@@ -87,10 +89,10 @@ export function DataTable<TData>({
                   >
                     {header.isPlaceholder
                       ? null
-                      : flexRender(
+                      : i18nText(flexRender(
                           header.column.columnDef.header,
                           header.getContext(),
-                        )}
+                        ))}
                   </th>
                 ))}
               </tr>
@@ -103,13 +105,13 @@ export function DataTable<TData>({
                   {row.getVisibleCells().map((cell) => (
                     <td
                       data-align={cell.column.columnDef.meta?.align}
-                      data-label={responsiveLabel(cell.column.columnDef)}
+                      data-label={i18nText(responsiveLabel(cell.column.columnDef))}
                       key={cell.id}
                     >
-                      {flexRender(
+                      {i18nText(flexRender(
                         cell.column.columnDef.cell,
                         cell.getContext(),
-                      )}
+                      ))}
                     </td>
                   ))}
                 </tr>
@@ -117,7 +119,7 @@ export function DataTable<TData>({
             ) : (
               <tr>
                 <td className="table-empty" colSpan={columns.length}>
-                  {empty}
+                  {i18nText(empty)}
                 </td>
               </tr>
             )}
@@ -128,7 +130,7 @@ export function DataTable<TData>({
         <div className="table-pagination">
           <span>
             {pageIndex * pageSize + 1}–
-            {Math.min((pageIndex + 1) * pageSize, data.length)} из{" "}
+            {Math.min((pageIndex + 1) * pageSize, data.length)} {i18nText("из")}{" "}
             {data.length}
           </span>
           <div>
@@ -139,8 +141,7 @@ export function DataTable<TData>({
               type="button"
               onClick={() => table.previousPage()}
             >
-              Назад
-            </button>
+              {i18nText("Назад")}</button>
             <span>
               {pageIndex + 1} / {pageCount}
             </span>
@@ -151,8 +152,7 @@ export function DataTable<TData>({
               type="button"
               onClick={() => table.nextPage()}
             >
-              Далее
-            </button>
+              {i18nText("Далее")}</button>
           </div>
         </div>
       )}
@@ -171,15 +171,15 @@ export function AsyncPanel({
   onRetry: () => void;
   children: ReactNode;
 }) {
-  if (pending) return <div className="async-state">Загружаем данные…</div>;
+  const { translateMessage: i18nText } = useI18n();
+  if (pending) return <div className="async-state">{i18nText("Загружаем данные…")}</div>;
   if (error) {
     return (
       <div className="async-state error">
-        <strong>Backend не ответил</strong>
-        <p>{error.message}</p>
+        <strong>{i18nText("Backend не ответил")}</strong>
+        <p>{i18nText(error.message)}</p>
         <button className="secondary-button" onClick={onRetry}>
-          Повторить
-        </button>
+          {i18nText("Повторить")}</button>
       </div>
     );
   }

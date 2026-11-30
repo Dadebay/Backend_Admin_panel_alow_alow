@@ -1,3 +1,5 @@
+import { useI18n } from "@/src/shared/i18n";
+import type { ReactNode } from "react";
 import type { Order } from "../model/types";
 import { orderPaymentBreakdown } from "../model/types";
 
@@ -9,11 +11,14 @@ export function OrderPaymentBreakdown({
   order,
   className,
   testId,
+  deliveryAction,
 }: {
   order: Pick<Order, "subtotal" | "discount" | "deliveryFee" | "total">;
   className?: string;
   testId: string;
+  deliveryAction?: ReactNode;
 }) {
+  const { translateMessage: i18nText } = useI18n();
   const payment = orderPaymentBreakdown(order);
 
   return (
@@ -22,18 +27,18 @@ export function OrderPaymentBreakdown({
         .filter(Boolean)
         .join(" ")}
       data-testid={testId}
-      aria-label="Разбивка оплаты"
+      aria-label={i18nText("Разбивка оплаты")}
     >
       <div>
-        <dt>Еда</dt>
+        <dt>{i18nText("Еда")}</dt>
         <dd>{money(payment.food)}</dd>
       </div>
       <div>
-        <dt>Доставка</dt>
+        <dt>{i18nText("Доставка")}{deliveryAction}</dt>
         <dd>{money(payment.delivery)}</dd>
       </div>
       <div className="order-payment-total">
-        <dt>Итого</dt>
+        <dt>{i18nText("Итого")}</dt>
         <dd>{money(payment.total)}</dd>
       </div>
     </dl>

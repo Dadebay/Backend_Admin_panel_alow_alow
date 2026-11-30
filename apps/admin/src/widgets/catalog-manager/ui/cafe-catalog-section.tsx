@@ -1,3 +1,4 @@
+import { useI18n } from "@/src/shared/i18n";
 import { useCallback, useMemo, useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import type { ColumnDef } from "@tanstack/react-table";
@@ -27,6 +28,7 @@ export function CafeCatalogSection({
   canEdit: boolean;
   search: string;
 }) {
+  const { translateMessage: i18nText } = useI18n();
   const cafes = useAdminCafes();
   const actions = useCatalogActions();
   const [editing, setEditing] = useState<Cafe | null>(null);
@@ -107,7 +109,7 @@ export function CafeCatalogSection({
   const columns = useMemo<ColumnDef<Cafe, unknown>[]>(
     () => [
       {
-        header: "Кафе",
+        header: i18nText("Кафе"),
         cell: ({ row }) => (
           <div className="media-cell">
             {row.original.imageUrl ? (
@@ -124,10 +126,10 @@ export function CafeCatalogSection({
             <div className="primary-cell">
               <strong>{row.original.name}</strong>
               {row.original.description && (
-                <small>{row.original.description}</small>
+                <small>{i18nText(row.original.description)}</small>
               )}
               <small>
-                {row.original.categoryCount} категорий · порядок{" "}
+                {row.original.categoryCount} {i18nText("категорий · порядок")}{" "}
                 {row.original.sortOrder}
               </small>
             </div>
@@ -135,10 +137,10 @@ export function CafeCatalogSection({
         ),
       },
       {
-        header: "Статус",
+        header: i18nText("Статус"),
         cell: ({ row }) => (
           <span className={row.original.isActive ? "enabled" : "disabled"}>
-            {row.original.isActive ? "Доступно клиентам" : "Скрыто"}
+            {row.original.isActive ? i18nText("Доступно клиентам") : i18nText("Скрыто")}
           </span>
         ),
       },
@@ -149,7 +151,7 @@ export function CafeCatalogSection({
           canEdit && (
             <div className="row-actions">
               <button
-                aria-label="Изменить кафе"
+                aria-label={i18nText("Изменить кафе")}
                 className="secondary-button compact row-icon-button"
                 data-testid={`cafe-edit-${row.original.id}`}
                 onClick={() => openEdit(row.original)}
@@ -159,7 +161,7 @@ export function CafeCatalogSection({
               </button>
               <button
                 aria-label={
-                  row.original.isActive ? "Скрыть кафе" : "Показать кафе"
+                  row.original.isActive ? i18nText("Скрыть кафе") : i18nText("Показать кафе")
                 }
                 className="text-button row-icon-button"
                 data-testid={`cafe-visibility-${row.original.id}`}
@@ -178,7 +180,7 @@ export function CafeCatalogSection({
                 />
               </button>
               <button
-                aria-label="Удалить кафе"
+                aria-label={i18nText("Удалить кафе")}
                 className="text-button danger row-icon-button"
                 data-testid={`cafe-delete-open-${row.original.id}`}
                 disabled={actions.deleteCafe.isPending}
@@ -191,7 +193,7 @@ export function CafeCatalogSection({
           ),
       },
     ],
-    [actions.deleteCafe.isPending, actions.updateCafe, canEdit, openEdit],
+    [actions.deleteCafe.isPending, actions.updateCafe, canEdit, openEdit, i18nText],
   );
 
   const mutationError = errorMessage(
@@ -206,10 +208,9 @@ export function CafeCatalogSection({
       <article className="table-card" data-testid="cafes-catalog-section">
         <div className="card-title">
           <div>
-            <h2>Кафе</h2>
+            <h2>{i18nText("Кафе")}</h2>
             <small>
-              Сначала клиент выбирает кафе, затем видит только его категории.
-            </small>
+              {i18nText("Сначала клиент выбирает кафе, затем видит только его категории.")}</small>
           </div>
           <div className="header-actions">
             <span>{filteredCafes.length}</span>
@@ -220,8 +221,7 @@ export function CafeCatalogSection({
                 onClick={openCreate}
                 type="button"
               >
-                + Кафе
-              </button>
+                {i18nText("+ Кафе")}</button>
             )}
           </div>
         </div>
@@ -235,8 +235,8 @@ export function CafeCatalogSection({
             columns={columns}
             data={filteredCafes}
             getRowId={(cafe) => cafe.id}
-            empty="Кафе пока нет"
-            label="Кафе каталога"
+            empty={i18nText("Кафе пока нет")}
+            label={i18nText("Кафе каталога")}
           />
         </AsyncPanel>
       </article>
@@ -259,41 +259,41 @@ export function CafeCatalogSection({
           >
             <div className="editor-title catalog-editor-title">
               <h2 id="cafe-editor-title">
-                {editing ? "Изменить кафе" : "Новое кафе"}
+                {editing ? i18nText("Изменить кафе") : i18nText("Новое кафе")}
               </h2>
               <button
                 className="catalog-editor-close"
                 data-testid="cafe-form-close"
                 onClick={() => setShowForm(false)}
                 type="button"
-                aria-label="Закрыть редактор кафе"
+                aria-label={i18nText("Закрыть редактор кафе")}
               >
                 ×
               </button>
             </div>
             <div className="form-grid">
               <label>
-                <span>Название</span>
+                <span>{i18nText("Название")}</span>
                 <input
                   data-testid="cafe-name"
                   {...register("name")}
                   aria-invalid={Boolean(errors.name)}
                   maxLength={120}
                 />
-                <FormFieldError message={errors.name?.message} />
+                <FormFieldError message={i18nText(errors.name?.message)} />
               </label>
               <label>
-                <span>Порядок</span>
+                <span>{i18nText("Порядок")}</span>
                 <input
                   data-testid="cafe-sort-order"
                   {...register("sortOrder", { valueAsNumber: true })}
                   aria-invalid={Boolean(errors.sortOrder)}
                   type="number"
                 />
-                <FormFieldError message={errors.sortOrder?.message} />
+                <FormFieldError message={i18nText(errors.sortOrder?.message)} />
               </label>
               <label className="wide-field">
-                <span>Описание</span>
+                <span>{i18nText("Описание")}</span>
                 <textarea
                   data-testid="cafe-description"
                   {...register("description")}
@@ -301,10 +301,10 @@ export function CafeCatalogSection({
                   maxLength={1000}
                   rows={3}
                 />
-                <FormFieldError message={errors.description?.message} />
+                <FormFieldError message={i18nText(errors.description?.message)} />
               </label>
               <label>
-                <span>Изображение до 5 МБ</span>
+                <span>{i18nText("Изображение до 5 МБ")}</span>
                 <input
                   data-testid="cafe-image"
                   {...register("image")}
@@ -318,8 +318,7 @@ export function CafeCatalogSection({
                   {...register("isActive")}
                   type="checkbox"
                 />
-                Доступно клиентам
-              </label>
+                {i18nText("Доступно клиентам")}</label>
             </div>
             <button
               className="primary-button"
@@ -330,8 +329,7 @@ export function CafeCatalogSection({
                 actions.updateCafe.isPending
               }
             >
-              Сохранить кафе
-            </button>
+              {i18nText("Сохранить кафе")}</button>
           </form>
         </div>
       )}
@@ -340,9 +338,9 @@ export function CafeCatalogSection({
         <ConfirmDeleteDialog
           dialogTestId="cafe-delete-dialog"
           titleId="cafe-delete-title"
-          title="Удалить кафе?"
-          description={`Кафе «${deleteTarget.name}» и его категории (${deleteTarget.categoryCount}) исчезнут из каталога.`}
-          note="Если блюда уже есть в истории заказов, API откажет в удалении. Основное кафе Han tagam можно скрыть, но нельзя удалить."
+          title={i18nText("Удалить кафе?")}
+          description={i18nText("Кафе «{p0}» и его категории ({p1}) исчезнут из каталога.", { p0: deleteTarget.name, p1: deleteTarget.categoryCount })}
+          note={i18nText("Если блюда уже есть в истории заказов, API откажет в удалении. Основное кафе Han tagam можно скрыть, но нельзя удалить.")}
           error={errorMessage(actions.deleteCafe.error) || undefined}
           isPending={actions.deleteCafe.isPending}
           cancelTestId="cafe-delete-cancel"

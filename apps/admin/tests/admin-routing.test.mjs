@@ -22,6 +22,7 @@ const expectedPaths = {
   staff: "/staff",
   contacts: "/contacts",
   "app-versions": "/settings/app-versions",
+  analytics: "/analytics",
   access: "/access",
 };
 

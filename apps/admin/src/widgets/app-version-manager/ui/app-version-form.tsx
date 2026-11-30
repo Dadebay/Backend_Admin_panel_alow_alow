@@ -1,3 +1,4 @@
+import { useI18n } from "@/src/shared/i18n";
 import { useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
@@ -24,6 +25,7 @@ export function AppVersionForm({
   onSaved: () => void;
   onReload: () => void;
 }) {
+  const { translateMessage: i18nText } = useI18n();
   const action = useSaveAppVersion();
   const [confirmation, setConfirmation] = useState<AppVersionFormValues | null>(
     null,
@@ -93,13 +95,13 @@ export function AppVersionForm({
         <span
           className={`app-version-status ${current ? "is-configured" : ""}`}
         >
-          {current ? "Настроено" : "Не настроено"}
+          {current ? i18nText("Настроено") : i18nText("Не настроено")}
         </span>
       </header>
       <p className="app-version-help">
         {current
-          ? `Сейчас: последняя ${current.latestVersion}, минимальная ${current.minSupportedVersion}.`
-          : "Проверка обновления пока не ограничивает запуск приложения."}
+          ? i18nText("Сейчас: последняя {p0}, минимальная {p1}.", { p0: current.latestVersion, p1: current.minSupportedVersion })
+          : i18nText("Проверка обновления пока не ограничивает запуск приложения.")}
       </p>
       <form noValidate data-testid={id("form")} onSubmit={handleSubmit(submit)}>
         <input
@@ -110,34 +112,30 @@ export function AppVersionForm({
         <fieldset disabled={action.isPending || Boolean(confirmation)}>
           <div className="app-version-fields">
             <label>
-              Последняя версия
-              <input
+              {i18nText("Последняя версия")}<input
                 data-testid={id("latest")}
                 autoComplete="off"
                 placeholder="1.4.0"
                 aria-invalid={Boolean(errors.latestVersion)}
                 {...register("latestVersion")}
               />
-              <FormFieldError message={errors.latestVersion?.message} />
+              <FormFieldError message={i18nText(errors.latestVersion?.message)} />
             </label>
             <label>
-              Минимальная версия
-              <input
+              {i18nText("Минимальная версия")}<input
                 data-testid={id("minimum")}
                 autoComplete="off"
                 placeholder="1.2.0"
                 aria-invalid={Boolean(errors.minSupportedVersion)}
                 {...register("minSupportedVersion")}
               />
-              <FormFieldError message={errors.minSupportedVersion?.message} />
+              <FormFieldError message={i18nText(errors.minSupportedVersion?.message)} />
             </label>
           </div>
           <p className="app-version-help">
-            Версия без номера сборки: 1.4.0. Повышение минимальной версии
-            блокирует старые сборки.
-          </p>
+            {i18nText("Версия без номера сборки: 1.4.0. Повышение минимальной версии блокирует старые сборки.")}</p>
           <label>
-            Ссылка на {platform === "ANDROID" ? "Google Play" : "App Store"}
+            {i18nText("Ссылка на")}{platform === "ANDROID" ? "Google Play" : "App Store"}
             <input
               type="url"
               data-testid={id("store")}
@@ -150,27 +148,25 @@ export function AppVersionForm({
               aria-invalid={Boolean(errors.storeUrl)}
               {...register("storeUrl")}
             />
-            <FormFieldError message={errors.storeUrl?.message} />
+            <FormFieldError message={i18nText(errors.storeUrl?.message)} />
           </label>
           <label>
-            Что нового — RU
-            <textarea
+            {i18nText("Что нового — RU")}<textarea
               rows={3}
               data-testid={id("notes-ru")}
               maxLength={5000}
               {...register("releaseNotesRu")}
             />
-            <FormFieldError message={errors.releaseNotesRu?.message} />
+            <FormFieldError message={i18nText(errors.releaseNotesRu?.message)} />
           </label>
           <label>
-            Что нового — TK
-            <textarea
+            {i18nText("Что нового — TK")}<textarea
               rows={3}
               data-testid={id("notes-tk")}
               maxLength={5000}
               {...register("releaseNotesTk")}
             />
-            <FormFieldError message={errors.releaseNotesTk?.message} />
+            <FormFieldError message={i18nText(errors.releaseNotesTk?.message)} />
           </label>
           <label className="app-version-publication">
             <input
@@ -179,25 +175,23 @@ export function AppVersionForm({
               {...register("publishedConfirmed")}
             />
             <span>
-              Проверено: указанная последняя версия доступна всем пользователям
-              в магазине, публикация и поэтапная раскатка завершены.
-            </span>
+              {i18nText("Проверено: указанная последняя версия доступна всем пользователям в магазине, публикация и поэтапная раскатка завершены.")}</span>
           </label>
-          <FormFieldError message={errors.publishedConfirmed?.message} />
+          <FormFieldError message={i18nText(errors.publishedConfirmed?.message)} />
           <button
             className="primary-button"
             type="submit"
             data-testid={id("save")}
             disabled={action.isPending || conflict}
           >
-            {action.isPending ? "Сохраняем…" : "Сохранить"}
+            {action.isPending ? i18nText("Сохраняем…") : i18nText("Сохранить")}
           </button>
         </fieldset>
         {action.error && !confirmation && (
           <p className="form-error" role="alert" data-testid={id("error")}>
-            {conflict
-              ? "Настройки изменились. Обновите данные и повторите изменения."
-              : action.error.message}
+            {i18nText(conflict
+              ? i18nText("Настройки изменились. Обновите данные и повторите изменения.")
+              : action.error.message)}
           </p>
         )}
         {conflict && !confirmation && (
@@ -207,15 +201,14 @@ export function AppVersionForm({
             data-testid={id("reload")}
             onClick={onReload}
           >
-            Обновить данные
-          </button>
+            {i18nText("Обновить данные")}</button>
         )}
       </form>
       {confirmation && (
         <MinimumVersionDialog
           minimum={confirmation.minSupportedVersion}
           pending={action.isPending}
-          error={action.error?.message}
+          error={i18nText(action.error?.message)}
           onCancel={() => {
             setConfirmation(null);
             if (!conflict) action.reset();

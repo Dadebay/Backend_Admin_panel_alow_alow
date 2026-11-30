@@ -73,6 +73,8 @@ async function mockOnlineWebOrders(page: Page, customers: unknown[] = []) {
       body = { role: "OPERATOR", allowedPages: ["ORDERS"], availablePages: ["ORDERS"], expandedPages: [], editable: false, version: 1 };
     } else if (path === "/api/v1/orders") {
       body = { items: [], page: 1, limit: 100, total: 0, pages: 0 };
+    } else if (path === "/api/v1/orders/delivery-slots") {
+      body = { serverTime: new Date().toISOString(), timezone: "Asia/Ashgabat", slotMinutes: 60, preparationLeadMinutes: 45, slots: [] };
     } else if (path === "/api/v1/orders/assisted/customers") {
       body = { items: customers };
     } else if (path === "/api/v1/receipt-print-tasks") {
@@ -98,11 +100,8 @@ async function mockOnlineWebOrders(page: Page, customers: unknown[] = []) {
 
 async function openWebOrder(page: Page) {
   await page.goto("/orders");
-  if ((page.viewportSize()?.width ?? 1440) < 1181) {
-    await page.getByTestId("admin-navigation-toggle").click();
-  }
-  await expect(page.getByTestId("admin-nav-phone-order")).toBeVisible();
-  await page.getByTestId("admin-nav-phone-order").click();
+  // The sidebar link is hidden; the orders board button opens the same page.
+  await page.getByTestId("assisted-order-open").click();
   await expect(page).toHaveURL(/\/orders\/new$/);
   await expect(page.getByTestId("assisted-order-workspace")).toBeVisible();
   await page.getByTestId(`assisted-product-plus-${productId}`).click();

@@ -1,3 +1,4 @@
+import { useI18n } from "@/src/shared/i18n";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   divIcon,
@@ -72,6 +73,7 @@ export default function AssistedOrderMapPicker({
   coordinates: AssistedOrderCoordinates | null;
   onChange: (coordinates: AssistedOrderCoordinates) => void;
 }) {
+  const { translateMessage: i18nText } = useI18n();
   const markerRef = useRef<LeafletMarker>(null);
   const [mapStatus, setMapStatus] = useState<"loading" | "ready" | "error">(
     "loading",
@@ -117,7 +119,7 @@ export default function AssistedOrderMapPicker({
               add(event) {
                 event.target
                   .getElement()
-                  ?.setAttribute("aria-label", "Адрес доставки");
+                  ?.setAttribute("aria-label", i18nText("Адрес доставки"));
               },
               dragend() {
                 const point = markerRef.current?.getLatLng();
@@ -132,9 +134,9 @@ export default function AssistedOrderMapPicker({
             icon={markerIcon}
             position={[coordinates.latitude, coordinates.longitude]}
             ref={markerRef}
-            title="Адрес доставки"
+            title={i18nText("Адрес доставки")}
           >
-            <Tooltip direction="top">Адрес доставки</Tooltip>
+            <Tooltip direction="top">{i18nText("Адрес доставки")}</Tooltip>
           </Marker>
         )}
       </MapContainer>
@@ -143,17 +145,17 @@ export default function AssistedOrderMapPicker({
         data-testid="assisted-map-instruction"
       >
         {coordinates
-          ? "Точка выбрана · нажмите другое место или перетащите маркер"
-          : "Нажмите точное место доставки на карте"}
+          ? i18nText("Точка выбрана · нажмите другое место или перетащите маркер")
+          : i18nText("Нажмите точное место доставки на карте")}
       </div>
       <div
         className={`assisted-map-status ${mapStatus}`}
         data-testid="assisted-map-status"
         role="status"
       >
-        {mapStatus === "loading" && "Карта загружается…"}
-        {mapStatus === "ready" && "Карта готова"}
-        {mapStatus === "error" && "Карта недоступна — введите адрес текстом"}
+        {mapStatus === "loading" && i18nText("Карта загружается…")}
+        {mapStatus === "ready" && i18nText("Карта готова")}
+        {mapStatus === "error" && i18nText("Карта недоступна — введите адрес текстом")}
       </div>
     </div>
   );

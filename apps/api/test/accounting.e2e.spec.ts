@@ -54,6 +54,7 @@ describe("daily cash handoffs and accounting reports", () => {
     app = moduleRef.createNestApplication();
     configureApp(app);
     await app.init();
+    await app.listen(0, "127.0.0.1");
     prisma = app.get(PrismaService);
     jwt = app.get(JwtService);
     server = app.getHttpServer() as Parameters<typeof request>[0];

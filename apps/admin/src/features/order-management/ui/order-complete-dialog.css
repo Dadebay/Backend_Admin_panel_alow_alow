@@ -28,7 +28,7 @@
 .order-complete-notice {
   padding: 12px;
   margin: 0 0 18px;
-  background: var(--brand-cream);
+  background: var(--surface);
   border: 1px solid var(--brand-orange);
   border-radius: 10px;
   line-height: 1.5;

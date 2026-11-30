@@ -20,7 +20,7 @@
 .inventory-notifications-panel {
   margin-top: 10px;
   padding: 20px;
-  background: #fef7e7;
+  background: var(--surface);
   border: 1px solid #ec7a1b;
   border-radius: 16px;
 }

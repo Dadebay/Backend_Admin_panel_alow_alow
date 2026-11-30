@@ -76,7 +76,7 @@ export class ReceiptQueueService {
         "Receipt queue is restricted to operations staff",
       );
   }
-  private view(task: ReceiptPrintTask & { order: { number: number } }) {
+  private view(task: ReceiptPrintTask & { order: { number: number; deliveryWindowStartAt?: Date | null } }) {
     const plan = task.plan as unknown as ReceiptPrintPlanResponseDto;
     return {
       id: task.id,
@@ -90,7 +90,9 @@ export class ReceiptQueueService {
       status: task.status,
       attempts: task.attempts,
       createdAt: task.createdAt.toISOString(),
-      nextAttemptAt: task.nextAttemptAt.toISOString(),
+      nextAttemptAt: (task.status === "PENDING" && task.attempts === 0 &&
+        task.documentType === "ORDER" && task.order.deliveryWindowStartAt
+        ? task.createdAt : task.nextAttemptAt).toISOString(),
       stationId: task.stationId,
       lastError: task.lastError,
       deliveredAt: task.deliveredAt?.toISOString() ?? null,
@@ -110,7 +112,7 @@ export class ReceiptQueueService {
     const [others, cancellations, pending, needsAttention] = await Promise.all([
       this.prisma.receiptPrintTask.findMany({
         where: { status: { in: [...open] } },
-        include: { order: { select: { number: true } } },
+        include: { order: { select: { number: true, deliveryWindowStartAt: true } } },
         orderBy: { sequence: "asc" },
         take: 50,
       }),
@@ -121,7 +123,7 @@ export class ReceiptQueueService {
           status: "PENDING",
           documentType: ReceiptDocumentType.CANCELLATION,
         },
-        include: { order: { select: { number: true } } },
+        include: { order: { select: { number: true, deliveryWindowStartAt: true } } },
         orderBy: { sequence: "asc" },
         take: 50,
       }),
@@ -160,7 +162,7 @@ export class ReceiptQueueService {
     return {
       items: (
         await this.prisma.receiptPrintTask.findMany({
-          include: { order: { select: { number: true } } },
+          include: { order: { select: { number: true, deliveryWindowStartAt: true } } },
           orderBy: { sequence: "desc" },
           take: 100,
         })
@@ -207,8 +209,15 @@ export class ReceiptQueueService {
       // A different workstation must never resend an ambiguous dispatch.
       const due = {
         status: "PENDING" as const,
-        nextAttemptAt: { lte: now },
-        OR: [{ stationId: null }, { stationId }],
+        AND: [
+          { OR: [
+            { nextAttemptAt: { lte: now } },
+            // Release never-attempted scheduled tasks from older deployments
+            // without replaying delivered/uncertain tasks or bypassing backoff.
+            { documentType: "ORDER", attempts: 0, order: { deliveryWindowStartAt: { not: null }, status: { not: "CANCELLED" as const } } },
+          ] },
+          { OR: [{ stationId: null }, { stationId }] },
+        ],
       };
       // A cancellation is urgent: the kitchen must stop work at once, so it
       // jumps ahead of every older waiting receipt. Everything else keeps FIFO
@@ -231,9 +240,10 @@ export class ReceiptQueueService {
           claimedBy,
           claimToken: randomUUID(),
           leaseExpiresAt: new Date(now.getTime() + RECEIPT_LEASE_MS),
+          nextAttemptAt: now,
           attempts: { increment: 1 },
         },
-        include: { order: { select: { number: true } } },
+        include: { order: { select: { number: true, deliveryWindowStartAt: true } } },
       });
       return {
         task: {
@@ -349,7 +359,7 @@ export class ReceiptQueueService {
                 ? "ORDER_CANCELLED_DURING_SEND"
                 : (dto.errorCode ?? "AGENT_UNAVAILABLE"),
         },
-        include: { order: { select: { number: true } } },
+        include: { order: { select: { number: true, deliveryWindowStartAt: true } } },
       });
       await tx.auditLog.create({
         data: {
@@ -387,6 +397,7 @@ export class ReceiptQueueService {
             { status: "FAILED" },
             { status: "PENDING", nextAttemptAt: { lte: new Date() } },
             { status: "PENDING", attempts: { gt: 0 } },
+            { status: "PENDING", attempts: 0, documentType: "ORDER", order: { deliveryWindowStartAt: { not: null } } },
           ],
         },
         data: { status: "PENDING", nextAttemptAt: new Date(), lastError: null },
@@ -414,7 +425,7 @@ export class ReceiptQueueService {
       await this.lock(tx);
       const task = await tx.receiptPrintTask.findUnique({
         where: { id },
-        include: { order: { select: { number: true } } },
+        include: { order: { select: { number: true, deliveryWindowStartAt: true } } },
       });
       if (!task) throw new NotFoundException("Receipt task not found");
       if (task.status !== ReceiptPrintTaskStatus.PENDING)
@@ -422,7 +433,7 @@ export class ReceiptQueueService {
       const updated = await tx.receiptPrintTask.update({
         where: { id },
         data: { status: ReceiptPrintTaskStatus.CANCELLED, lastError: "MANUALLY_CANCELLED" },
-        include: { order: { select: { number: true } } },
+        include: { order: { select: { number: true, deliveryWindowStartAt: true } } },
       });
       await tx.auditLog.create({
         data: {
@@ -445,7 +456,7 @@ export class ReceiptQueueService {
       await this.lock(tx);
       const prior = await tx.receiptPrintTask.findUnique({
         where: { eventKey },
-        include: { order: { select: { number: true } } },
+        include: { order: { select: { number: true, deliveryWindowStartAt: true } } },
       });
       if (prior) {
         if (prior.orderId !== orderId)

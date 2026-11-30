@@ -1,3 +1,4 @@
+import { useI18n } from "@/src/shared/i18n";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { HugeiconsIcon } from "@hugeicons/react";
@@ -37,6 +38,7 @@ function CategoryReceiptRouteRow({
   onDelete: (category: CategoryListItem) => void;
   onToggleActive: (category: CategoryListItem) => void;
 }) {
+  const { translateMessage: i18nText } = useI18n();
   const {
     register,
     handleSubmit,
@@ -57,7 +59,7 @@ function CategoryReceiptRouteRow({
       <div className="category-printer-route-name">
         <strong>{category.name}</strong>
         <small>
-          {category.cafe.name} · {category.productCount} блюд ·{" "}
+          {category.cafe.name} · {category.productCount} {i18nText("блюд ·")}{" "}
           <span
             className={
               category.isActive
@@ -65,22 +67,22 @@ function CategoryReceiptRouteRow({
                 : "category-visibility-state hidden"
             }
           >
-            {category.isActive ? "видна клиентам" : "скрыта от клиентов"}
+            {category.isActive ? i18nText("видна клиентам") : i18nText("скрыта от клиентов")}
           </span>
         </small>
       </div>
       <label>
         <span className="visually-hidden">
-          Кухонный X-принтер для категории {category.name}
+          {i18nText("Кухонный X-принтер для категории")}{category.name}
         </span>
         <select
           data-testid={`category-printer-select-${category.id}`}
           {...register("receiptPrinterId")}
           aria-invalid={Boolean(errors.receiptPrinterId)}
-          aria-label={`Кухонный X-принтер для категории ${category.name}`}
+          aria-label={i18nText("Кухонный X-принтер для категории {p0}", { p0: category.name })}
           disabled={!canEdit || isPending}
         >
-          <option value="">Без кухонного аппарата</option>
+          <option value="">{i18nText("Без кухонного аппарата")}</option>
           {printers.map((printer) => (
             <option
               key={printer.id}
@@ -90,19 +92,19 @@ function CategoryReceiptRouteRow({
               }
             >
               {printer.name} · {printer.ipAddress}:{printer.port}
-              {printer.isActive ? "" : " · отключён"}
+              {printer.isActive ? "" : i18nText(" · отключён")}
             </option>
           ))}
         </select>
-        <FormFieldError message={errors.receiptPrinterId?.message} />
+        <FormFieldError message={i18nText(errors.receiptPrinterId?.message)} />
       </label>
       {canEdit ? (
         // Dort satir metin butonu her kategoride tekrar ediyordu; ikon +
         // title ayni islemleri tek satirda veriyor.
         <div className="category-printer-route-actions">
           <button
-            aria-label="Сохранить аппарат"
-            title={isPending ? "Сохраняем…" : "Сохранить аппарат"}
+            aria-label={i18nText("Сохранить аппарат")}
+            title={isPending ? i18nText("Сохраняем…") : i18nText("Сохранить аппарат")}
             className="secondary-button compact icon-action-button"
             data-testid={`category-printer-save-${category.id}`}
             disabled={!isDirty || isPending}
@@ -110,8 +112,8 @@ function CategoryReceiptRouteRow({
             <HugeiconsIcon icon={FloppyDiskIcon} size={16} strokeWidth={1.8} />
           </button>
           <button
-            aria-label="Убрать аппарат"
-            title="Убрать аппарат"
+            aria-label={i18nText("Убрать аппарат")}
+            title={i18nText("Убрать аппарат")}
             className="text-button icon-action-button"
             data-testid={`category-printer-clear-${category.id}`}
             disabled={
@@ -125,10 +127,10 @@ function CategoryReceiptRouteRow({
           </button>
           <button
             aria-label={
-              category.isActive ? "Скрыть категорию" : "Показать категорию"
+              category.isActive ? i18nText("Скрыть категорию") : i18nText("Показать категорию")
             }
             title={
-              category.isActive ? "Скрыть категорию" : "Показать категорию"
+              category.isActive ? i18nText("Скрыть категорию") : i18nText("Показать категорию")
             }
             className="text-button icon-action-button"
             data-testid={`category-visibility-${category.id}`}
@@ -143,8 +145,8 @@ function CategoryReceiptRouteRow({
             />
           </button>
           <button
-            aria-label="Удалить категорию"
-            title="Удалить категорию"
+            aria-label={i18nText("Удалить категорию")}
+            title={i18nText("Удалить категорию")}
             className="text-button icon-action-button danger"
             data-testid={`category-delete-open-${category.id}`}
             disabled={isPending}
@@ -156,8 +158,7 @@ function CategoryReceiptRouteRow({
         </div>
       ) : (
         <span className="category-printer-route-readonly">
-          Только администратор
-        </span>
+          {i18nText("Только администратор")}</span>
       )}
     </form>
   );
@@ -189,6 +190,7 @@ export function CategoryReceiptRoutes({
   onDelete: (category: CategoryListItem) => void;
   onToggleActive: (category: CategoryListItem) => void;
 }) {
+  const { translateMessage: i18nText } = useI18n();
   return (
     <section
       className="table-card category-printer-routes"
@@ -197,19 +199,16 @@ export function CategoryReceiptRoutes({
     >
       <header>
         <div>
-          <span className="eyebrow">КУХОННЫЕ КОПИИ</span>
-          <h2 id="category-printer-routes-title">Категории и X-принтеры</h2>
+          <span className="eyebrow">{i18nText("КУХОННЫЕ КОПИИ")}</span>
+          <h2 id="category-printer-routes-title">{i18nText("Категории и X-принтеры")}</h2>
         </div>
         <p>
-          Назначьте категории стандартный аппарат. Если блюду назначен свой, он
-          имеет приоритет и копия на аппарат категории не дублируется.
-        </p>
+          {i18nText("Назначьте категории стандартный аппарат. Если блюду назначен свой, он имеет приоритет и копия на аппарат категории не дублируется.")}</p>
       </header>
 
       {isLoading ? (
         <div className="category-printer-routes-state">
-          Загружаем категории…
-        </div>
+          {i18nText("Загружаем категории…")}</div>
       ) : categories.length ? (
         <div className="category-printer-route-list">
           {categories.map((category) => (
@@ -228,21 +227,18 @@ export function CategoryReceiptRoutes({
         </div>
       ) : (
         <div className="category-printer-routes-state">
-          <span>Категории не загрузились или ещё не созданы.</span>
+          <span>{i18nText("Категории не загрузились или ещё не созданы.")}</span>
           <button
             className="text-button compact"
             type="button"
             onClick={onRetry}
           >
-            Повторить
-          </button>
+            {i18nText("Повторить")}</button>
         </div>
       )}
 
       <small className="category-printer-routes-note">
-        Аппараты добавляются в реестре выше. Пустой выбор отключает маршрут
-        категории для блюд без собственного аппарата.
-      </small>
+        {i18nText("Аппараты добавляются в реестре выше. Пустой выбор отключает маршрут категории для блюд без собственного аппарата.")}</small>
     </section>
   );
 }

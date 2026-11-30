@@ -1,3 +1,4 @@
+import { useI18n, translateUiText as i18nText, presentationLocale } from "@/src/shared/i18n";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { useOrders, type Order } from "@/src/entities/order";
 import { createNewOrderTracker } from "../model/new-order-alert";
@@ -18,10 +19,10 @@ function readBrowserPermission(): BrowserPermission {
 }
 
 function notificationBody(orders: Order[]) {
-  if (orders.length > 1) return `Поступило новых заказов: ${orders.length}`;
+  if (orders.length > 1) return i18nText("Поступило новых заказов: {p0}", { p0: orders.length });
   const order = orders[0];
-  if (!order) return "Поступил новый заказ";
-  return `Заказ #${order.number} · ${Number(order.total).toFixed(2)} TMT`;
+  if (!order) return i18nText("Поступил новый заказ");
+  return i18nText("Заказ #{p0} · {p1} TMT", { p0: order.number, p1: Number(order.total).toFixed(2) });
 }
 
 export function NewOrderAlert({
@@ -31,6 +32,7 @@ export function NewOrderAlert({
   onOpenOrders: () => void;
   userId: string;
 }) {
+  const { translateMessage: i18nText } = useI18n();
   const orders = useOrders({
     statuses: ["COOKING", "READY"],
     page: 1,
@@ -50,7 +52,7 @@ export function NewOrderAlert({
     }
 
     try {
-      const notification = new Notification("Новый заказ A7-tagam", {
+      const notification = new Notification(i18nText("Новый заказ A7-tagam"), {
         body: notificationBody(newOrders),
         icon: "/a7-tagam-logo.png",
         tag: `a7-new-orders-${newOrders.map((order) => order.id).join("-")}`,
@@ -95,7 +97,7 @@ export function NewOrderAlert({
         data-testid="new-order-alert-control"
       >
         {orders.isError ? (
-          <span role="status">Проверка заказов недоступна</span>
+          <span role="status">{i18nText("Проверка заказов недоступна")}</span>
         ) : permission === "default" ? (
           <button
             type="button"
@@ -103,24 +105,23 @@ export function NewOrderAlert({
             onClick={() => void requestPermission()}
           >
             <span aria-hidden="true">●</span>
-            Включить уведомления
-          </button>
+            {i18nText("Включить уведомления")}</button>
         ) : (
           <span>
             <i aria-hidden="true" />
             {permission === "granted"
-              ? "Уведомления включены"
-              : "Уведомления внутри админки"}
+              ? i18nText("Уведомления включены")
+              : i18nText("Уведомления внутри админки")}
           </span>
         )}
         {sound.state === "unsupported" ? (
-          <span>Звук не поддерживается</span>
+          <span>{i18nText("Звук не поддерживается")}</span>
         ) : (
           <button
             type="button"
             className="new-order-sound-toggle"
             data-testid="new-order-alert-sound-toggle"
-            aria-label="Звук новых заказов"
+            aria-label={i18nText("Звук новых заказов")}
             aria-pressed={!sound.muted && sound.state === "ready"}
             onClick={() =>
               sound.setMuted(!sound.muted && sound.state === "ready")
@@ -143,10 +144,10 @@ export function NewOrderAlert({
               )}
             </svg>
             {sound.muted
-              ? "Звук выключен"
+              ? i18nText("Звук выключен")
               : sound.state === "ready"
-                ? "Звук включён"
-                : "Включить звук"}
+                ? i18nText("Звук включён")
+                : i18nText("Включить звук")}
           </button>
         )}
         {!sound.muted && sound.state === "ready" && (
@@ -156,13 +157,11 @@ export function NewOrderAlert({
             data-testid="new-order-alert-sound-test"
             onClick={sound.test}
           >
-            Проверить звук
-          </button>
+            {i18nText("Проверить звук")}</button>
         )}
         {!sound.muted && sound.state === "blocked" && (
           <small className="new-order-sound-help" role="status">
-            Браузер приостановил звук. Нажмите «Включить звук».
-          </small>
+            {i18nText("Браузер приостановил звук. Нажмите «Включить звук».")}</small>
         )}
       </div>
 
@@ -174,11 +173,11 @@ export function NewOrderAlert({
           aria-live="assertive"
         >
           <div>
-            <span className="eyebrow">НОВЫЙ ЗАКАЗ</span>
+            <span className="eyebrow">{i18nText("НОВЫЙ ЗАКАЗ")}</span>
             <strong>{notificationBody(alert.orders)}</strong>
             <small>
-              Проверено в{" "}
-              {new Intl.DateTimeFormat("ru-RU", {
+              {i18nText("Проверено в")}{" "}
+              {new Intl.DateTimeFormat(presentationLocale(), {
                 hour: "2-digit",
                 minute: "2-digit",
               }).format(alert.announcedAt)}
@@ -194,13 +193,12 @@ export function NewOrderAlert({
                 setAlert(null);
               }}
             >
-              Открыть заказы
-            </button>
+              {i18nText("Открыть заказы")}</button>
             <button
               type="button"
               className="new-order-alert-close"
               data-testid="new-order-alert-close"
-              aria-label="Закрыть уведомление"
+              aria-label={i18nText("Закрыть уведомление")}
               onClick={() => setAlert(null)}
             >
               ×

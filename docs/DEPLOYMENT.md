@@ -496,3 +496,120 @@ be restored while retaining the additive column. After a removal, old code does
 not filter `deletedAt` and could expose removed identities or reactivate them.
 Preserve the database and fix forward; never restore the backup over live orders
 to reverse a staff removal.
+
+## Backend-only rollout record — 2026-11-30
+
+The owner explicitly retained the current production admin while approving API
+features and additive migrations. After lint/build/contract, 512 passing tests,
+coverage and zero-vulnerability full/production audits, immutable Linux amd64
+API/migration images for `619d184` were transferred by the documented domestic
+SSH archive fallback. Archive SHA-256, revision/native-runtime probes and loaded
+image contents were checked before the switch; the VDS did not build code.
+
+A full Desktop backup and restore test preceded publication. With the old API
+stopped, a fresh dump and all original-column row fingerprints were captured.
+Only `20261129100000_customer_analytics` and
+`20261129180000_scheduled_delivery` were applied. All existing rows matched
+before/after (57 tables, 2,283 users, 1,321 orders); owner balance 50.50 remained.
+Only the API was replaced with Compose `--no-deps`; the admin's exact container,
+all supporting services, environment and volumes remained unchanged.
+Health, TLS and public/authorization validation smoke passed before atomic
+`.release.env` promotion at 12:28 Asia/Ashgabat. No production test order was
+created. Authenticated feature flows were exercised on a restored local copy;
+owner-authenticated production HTTP checks were unavailable after the phone
+was disconnected. No `main` push or admin release was performed.
+
+`.release.previous.env` and backed-up old images support guarded code recovery.
+Do not downgrade past scheduled-delivery guards while new pending bookings need
+their delivery times enforced. Keep additive columns; do not restore a database
+over new live orders to reverse code. See
+`BACKEND_PRODUCTION_RELEASE_2026-11-30.md` and the Desktop `GERI-YUKLEME.md`
+for exact references, verified snapshots and evidence locations.
+
+## Admin-only rollout record — 2026-11-30
+
+At the owner's subsequent request, the updated operations admin was published
+at 14:15 Asia/Ashgabat as
+`alowalow-local-admin:sha-2dd0cc5d017a5a9d44c703691cbf4f28a5a65931`.
+The existing documented workstation archive fallback was used because hosted
+runner deployment remains blocked at the domestic SSH boundary. An isolated
+source snapshot, passing admin quality gates, immutable Linux amd64 image,
+archive checksum, loaded-image fingerprint and all 68 static-file hashes
+preceded the switch. Only `admin` was replaced with Compose `--no-deps`.
+
+The API and migration references remain `619d184`; all non-admin container IDs
+and the runtime env hash are unchanged. No migration, database write, seed,
+backend restart or mobile installation was performed. Public HTTPS index/asset
+checks, SPA routes and API/admin health passed before the release manifest was
+promoted. `.release.previous.env` retains the previous working API `619d184` /
+admin `c55c6c6` combination. The deployment guard can restore only admin without
+touching backend or data.
+
+Recovery artifacts are under
+`/opt/alowalow/production/maintenance/admin-release-20261130-2dd0cc5`.
+Use the saved previous release with the same Compose files and
+`up -d --no-deps --no-build --pull never --wait admin` for an administrator-only
+rollback; verify health and public assets before promoting that manifest.
+No `main` push or full-stack deployment was used. Details and observed QA limits:
+`ADMIN_PRODUCTION_RELEASE_2026-11-30.md`.
+
+## Immediate scheduled receipts — 2026-11-30 16:59
+
+The owner separately authorized publishing this backend amendment. An isolated
+`codex/scheduled-immediate-production-20261130` worktree based on the released
+backend excluded the unrelated pending rating change and all admin changes.
+API lint/build, generated contract and 516 tests/coverage passed; both dependency
+audits report zero findings. The immutable Linux amd64 API image is `e22097c`.
+
+The existing domestic-workstation archive fallback was used with the same
+revision/checksum/fingerprint, exclusive lock, backup, health and rollback
+controls. Only the API image was promoted; migration/admin references and all
+non-API containers remain unchanged. No schema change, migration, seed or
+synthetic production order was executed. The fresh PostgreSQL archive passed a
+full read, the previous image archive checksum was verified, and the immediately
+preceding manifest is retained as `.release.previous.env`.
+
+At 16:59:36 Asia/Ashgabat, valid TLS ingress, API health and the live exact-time/
+legacy Swagger contract passed. A saved authorized phone session then verified
+five offered exact hours, equivalent exact/legacy quotes and mixed-payload
+rejection through the actual production API, with no order creation. Existing
+delivered task IDs/attempts remained unchanged. Physical paper output remains
+for the owner's real-order test; automated HTTP tests prove immediate eligibility
+and protected queue replay behavior.
+
+Rollback to `619d184` preserves the existing schema/order instants and delivered
+journals, but restores delayed eligibility for old pending future tasks. Updated
+clients can use the legacy pair after fetching old-server slots; a cached new
+slot can require a refresh. Never reset delivered/uncertain task identities or
+restore the database over newer orders to roll back this code release. The old
+API archive, fresh dump and per-release evidence remain in the protected
+maintenance/Desktop folders recorded in `INFRASTRUCTURE.md`.
+
+## Selected delivery hour admin release — 2026-11-30 17:18
+
+The owner requested correcting the live admin's 22:00–23:00 display to the
+selected 22:00 and removing its preparation/printing-start caption. Source was
+isolated from the dirty worktree, based on the deployed admin plus its prior
+verification-only corrections. The generated contract was taken unchanged from
+the already released API `e22097c`; no backend source was deployed here.
+
+Typecheck/build, 223 Node checks, lint (zero errors; 13 existing warnings), zero-
+finding full/production audits and six browser cases passed. Browser cases ran
+against the exact immutable Linux amd64 Nginx image under its 64 MB bound;
+its complete static-file inventory, revision and loaded-image fingerprint were
+verified after authenticated transfer. The existing documented domestic archive
+fallback replaced only admin, with the shared deployment lock, compare-before-
+switch guard, previous-image/release backup and automatic admin-only rollback.
+
+At 17:18:19 Asia/Ashgabat, all 68 static files, three public entry assets,
+HTTPS and API health checks passed before atomic release-manifest promotion.
+API `e22097c`, migration `619d184`, every non-admin container ID, runtime env,
+ports and volumes were preserved. No production order/cancellation/retry/reprint,
+migration or seed was created. Order #15's existing two ORDER tasks were read
+only and were already DELIVERED at 17:07:32.603 and 17:07:36.087.
+
+For an admin rollback, `.release.previous.env` retains API `e22097c` and admin
+`2dd0cc5`; replace admin alone with `--no-deps` after reviewing the manifest.
+No database restore is required. The rollback restores the former range/caption
+presentation while leaving the immediate-printing API behavior intact. Recovery
+records are in the per-release maintenance folder recorded in INFRASTRUCTURE.md.

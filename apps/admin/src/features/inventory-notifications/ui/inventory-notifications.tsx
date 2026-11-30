@@ -1,3 +1,5 @@
+import { presentationLocale } from "@/src/shared/i18n";
+import { useI18n } from "@/src/shared/i18n";
 import { useState } from "react";
 import { Link } from "react-router";
 import {
@@ -19,6 +21,7 @@ function readSeen(key: string): string[] {
   }
 }
 function InventoryNotificationFeed({ userId }: { userId: string }) {
+  const { translateMessage: i18nText } = useI18n();
   const feed = useInventoryMovements();
   const key = `a7-inventory-seen:${userId}`;
   const [seen, setSeen] = useState(() => readSeen(key));
@@ -58,11 +61,10 @@ function InventoryNotificationFeed({ userId }: { userId: string }) {
           >
             <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4" />
           </svg>
-          Склад
-          {feed.isError
-            ? " · недоступен"
+          {i18nText("Склад")}{feed.isError
+            ? i18nText(" · недоступен")
             : unread.length > 0
-              ? ` · ${unread.length} новых`
+              ? i18nText(" · {p0} новых", { p0: unread.length })
               : ""}
         </button>
         {unread.length > 0 && !feed.isError && (
@@ -82,14 +84,13 @@ function InventoryNotificationFeed({ userId }: { userId: string }) {
           className="inventory-notifications-panel"
           id="inventory-notifications-panel"
           data-testid="inventory-notifications-panel"
-          aria-label="Уведомления склада"
+          aria-label={i18nText("Уведомления склада")}
         >
           <div className="inventory-notifications-heading">
             <div>
-              <strong>Уменьшение запасов</strong>
+              <strong>{i18nText("Уменьшение запасов")}</strong>
               <p>
-                Последние 20 операций по всем филиалам. Только внутри админки.
-              </p>
+                {i18nText("Последние 20 операций по всем филиалам. Только внутри админки.")}</p>
             </div>
             <button
               type="button"
@@ -97,28 +98,24 @@ function InventoryNotificationFeed({ userId }: { userId: string }) {
               data-testid="inventory-notifications-close"
               onClick={() => setOpen(false)}
             >
-              Закрыть
-            </button>
+              {i18nText("Закрыть")}</button>
           </div>
           {feed.isPending ? (
-            <p role="status">Загружаем уведомления…</p>
+            <p role="status">{i18nText("Загружаем уведомления…")}</p>
           ) : feed.isError ? (
             <p role="alert">
-              Не удалось загрузить уведомления.{" "}
+              {i18nText("Не удалось загрузить уведомления.")}{" "}
               <button
                 className="text-button"
                 type="button"
                 data-testid="inventory-notifications-retry"
                 onClick={() => void feed.refetch()}
               >
-                Повторить
-              </button>
+                {i18nText("Повторить")}</button>
             </p>
           ) : !feed.data?.length ? (
             <p>
-              Расходов ещё нет. Уведомления появятся после списания
-              ингредиентов.
-            </p>
+              {i18nText("Расходов ещё нет. Уведомления появятся после списания ингредиентов.")}</p>
           ) : (
             <>
               <button
@@ -128,8 +125,7 @@ function InventoryNotificationFeed({ userId }: { userId: string }) {
                 data-testid="inventory-notifications-read"
                 onClick={markRead}
               >
-                Отметить просмотренными
-              </button>
+                {i18nText("Отметить просмотренными")}</button>
               <ul>
                 {feed.data.map((movement) => (
                   <li
@@ -152,11 +148,11 @@ function InventoryNotificationFeed({ userId }: { userId: string }) {
                       <small>
                         {movement.branchName} ·{" "}
                         {movement.orderNumber
-                          ? `Заказ №${movement.orderNumber}`
+                          ? i18nText("Заказ №{p0}", { p0: movement.orderNumber })
                           : inventoryMovementLabels[movement.type]}
                       </small>
                       <span>
-                        Остаток после операции:{" "}
+                        {i18nText("Остаток после операции:")}{" "}
                         {formatInventoryQuantity(
                           movement.quantityAfter,
                           movement.unit,
@@ -165,7 +161,7 @@ function InventoryNotificationFeed({ userId }: { userId: string }) {
                       {movement.reason && <small>{movement.reason}</small>}
                     </div>
                     <time dateTime={movement.createdAt}>
-                      {new Date(movement.createdAt).toLocaleString("ru-RU", {
+                      {new Date(movement.createdAt).toLocaleString(presentationLocale(), {
                         day: "numeric",
                         month: "short",
                         hour: "2-digit",
@@ -183,8 +179,7 @@ function InventoryNotificationFeed({ userId }: { userId: string }) {
             to="/meal-config#inventory-stock"
             onClick={() => setOpen(false)}
           >
-            Открыть склад
-          </Link>
+            {i18nText("Открыть склад")}</Link>
         </section>
       )}
     </div>

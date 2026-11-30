@@ -1,3 +1,4 @@
+import { useI18n } from "@/src/shared/i18n";
 import {
   lazy,
   Suspense,
@@ -30,6 +31,7 @@ import type { BranchCoordinates } from "../model/branch-coordinates";
 const BranchLocationPicker = lazy(() => import("./branch-location-picker"));
 
 export function BranchManager() {
+  const { translateMessage: i18nText } = useI18n();
   const { session } = useSession();
   const pageAccess = useMyAdminPageAccess();
   const branches = useBranches();
@@ -109,11 +111,11 @@ export function BranchManager() {
   const columns = useMemo<ColumnDef<Branch, unknown>[]>(
     () => [
       {
-        header: "Филиал",
+        header: i18nText("Филиал"),
         cell: ({ row }) => (
           <div className="primary-cell">
             <strong>{row.original.name}</strong>
-            {row.original.isPrimary && <small>Главный филиал</small>}
+            {row.original.isPrimary && <small>{i18nText("Главный филиал")}</small>}
             <small>{row.original.address}</small>
             <small className="coordinate-value">
               {row.original.latitude.toFixed(4)}, {row.original.longitude.toFixed(4)}
@@ -122,19 +124,19 @@ export function BranchManager() {
         ),
       },
       {
-        header: "Телефон",
+        header: i18nText("Телефон"),
         cell: ({ row }) =>
           row.original.phone ? (
             <a href={`tel:${row.original.phone}`}>{row.original.phone}</a>
           ) : (
-            <span className="muted">Не указан</span>
+            <span className="muted">{i18nText("Не указан")}</span>
           ),
       },
       {
-        header: "Статус",
+        header: i18nText("Статус"),
         cell: ({ row }) => (
           <span className={row.original.isActive ? "enabled" : "disabled"}>
-            {row.original.isActive ? "Принимает заказы" : "Отключён"}
+            {row.original.isActive ? i18nText("Принимает заказы") : i18nText("Отключён")}
           </span>
         ),
       },
@@ -150,8 +152,7 @@ export function BranchManager() {
                 type="button"
                 onClick={() => openEditor(row.original)}
               >
-                Изменить
-              </button>
+                {i18nText("Изменить")}</button>
               <button
                 className="text-button"
                 data-testid={`branch-toggle-${row.original.id}`}
@@ -167,13 +168,13 @@ export function BranchManager() {
                   })
                 }
               >
-                {row.original.isActive ? "Отключить" : "Включить"}
+                {row.original.isActive ? i18nText("Отключить") : i18nText("Включить")}
               </button>
             </div>
           ),
       },
     ],
-    [actions.updateBranch, canEdit, openEditor],
+    [actions.updateBranch, canEdit, openEditor, i18nText],
   );
 
   async function submit(values: BranchFormValues) {
@@ -209,8 +210,8 @@ export function BranchManager() {
     <section className="admin-section" data-testid="branch-manager">
       <header className="section-head" data-testid="branch-header">
         <div>
-          <h1>Филиалы</h1>
-          <p>Заказ уходит в ближайший активный филиал.</p>
+          <h1>{i18nText("Филиалы")}</h1>
+          <p>{i18nText("Заказ уходит в ближайший активный филиал.")}</p>
         </div>
         {canEdit && (
           <div
@@ -226,8 +227,7 @@ export function BranchManager() {
                 else openEditor(null);
               }}
             >
-              + Филиал
-            </button>
+              {i18nText("+ Филиал")}</button>
           </div>
         )}
       </header>
@@ -255,16 +255,16 @@ export function BranchManager() {
               <header className="modal-head">
                 <div>
                   <h2 id="branch-form-title">
-                    {editing ? "Изменить филиал" : "Новый филиал"}
+                    {editing ? i18nText("Изменить филиал") : i18nText("Новый филиал")}
                   </h2>
                   <p>
                     {editing
-                      ? "Обновите данные филиала и точку на карте."
-                      : "Заполните данные и укажите точку на карте."}
+                      ? i18nText("Обновите данные филиала и точку на карте.")
+                      : i18nText("Заполните данные и укажите точку на карте.")}
                   </p>
                 </div>
                 <button
-                  aria-label="Закрыть"
+                  aria-label={i18nText("Закрыть")}
                   className="modal-close"
                   data-testid="branch-form-close"
                   type="button"
@@ -288,17 +288,17 @@ export function BranchManager() {
               )}
               <div className="form-grid">
                 <label>
-                  <span>Название</span>
+                  <span>{i18nText("Название")}</span>
                   <input
                     data-testid="branch-name"
                     {...register("name")}
                     aria-invalid={Boolean(errors.name)}
                     maxLength={160}
                   />
-                  <FormFieldError message={errors.name?.message} />
+                  <FormFieldError message={i18nText(errors.name?.message)} />
                 </label>
                 <label>
-                  <span>Телефон</span>
+                  <span>{i18nText("Телефон")}</span>
                   <input
                     data-testid="branch-phone"
                     {...register("phone")}
@@ -306,17 +306,17 @@ export function BranchManager() {
                     type="tel"
                     placeholder="+99365123456"
                   />
-                  <FormFieldError message={errors.phone?.message} />
+                  <FormFieldError message={i18nText(errors.phone?.message)} />
                 </label>
                 <label className="wide-field">
-                  <span>Адрес</span>
+                  <span>{i18nText("Адрес")}</span>
                   <input
                     data-testid="branch-address"
                     {...register("address")}
                     aria-invalid={Boolean(errors.address)}
                     maxLength={500}
                   />
-                  <FormFieldError message={errors.address?.message} />
+                  <FormFieldError message={i18nText(errors.address?.message)} />
                 </label>
                 {editing && (
                   <label className="check-field">
@@ -325,8 +325,7 @@ export function BranchManager() {
                       {...register("isActive")}
                       type="checkbox"
                     />
-                    Принимает новые заказы
-                  </label>
+                    {i18nText("Принимает новые заказы")}</label>
                 )}
                 <label className="check-field">
                   <input
@@ -334,10 +333,9 @@ export function BranchManager() {
                     {...register("isPrimary")}
                     type="checkbox"
                   />
-                  Главный филиал (резерв для заказов)
-                </label>
+                  {i18nText("Главный филиал (резерв для заказов)")}</label>
                 <div className="branch-location-field">
-                  <Suspense fallback={<div className="map-loading">Загружаем карту…</div>}>
+                  <Suspense fallback={<div className="map-loading">{i18nText("Загружаем карту…")}</div>}>
                     <BranchLocationPicker
                       coordinates={selectedCoordinates}
                       onChange={selectCoordinates}
@@ -351,18 +349,17 @@ export function BranchManager() {
                   type="button"
                   onClick={closeEditor}
                 >
-                  Отмена
-                </button>
+                  {i18nText("Отмена")}</button>
                 <button
                   className="primary-button"
                   data-testid="branch-save"
                   disabled={pending || !selectedCoordinates}
                 >
                   {pending
-                    ? "Сохраняем…"
+                    ? i18nText("Сохраняем…")
                     : selectedCoordinates
-                      ? "Сохранить филиал"
-                      : "Укажите место на карте"}
+                      ? i18nText("Сохранить филиал")
+                      : i18nText("Укажите место на карте")}
                 </button>
               </div>
             </form>
@@ -372,7 +369,7 @@ export function BranchManager() {
 
       <article className="table-card" data-testid="branch-table-card">
         <div className="card-title">
-          <h2>Все филиалы</h2>
+          <h2>{i18nText("Все филиалы")}</h2>
           <span>{branches.data?.length ?? 0}</span>
         </div>
         <AsyncPanel
@@ -384,8 +381,8 @@ export function BranchManager() {
             columns={columns}
             data={branches.data ?? []}
             getRowId={(branch) => branch.id}
-            empty="Филиалов пока нет. Без активного филиала новые заказы не принимаются."
-            label="Филиалы A7-tagam"
+            empty={i18nText("Филиалов пока нет. Без активного филиала новые заказы не принимаются.")}
+            label={i18nText("Филиалы A7-tagam")}
           />
         </AsyncPanel>
       </article>

@@ -1,3 +1,4 @@
+import { useI18n } from "@/src/shared/i18n";
 import {
   createContext,
   useCallback,
@@ -66,6 +67,7 @@ function readStoredSession(): StoredSession | null {
 }
 
 export function SessionProvider({ children }: { children: ReactNode }) {
+  const { translateMessage: i18nText } = useI18n();
   const [session, setSession] = useState<StoredSession | null>(null);
   const [ready, setReady] = useState(false);
   const refreshInFlight = useRef<Promise<StoredSession | null> | null>(null);
@@ -153,7 +155,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
           body: JSON.stringify({ refreshToken: response.refreshToken }),
         }).catch(() => undefined);
         throw new ApiError(
-          "Веб-доступ разрешён только сотрудникам A7-tagam.",
+          i18nText("Веб-доступ разрешён только сотрудникам A7-tagam."),
           403,
         );
       }
@@ -161,7 +163,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       persist(next);
       return next.user;
     },
-    [persist],
+    [persist, i18nText],
   );
 
   const logout = useCallback(async () => {
@@ -179,12 +181,12 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       path: string,
       init: RequestInit = {},
     ): Promise<T> {
-      if (!session) throw new ApiError("Требуется вход", 401);
+      if (!session) throw new ApiError(i18nText("Требуется вход"), 401);
       const active =
         session.accessExpiresAt > Date.now() + 15_000
           ? session
           : await refresh(session.refreshToken);
-      if (!active) throw new ApiError("Сессия истекла. Войдите снова.", 401);
+      if (!active) throw new ApiError(i18nText("Сессия истекла. Войдите снова."), 401);
       try {
         return await apiRequest<T>(path, {
           ...init,
@@ -194,7 +196,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         if (!(error instanceof ApiError) || error.status !== 401) throw error;
         const renewed = await refresh(active.refreshToken);
         if (!renewed) {
-          throw new ApiError("Сессия истекла. Войдите снова.", 401);
+          throw new ApiError(i18nText("Сессия истекла. Войдите снова."), 401);
         }
         return apiRequest<T>(path, {
           ...init,
@@ -202,7 +204,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         });
       }
     },
-    [refresh, session],
+    [refresh, session, i18nText],
   );
 
   const value = useMemo(

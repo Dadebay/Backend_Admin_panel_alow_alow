@@ -1,3 +1,4 @@
+import { useI18n } from "@/src/shared/i18n";
 import { useEffect, useRef } from "react";
 
 export function MinimumVersionDialog({
@@ -13,6 +14,7 @@ export function MinimumVersionDialog({
   onCancel: () => void;
   onConfirm: () => void;
 }) {
+  const { translateMessage: i18nText } = useI18n();
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     ref.current?.showModal();
@@ -29,16 +31,13 @@ export function MinimumVersionDialog({
         if (!pending) onCancel();
       }}
     >
-      <span className="eyebrow">Обязательное обновление</span>
-      <h2 id="app-version-confirm-title">Ограничить доступ старым версиям?</h2>
+      <span className="eyebrow">{i18nText("Обязательное обновление")}</span>
+      <h2 id="app-version-confirm-title">{i18nText("Ограничить доступ старым версиям?")}</h2>
       <p id="app-version-confirm-description">
-        Пользователи версий ниже <strong>{minimum}</strong> не смогут
-        пользоваться приложением, пока не обновятся. Убедитесь, что обновление
-        уже доступно всем в магазине.
-      </p>
+        {i18nText("Пользователи версий ниже")}<strong>{minimum}</strong> {i18nText("не смогут пользоваться приложением, пока не обновятся. Убедитесь, что обновление уже доступно всем в магазине.")}</p>
       {error && (
         <p className="form-error" role="alert">
-          {error}
+          {i18nText(error)}
         </p>
       )}
       <div className="modal-actions">
@@ -50,8 +49,7 @@ export function MinimumVersionDialog({
           disabled={pending}
           onClick={onCancel}
         >
-          Отмена
-        </button>
+          {i18nText("Отмена")}</button>
         <button
           type="button"
           className="primary-button"
@@ -59,7 +57,7 @@ export function MinimumVersionDialog({
           disabled={pending}
           onClick={onConfirm}
         >
-          {pending ? "Сохраняем…" : "Подтвердить и сохранить"}
+          {pending ? i18nText("Сохраняем…") : i18nText("Подтвердить и сохранить")}
         </button>
       </div>
     </dialog>

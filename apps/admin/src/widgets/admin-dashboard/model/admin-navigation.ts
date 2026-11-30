@@ -15,6 +15,7 @@ export type AdminView =
   | "app-versions"
   | "login-attempts"
   | "accounting"
+  | "analytics"
   | "access";
 
 export type AdminNavigationId = AdminView | "phone-order";
@@ -141,6 +142,14 @@ export const adminNavigation: AdminNavigationItem[] = [
     path: "/settings/app-versions",
     roles: ["ADMIN", "SUPER_ADMIN"],
     page: "APP_VERSIONS",
+  },
+  {
+    id: "analytics",
+    label: "Аналитика",
+    icon: "analytics",
+    path: "/analytics",
+    roles: ["SUPER_ADMIN"],
+    page: null,
   },
   {
     id: "access",

@@ -1,4 +1,4 @@
-import { ApiProperty } from "@nestjs/swagger";
+import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
 import {
   AddressLocationStatus,
   CashSettlementStatus,
@@ -471,7 +471,39 @@ export class OrderTransitionResponseDto {
   actor: OrderTransitionActorResponseDto;
 }
 
+export class DeliverySlotResponseDto {
+  @ApiPropertyOptional({ format: "date-time", description: "The offered exact delivery time. Legacy window fields are retained for installed clients." }) scheduledDeliveryAt?: string;
+  @ApiProperty({ format: "date-time" }) deliveryWindowStartAt: string;
+  @ApiProperty({ format: "date-time" }) deliveryWindowEndAt: string;
+  @ApiProperty({ format: "date-time" }) preparationStartsAt: string;
+}
+
+export class DeliverySlotsResponseDto {
+  @ApiProperty({ format: "date-time" }) serverTime: string;
+  @ApiProperty({ example: "Asia/Ashgabat" }) timezone: string;
+  @ApiProperty({ example: 60 }) slotMinutes: number;
+  @ApiProperty({ minimum: 30 }) preparationLeadMinutes: number;
+  @ApiProperty({ type: [DeliverySlotResponseDto] }) slots: DeliverySlotResponseDto[];
+}
+
 export class OrderResponseDto {
+  @ApiPropertyOptional({ type: String, format: "date-time", nullable: true, description: "Selected delivery time; null for ASAP orders." })
+  scheduledDeliveryAt?: string | null;
+
+  @ApiPropertyOptional({ type: String, format: "date-time", nullable: true })
+  deliveryWindowStartAt?: string | null;
+
+  @ApiPropertyOptional({ type: String, format: "date-time", nullable: true })
+  deliveryWindowEndAt?: string | null;
+
+  @ApiPropertyOptional({ type: String, format: "date-time", nullable: true })
+  preparationStartsAt?: string | null;
+
+  @ApiPropertyOptional({ description: "Server-clock verdict; planned orders cannot be packed before preparation starts. Receipts print immediately." })
+  isPreparationPending?: boolean;
+
+  @ApiPropertyOptional({ description: "Server-computed: delivery cannot be completed before the selected window starts" })
+  isDeliveryWindowPending?: boolean;
   @ApiProperty({ format: "uuid" })
   id: string;
 

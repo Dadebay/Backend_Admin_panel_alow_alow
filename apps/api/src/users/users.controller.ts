@@ -3,6 +3,7 @@ import {
   Controller,
   Delete,
   HttpCode,
+  Header,
   Get,
   Param,
   ParseUUIDPipe,
@@ -30,6 +31,7 @@ import {
   CourierSummaryResponseDto,
   RecentLoginResponseDto,
   LoginAttemptsResponseDto,
+  LoginAttemptOtpResponseDto,
   StaffMutationResponseDto,
   StaffResponseDto,
   CustomerCountsResponseDto,
@@ -51,11 +53,30 @@ export class UsersController {
   }
 
   @Get("login-attempts")
+  @Header("Cache-Control", "no-store")
   @Roles(Role.ADMIN, Role.SUPER_ADMIN)
   @AdminPages(AdminPage.LOGIN_ATTEMPTS)
   @ApiOkResponse({ type: LoginAttemptsResponseDto })
-  loginAttempts(@Query() query: LoginAttemptsQueryDto) {
-    return this.users.loginAttempts(query);
+  loginAttempts(
+    @CurrentUser() actor: AuthUser,
+    @Query() query: LoginAttemptsQueryDto,
+  ) {
+    return this.users.loginAttempts(actor, query);
+  }
+
+  @Post("login-attempts/:id/otp")
+  @HttpCode(200)
+  @Header("Cache-Control", "no-store")
+  @Roles(Role.SUPER_ADMIN)
+  @ApiOperation({
+    summary: "Reveal an active OTP to the owner with an audit record",
+  })
+  @ApiOkResponse({ type: LoginAttemptOtpResponseDto })
+  revealOtp(
+    @CurrentUser() actor: AuthUser,
+    @Param("id", ParseUUIDPipe) id: string,
+  ) {
+    return this.users.revealLoginOtp(actor, id);
   }
 
   @Get()

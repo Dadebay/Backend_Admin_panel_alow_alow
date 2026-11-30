@@ -80,7 +80,7 @@ test("operator and cook navigation matches their supported workspaces", () => {
 
 test("administrators retain all management sections represented outside the full-flow board", () => {
   assert.deepEqual(views("ADMIN"), administratorViews);
-  assert.deepEqual(views("SUPER_ADMIN"), [...administratorViews, "access"]);
+  assert.deepEqual(views("SUPER_ADMIN"), [...administratorViews, "analytics", "access"]);
 });
 
 test("server-provided page access controls and expands role navigation", () => {
@@ -107,7 +107,7 @@ test("server-provided page access controls and expands role navigation", () => {
   assert.equal(navigationForRole("COURIER", ["ORDERS"]).some(({ id }) => id === "phone-order"), false);
   assert.deepEqual(
     navigationForRole("SUPER_ADMIN", []).map(({ id }) => id),
-    [...administratorViews, "access"],
+    [...administratorViews, "analytics", "access"],
   );
 });
 

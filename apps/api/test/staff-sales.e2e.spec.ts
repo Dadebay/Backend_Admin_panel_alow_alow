@@ -32,6 +32,7 @@ describe("staff removal and administrator shift sales", () => {
     app = module.createNestApplication();
     configureApp(app);
     await app.init();
+    await app.listen(0, "127.0.0.1");
     prisma = app.get(PrismaService);
     jwt = app.get(JwtService);
     server = app.getHttpServer() as Parameters<typeof request>[0];

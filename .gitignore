@@ -44,4 +44,6 @@ yarn-error.log*
 dist/
 /outputs/
 /work/
+/.claude/completions/
+/.claude/sessions/
 /apps/api/src/generated/

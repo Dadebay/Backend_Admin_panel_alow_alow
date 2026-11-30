@@ -1,3 +1,4 @@
+import { translateUiText as i18nText } from "../../../shared/i18n/text.ts";
 import { z } from "zod";
 import {
   optionalText,
@@ -43,14 +44,15 @@ export const assistedOrderFormSchema = z.object({
   deliveryPriceMode: z.enum(["AUTO", "MANUAL"]),
   manualDeliveryFee: z.string().trim(),
   manualDeliveryReason: z.string().trim().max(200, "Не больше 200 символов"),
+  deliveryWindowStartAt: z.string().default(""),
 }).superRefine((values, context) => {
   if (values.deliveryPriceMode !== "MANUAL") return;
   const fee = values.manualDeliveryFee.replace(",", ".");
   if (!/^\d+(?:\.\d{1,2})?$/.test(fee) || Number(fee) > 10000) {
-    context.addIssue({ code: "custom", path: ["manualDeliveryFee"], message: "Введите сумму от 0 до 10 000 TMT, не больше 2 знаков после запятой" });
+    context.addIssue({ code: "custom", path: ["manualDeliveryFee"], message: i18nText("Введите сумму от 0 до 10 000 TMT, не больше 2 знаков после запятой") });
   }
   if (values.manualDeliveryReason.length < 5) {
-    context.addIssue({ code: "custom", path: ["manualDeliveryReason"], message: "Укажите причину (не меньше 5 символов)" });
+    context.addIssue({ code: "custom", path: ["manualDeliveryReason"], message: i18nText("Укажите причину (не меньше 5 символов)") });
   }
 });
 
@@ -73,10 +75,10 @@ export function buildAssistedDeliveryAddress({
 }) {
   const official = officialAddress?.trim();
   const unofficial = unofficialAddress?.trim();
-  if (official && unofficial) return `${official} — ориентир: ${unofficial}`;
+  if (official && unofficial) return i18nText("{p0} — ориентир: {p1}", { p0: official, p1: unofficial });
   if (official) return official;
   if (unofficial) return unofficial;
-  return `Точка на карте: ${coordinates.latitude.toFixed(5)}, ${coordinates.longitude.toFixed(5)}`;
+  return i18nText("Точка на карте: {p0}, {p1}", { p0: coordinates.latitude.toFixed(5), p1: coordinates.longitude.toFixed(5) });
 }
 
 export function normalizeAssistedOrderCoordinates(

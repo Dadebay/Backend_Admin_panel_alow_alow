@@ -1,3 +1,4 @@
+import { presentationLocale, translateUiText } from "../../../shared/i18n/text.ts";
 import type { InventoryMovementType, InventoryUnit, StockItem } from "./types";
 export const inventoryUnitLabels: Record<InventoryUnit, string> = {
   GRAM: "г",
@@ -16,7 +17,7 @@ export const inventoryMovementLabels: Record<InventoryMovementType, string> = {
   ADJUSTMENT: "Корректировка",
 };
 export function formatInventoryQuantity(value: number, unit: InventoryUnit) {
-  return `${value.toLocaleString("ru-RU", { maximumFractionDigits: 3 })} ${inventoryUnitLabels[unit]}`;
+  return `${value.toLocaleString(presentationLocale(), { maximumFractionDigits: 3 })} ${translateUiText(inventoryUnitLabels[unit])}`;
 }
 export function inventorySummary(items: StockItem[]) {
   const counts = { IN_STOCK: 0, LOW_STOCK: 0, OUT_OF_STOCK: 0 };

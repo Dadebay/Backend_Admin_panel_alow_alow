@@ -85,6 +85,13 @@ export function canAdministratorEditOrder(status: OrderStatus, role: Role) {
   );
 }
 
+export function canEditOrderDeliveryFee(status: OrderStatus, role: Role) {
+  return (
+    (role === Role.OPERATOR || role === Role.ADMIN || role === Role.SUPER_ADMIN) &&
+    administratorEditableStatuses.includes(status)
+  );
+}
+
 /** Audited recovery when the real courier could not use the application. */
 export function canAdministratorCompleteOrder(status: OrderStatus, role: Role) {
   return (

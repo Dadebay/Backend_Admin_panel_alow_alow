@@ -2,6 +2,7 @@ export {
   canCancel,
   canAdministratorCompleteOrder,
   canAdministratorEditOrder,
+  canEditOrderDeliveryFee,
   canEditCourierAssignment,
   nextOrderStatus,
   orderTransitionActionLabel,
@@ -35,6 +36,9 @@ export {
   roleCanUseOrderTable,
 } from "./model/kanban";
 export { OrderPaymentBreakdown } from "./ui/order-payment-breakdown";
+export { deliveryTime, deliverySelection } from "./model/delivery-window";
+export { OrderDeliveryWindow } from "./ui/order-delivery-window";
+export { useDeliverySlots, useScheduledOrderQuote } from "./api/delivery-slots";
 export type {
   OrderCardField,
   OrderKanbanLane,

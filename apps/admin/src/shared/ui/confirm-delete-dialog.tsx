@@ -1,3 +1,4 @@
+import { useI18n } from "@/src/shared/i18n";
 import type { ReactNode } from "react";
 
 function WarningIcon() {
@@ -52,6 +53,7 @@ export function ConfirmDeleteDialog({
   pendingLabel = "Удаляем…",
   className,
 }: ConfirmDeleteDialogProps) {
+  const { translateMessage: i18nText } = useI18n();
   return (
     <div className="modal-backdrop" data-testid={dialogTestId}>
       <section
@@ -66,16 +68,15 @@ export function ConfirmDeleteDialog({
         <header className="modal-head confirm-delete-head">
           <div>
             <span className="eyebrow confirm-delete-badge">
-              Без восстановления
-            </span>
-            <h2 id={titleId}>{title}</h2>
+              {i18nText("Без восстановления")}</span>
+            <h2 id={titleId}>{i18nText(title)}</h2>
           </div>
         </header>
-        <p className="confirm-delete-description">{description}</p>
-        {note && <small className="confirm-delete-note">{note}</small>}
+        <p className="confirm-delete-description">{i18nText(description)}</p>
+        {note && <small className="confirm-delete-note">{i18nText(note)}</small>}
         {error && (
           <p className="form-error" role="alert">
-            {error}
+            {i18nText(error)}
           </p>
         )}
         <div className="modal-actions">
@@ -87,8 +88,7 @@ export function ConfirmDeleteDialog({
             type="button"
             onClick={onCancel}
           >
-            Отмена
-          </button>
+            {i18nText("Отмена")}</button>
           <button
             className="danger-button"
             data-testid={confirmTestId}
@@ -96,7 +96,7 @@ export function ConfirmDeleteDialog({
             type="button"
             onClick={onConfirm}
           >
-            {isPending ? pendingLabel : confirmLabel}
+            {i18nText(isPending ? pendingLabel : confirmLabel)}
           </button>
         </div>
       </section>

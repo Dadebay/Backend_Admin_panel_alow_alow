@@ -1154,6 +1154,43 @@
         ]
       }
     },
+    "/api/v1/orders/delivery-slots": {
+      "post": {
+        "operationId": "OrdersController_deliverySlots_v1",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeliverySlotsRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeliverySlotsResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Available delivery windows today, using Ashgabat server time, working hours and basket preparation time",
+        "tags": [
+          "orders"
+        ]
+      }
+    },
     "/api/v1/orders/quote": {
       "post": {
         "operationId": "OrdersController_quote_v1",
@@ -1702,6 +1739,52 @@
           }
         ],
         "summary": "Assign a ready order or correct its courier before delivery starts",
+        "tags": [
+          "orders"
+        ]
+      }
+    },
+    "/api/v1/orders/{id}/delivery-fee": {
+      "patch": {
+        "operationId": "OrdersController_updateDeliveryFee_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateOrderDeliveryFeeDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Operator or administrator correction of the delivery fee before courier pickup, with a reason and authoritative total",
         "tags": [
           "orders"
         ]
@@ -3480,6 +3563,42 @@
             "bearer": []
           }
         ],
+        "tags": [
+          "staff"
+        ]
+      }
+    },
+    "/api/v1/staff/login-attempts/{id}/otp": {
+      "post": {
+        "operationId": "UsersController_revealOtp_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoginAttemptOtpResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Reveal an active OTP to the owner with an audit record",
         "tags": [
           "staff"
         ]
@@ -6687,6 +6806,473 @@
           "app-versions"
         ]
       }
+    },
+    "/api/v1/analytics/guest-events": {
+      "post": {
+        "description": "1–50 events. UUID retries are acknowledged without rewriting history. Client observations are unverified and cannot create orders or financial facts.",
+        "operationId": "AnalyticsController_guests_v1",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AnalyticsBatchDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnalyticsAcceptedResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Persist anonymous client observations; never accepts or infers user identity",
+        "tags": [
+          "analytics"
+        ]
+      }
+    },
+    "/api/v1/analytics/events": {
+      "post": {
+        "operationId": "AnalyticsController_ingest_v1",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AnalyticsBatchDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnalyticsAcceptedResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Persist client observations for the current active authenticated user",
+        "tags": [
+          "analytics"
+        ]
+      },
+      "get": {
+        "operationId": "AnalyticsController_events_v1",
+        "parameters": [
+          {
+            "name": "fromDate",
+            "required": false,
+            "in": "query",
+            "description": "Ashgabat calendar date; defaults to last 30 days inclusive",
+            "schema": {
+              "example": "2026-01-01",
+              "type": "string"
+            }
+          },
+          {
+            "name": "toDate",
+            "required": false,
+            "in": "query",
+            "description": "Inclusive calendar date; maximum range 1096 days",
+            "schema": {
+              "example": "2027-12-31",
+              "type": "string"
+            }
+          },
+          {
+            "name": "source",
+            "required": false,
+            "in": "query",
+            "description": "Only affects order metrics; default CUSTOMER_APP",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "CUSTOMER_APP",
+                "STAFF_PHONE"
+              ]
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "description": "Last server event id from nextCursor",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50,
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/Object"
+                }
+              ]
+            }
+          },
+          {
+            "name": "userId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "installationId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "productId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "type",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "APP_OPEN",
+                "SCREEN_VIEW",
+                "CAFE_VIEW",
+                "CATEGORY_VIEW",
+                "PRODUCT_TAP",
+                "PRODUCT_VIEW",
+                "SEARCH",
+                "CART_ADD",
+                "CART_REMOVE",
+                "CART_VIEW",
+                "CART_CLEAR",
+                "CHECKOUT_START",
+                "CHECKOUT_ERROR",
+                "FAVORITE_ADD",
+                "FAVORITE_REMOVE",
+                "BANNER_TAP",
+                "NOTIFICATION_OPEN"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnalyticsEventPageDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Owner: cursor-paginated durable event timeline for future analysis/export",
+        "tags": [
+          "analytics"
+        ]
+      }
+    },
+    "/api/v1/analytics/overview": {
+      "get": {
+        "description": "Client metrics include guests and CUSTOMER observations only. Installations are not people. Stage session counts are not attributed purchase conversion. Order amounts use creation cohorts, not cash receipts. Sparse daily buckets use Asia/Ashgabat.",
+        "operationId": "AnalyticsController_overview_v1",
+        "parameters": [
+          {
+            "name": "fromDate",
+            "required": false,
+            "in": "query",
+            "description": "Ashgabat calendar date; defaults to last 30 days inclusive",
+            "schema": {
+              "example": "2026-01-01",
+              "type": "string"
+            }
+          },
+          {
+            "name": "toDate",
+            "required": false,
+            "in": "query",
+            "description": "Inclusive calendar date; maximum range 1096 days",
+            "schema": {
+              "example": "2027-12-31",
+              "type": "string"
+            }
+          },
+          {
+            "name": "source",
+            "required": false,
+            "in": "query",
+            "description": "Only affects order metrics; default CUSTOMER_APP",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "CUSTOMER_APP",
+                "STAFF_PHONE"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnalyticsOverviewResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Owner: engagement, search, screens, versions and authoritative order demand",
+        "tags": [
+          "analytics"
+        ]
+      }
+    },
+    "/api/v1/analytics/products": {
+      "get": {
+        "operationId": "AnalyticsController_products_v1",
+        "parameters": [
+          {
+            "name": "fromDate",
+            "required": false,
+            "in": "query",
+            "description": "Ashgabat calendar date; defaults to last 30 days inclusive",
+            "schema": {
+              "example": "2026-01-01",
+              "type": "string"
+            }
+          },
+          {
+            "name": "toDate",
+            "required": false,
+            "in": "query",
+            "description": "Inclusive calendar date; maximum range 1096 days",
+            "schema": {
+              "example": "2027-12-31",
+              "type": "string"
+            }
+          },
+          {
+            "name": "source",
+            "required": false,
+            "in": "query",
+            "description": "Only affects order metrics; default CUSTOMER_APP",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "CUSTOMER_APP",
+                "STAFF_PHONE"
+              ]
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100000,
+              "default": 1,
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/Object"
+                }
+              ]
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25,
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/Object"
+                }
+              ]
+            }
+          },
+          {
+            "name": "sort",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "taps",
+              "type": "string",
+              "enum": [
+                "taps",
+                "views",
+                "orders",
+                "quantity"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnalyticsProductPageDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Owner: most tapped/viewed/ordered products; cancelled orders excluded",
+        "tags": [
+          "analytics"
+        ]
+      }
+    },
+    "/api/v1/analytics/locations": {
+      "get": {
+        "operationId": "AnalyticsController_locations_v1",
+        "parameters": [
+          {
+            "name": "fromDate",
+            "required": false,
+            "in": "query",
+            "description": "Ashgabat calendar date; defaults to last 30 days inclusive",
+            "schema": {
+              "example": "2026-01-01",
+              "type": "string"
+            }
+          },
+          {
+            "name": "toDate",
+            "required": false,
+            "in": "query",
+            "description": "Inclusive calendar date; maximum range 1096 days",
+            "schema": {
+              "example": "2027-12-31",
+              "type": "string"
+            }
+          },
+          {
+            "name": "source",
+            "required": false,
+            "in": "query",
+            "description": "Only affects order metrics; default CUSTOMER_APP",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "CUSTOMER_APP",
+                "STAFF_PHONE"
+              ]
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100000,
+              "default": 1,
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/Object"
+                }
+              ]
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25,
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/Object"
+                }
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnalyticsLocationPageDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Owner: order demand by snapshotted district and approximate 0.01 degree map cell",
+        "tags": [
+          "analytics"
+        ]
+      }
     }
   },
   "info": {
@@ -8495,6 +9081,81 @@
           "quantity"
         ]
       },
+      "DeliverySlotsRequestDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CreateOrderItemDto"
+            }
+          }
+        },
+        "required": [
+          "items"
+        ]
+      },
+      "DeliverySlotResponseDto": {
+        "type": "object",
+        "properties": {
+          "scheduledDeliveryAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "The offered exact delivery time. Legacy window fields are retained for installed clients."
+          },
+          "deliveryWindowStartAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "deliveryWindowEndAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "preparationStartsAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "deliveryWindowStartAt",
+          "deliveryWindowEndAt",
+          "preparationStartsAt"
+        ]
+      },
+      "DeliverySlotsResponseDto": {
+        "type": "object",
+        "properties": {
+          "serverTime": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "timezone": {
+            "type": "string",
+            "example": "Asia/Ashgabat"
+          },
+          "slotMinutes": {
+            "type": "number",
+            "example": 60
+          },
+          "preparationLeadMinutes": {
+            "type": "number",
+            "minimum": 30
+          },
+          "slots": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DeliverySlotResponseDto"
+            }
+          }
+        },
+        "required": [
+          "serverTime",
+          "timezone",
+          "slotMinutes",
+          "preparationLeadMinutes",
+          "slots"
+        ]
+      },
       "RequestedOrderGiftDto": {
         "type": "object",
         "properties": {
@@ -8516,6 +9177,21 @@
       "QuoteOrderDto": {
         "type": "object",
         "properties": {
+          "scheduledDeliveryAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "An offered same-day delivery time, for example 17:00 Asia/Ashgabat. Send this alone; the legacy window pair remains accepted for installed clients."
+          },
+          "deliveryWindowStartAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Start of an offered same-day delivery window. Omit both times for immediate delivery."
+          },
+          "deliveryWindowEndAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "End of the selected delivery window; must be paired with deliveryWindowStartAt."
+          },
           "items": {
             "type": "array",
             "items": {
@@ -8800,6 +9476,21 @@
       "CreateOrderDto": {
         "type": "object",
         "properties": {
+          "scheduledDeliveryAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "An offered same-day delivery time, for example 17:00 Asia/Ashgabat. Send this alone; the legacy window pair remains accepted for installed clients."
+          },
+          "deliveryWindowStartAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Start of an offered same-day delivery window. Omit both times for immediate delivery."
+          },
+          "deliveryWindowEndAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "End of the selected delivery window; must be paired with deliveryWindowStartAt."
+          },
           "idempotencyKey": {
             "type": "string",
             "format": "uuid",
@@ -9351,6 +10042,35 @@
       "OrderResponseDto": {
         "type": "object",
         "properties": {
+          "scheduledDeliveryAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "Selected delivery time; null for ASAP orders."
+          },
+          "deliveryWindowStartAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "deliveryWindowEndAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "preparationStartsAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "isPreparationPending": {
+            "type": "boolean",
+            "description": "Server-clock verdict; planned orders cannot be packed before preparation starts. Receipts print immediately."
+          },
+          "isDeliveryWindowPending": {
+            "type": "boolean",
+            "description": "Server-computed: delivery cannot be completed before the selected window starts"
+          },
           "id": {
             "type": "string",
             "format": "uuid"
@@ -9781,6 +10501,21 @@
       "CreateAssistedOrderDto": {
         "type": "object",
         "properties": {
+          "scheduledDeliveryAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "An offered same-day delivery time, for example 17:00 Asia/Ashgabat. Send this alone; the legacy window pair remains accepted for installed clients."
+          },
+          "deliveryWindowStartAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Start of an offered same-day delivery window. Omit both times for immediate delivery."
+          },
+          "deliveryWindowEndAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "End of the selected delivery window; must be paired with deliveryWindowStartAt."
+          },
           "idempotencyKey": {
             "type": "string",
             "format": "uuid",
@@ -10603,6 +11338,34 @@
         },
         "required": [
           "courierId",
+          "version"
+        ]
+      },
+      "UpdateOrderDeliveryFeeDto": {
+        "type": "object",
+        "properties": {
+          "deliveryFee": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 10000,
+            "multipleOf": 0.01,
+            "description": "Corrected delivery fee in TMT; total is calculated by the server"
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 5,
+            "maxLength": 200,
+            "description": "Reason for the administrator correction"
+          },
+          "version": {
+            "type": "number",
+            "minimum": 1,
+            "description": "Optimistic-lock version returned by the API"
+          }
+        },
+        "required": [
+          "deliveryFee",
+          "reason",
           "version"
         ]
       },
@@ -12440,6 +13203,16 @@
             "format": "date-time",
             "nullable": true
           },
+          "otpCode": {
+            "type": "string",
+            "nullable": true,
+            "description": "Owner-only active OTP; omitted for all other roles"
+          },
+          "otpExpiresAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
           "user": {
             "nullable": true,
             "type": "object",
@@ -12514,6 +13287,25 @@
           "limit",
           "total",
           "summary"
+        ]
+      },
+      "LoginAttemptOtpResponseDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "nullable": true,
+            "description": "Active one-time code; null after use, expiry or replacement"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        },
+        "required": [
+          "code",
+          "expiresAt"
         ]
       },
       "StaffWorkCountResponseDto": {
@@ -17145,6 +17937,784 @@
           "storeUrl",
           "version",
           "publishedConfirmed"
+        ]
+      },
+      "AnalyticsEventDto": {
+        "type": "object",
+        "properties": {
+          "eventId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Stable event UUID, reused on retries"
+          },
+          "sessionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "APP_OPEN",
+              "SCREEN_VIEW",
+              "CAFE_VIEW",
+              "CATEGORY_VIEW",
+              "PRODUCT_TAP",
+              "PRODUCT_VIEW",
+              "SEARCH",
+              "CART_ADD",
+              "CART_REMOVE",
+              "CART_VIEW",
+              "CART_CLEAR",
+              "CHECKOUT_START",
+              "CHECKOUT_ERROR",
+              "FAVORITE_ADD",
+              "FAVORITE_REMOVE",
+              "BANNER_TAP",
+              "NOTIFICATION_OPEN"
+            ]
+          },
+          "occurredAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "UTC occurrence time, up to 30 days offline and 5 minutes ahead"
+          },
+          "screen": {
+            "type": "string",
+            "maxLength": 60,
+            "description": "Stable screen key, never route arguments or user text"
+          },
+          "productId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "variantId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "categoryId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "cafeId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "bannerId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "searchQuery": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "quantity": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 999
+          },
+          "resultCount": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100000
+          },
+          "errorCode": {
+            "type": "string",
+            "enum": [
+              "NETWORK",
+              "VALIDATION",
+              "UNAVAILABLE",
+              "UNKNOWN"
+            ]
+          }
+        },
+        "required": [
+          "eventId",
+          "sessionId",
+          "type",
+          "occurredAt"
+        ]
+      },
+      "AnalyticsBatchDto": {
+        "type": "object",
+        "properties": {
+          "schemaVersion": {
+            "type": "number",
+            "enum": [
+              1
+            ],
+            "default": 1
+          },
+          "installationId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Random app-owned UUID, never FCM token or hardware ID"
+          },
+          "platform": {
+            "type": "string",
+            "enum": [
+              "ANDROID",
+              "IOS",
+              "WEB"
+            ]
+          },
+          "appVersion": {
+            "type": "string",
+            "maxLength": 40,
+            "example": "2.0.1+21"
+          },
+          "locale": {
+            "type": "string",
+            "maxLength": 20,
+            "example": "ru"
+          },
+          "events": {
+            "minItems": 1,
+            "maxItems": 50,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AnalyticsEventDto"
+            }
+          }
+        },
+        "required": [
+          "schemaVersion",
+          "installationId",
+          "platform",
+          "appVersion",
+          "locale",
+          "events"
+        ]
+      },
+      "AnalyticsAcceptedResponseDto": {
+        "type": "object",
+        "properties": {
+          "acceptedEventIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "inserted": {
+            "type": "number"
+          },
+          "duplicates": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "acceptedEventIds",
+          "inserted",
+          "duplicates"
+        ]
+      },
+      "AnalyticsEngagementResponseDto": {
+        "type": "object",
+        "properties": {
+          "events": {
+            "type": "number"
+          },
+          "installations": {
+            "type": "number"
+          },
+          "signedInUsers": {
+            "type": "number"
+          },
+          "sessions": {
+            "type": "number"
+          },
+          "firstEventAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        },
+        "required": [
+          "events",
+          "installations",
+          "signedInUsers",
+          "sessions",
+          "firstEventAt"
+        ]
+      },
+      "AnalyticsOrderMetricsDto": {
+        "type": "object",
+        "properties": {
+          "created": {
+            "type": "number"
+          },
+          "cancelled": {
+            "type": "number"
+          },
+          "accepted": {
+            "type": "number"
+          },
+          "customers": {
+            "type": "number"
+          },
+          "orderedFoodAmount": {
+            "type": "number"
+          },
+          "orderedDeliveryAmount": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "created",
+          "cancelled",
+          "accepted",
+          "customers",
+          "orderedFoodAmount",
+          "orderedDeliveryAmount"
+        ]
+      },
+      "AnalyticsEventCountDto": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "APP_OPEN",
+              "SCREEN_VIEW",
+              "CAFE_VIEW",
+              "CATEGORY_VIEW",
+              "PRODUCT_TAP",
+              "PRODUCT_VIEW",
+              "SEARCH",
+              "CART_ADD",
+              "CART_REMOVE",
+              "CART_VIEW",
+              "CART_CLEAR",
+              "CHECKOUT_START",
+              "CHECKOUT_ERROR",
+              "FAVORITE_ADD",
+              "FAVORITE_REMOVE",
+              "BANNER_TAP",
+              "NOTIFICATION_OPEN"
+            ]
+          },
+          "count": {
+            "type": "number"
+          },
+          "sessions": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "type",
+          "count",
+          "sessions"
+        ]
+      },
+      "AnalyticsDayDto": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string"
+          },
+          "events": {
+            "type": "number"
+          },
+          "installations": {
+            "type": "number"
+          },
+          "orders": {
+            "type": "number"
+          },
+          "cancelled": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "date",
+          "events",
+          "installations",
+          "orders",
+          "cancelled"
+        ]
+      },
+      "AnalyticsHourDto": {
+        "type": "object",
+        "properties": {
+          "weekday": {
+            "type": "number"
+          },
+          "hour": {
+            "type": "number"
+          },
+          "orders": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "weekday",
+          "hour",
+          "orders"
+        ]
+      },
+      "AnalyticsSearchDto": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string"
+          },
+          "count": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "query",
+          "count"
+        ]
+      },
+      "AnalyticsScreenDto": {
+        "type": "object",
+        "properties": {
+          "screen": {
+            "type": "string"
+          },
+          "views": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "screen",
+          "views"
+        ]
+      },
+      "AnalyticsVersionDto": {
+        "type": "object",
+        "properties": {
+          "platform": {
+            "type": "string",
+            "enum": [
+              "ANDROID",
+              "IOS",
+              "WEB"
+            ]
+          },
+          "appVersion": {
+            "type": "string"
+          },
+          "locale": {
+            "type": "string"
+          },
+          "installations": {
+            "type": "number"
+          },
+          "events": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "platform",
+          "appVersion",
+          "locale",
+          "installations",
+          "events"
+        ]
+      },
+      "AnalyticsOverviewResponseDto": {
+        "type": "object",
+        "properties": {
+          "periodStart": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "periodEnd": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "timeZone": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "CUSTOMER_APP",
+              "STAFF_PHONE"
+            ]
+          },
+          "engagement": {
+            "$ref": "#/components/schemas/AnalyticsEngagementResponseDto"
+          },
+          "orders": {
+            "$ref": "#/components/schemas/AnalyticsOrderMetricsDto"
+          },
+          "eventTypes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AnalyticsEventCountDto"
+            }
+          },
+          "daily": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AnalyticsDayDto"
+            }
+          },
+          "orderHours": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AnalyticsHourDto"
+            }
+          },
+          "searches": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AnalyticsSearchDto"
+            }
+          },
+          "screens": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AnalyticsScreenDto"
+            }
+          },
+          "appVersions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AnalyticsVersionDto"
+            }
+          }
+        },
+        "required": [
+          "periodStart",
+          "periodEnd",
+          "timeZone",
+          "source",
+          "engagement",
+          "orders",
+          "eventTypes",
+          "daily",
+          "orderHours",
+          "searches",
+          "screens",
+          "appVersions"
+        ]
+      },
+      "AnalyticsProductResponseDto": {
+        "type": "object",
+        "properties": {
+          "productId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "taps": {
+            "type": "number"
+          },
+          "views": {
+            "type": "number"
+          },
+          "cartAdds": {
+            "type": "number"
+          },
+          "favoriteAdds": {
+            "type": "number"
+          },
+          "orders": {
+            "type": "number"
+          },
+          "quantity": {
+            "type": "number"
+          },
+          "orderedLineAmount": {
+            "type": "number",
+            "description": "Order line amount before order-level discounts, excluding delivery; not received cash"
+          }
+        },
+        "required": [
+          "productId",
+          "name",
+          "taps",
+          "views",
+          "cartAdds",
+          "favoriteAdds",
+          "orders",
+          "quantity",
+          "orderedLineAmount"
+        ]
+      },
+      "AnalyticsProductPageDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AnalyticsProductResponseDto"
+            }
+          },
+          "page": {
+            "type": "number"
+          },
+          "hasMore": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "items",
+          "page",
+          "hasMore"
+        ]
+      },
+      "AnalyticsLocationResponseDto": {
+        "type": "object",
+        "properties": {
+          "welayat": {
+            "type": "string",
+            "nullable": true
+          },
+          "district": {
+            "type": "string",
+            "nullable": true
+          },
+          "latitudeCenter": {
+            "type": "number",
+            "nullable": true
+          },
+          "longitudeCenter": {
+            "type": "number",
+            "nullable": true
+          },
+          "orders": {
+            "type": "number"
+          },
+          "customers": {
+            "type": "number"
+          },
+          "orderedFoodAmount": {
+            "type": "number"
+          },
+          "orderedDeliveryAmount": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "welayat",
+          "district",
+          "latitudeCenter",
+          "longitudeCenter",
+          "orders",
+          "customers",
+          "orderedFoodAmount",
+          "orderedDeliveryAmount"
+        ]
+      },
+      "AnalyticsLocationPageDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AnalyticsLocationResponseDto"
+            }
+          },
+          "page": {
+            "type": "number"
+          },
+          "gridDegrees": {
+            "type": "number"
+          },
+          "hasMore": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "items",
+          "page",
+          "gridDegrees",
+          "hasMore"
+        ]
+      },
+      "AnalyticsStoredEventDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "eventId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "installationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "sessionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "userId": {
+            "type": "string",
+            "nullable": true
+          },
+          "actorRole": {
+            "type": "string",
+            "enum": [
+              "CUSTOMER",
+              "OPERATOR",
+              "COOK",
+              "COURIER",
+              "ACCOUNTANT",
+              "ADMIN",
+              "SUPER_ADMIN"
+            ],
+            "nullable": true
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "APP_OPEN",
+              "SCREEN_VIEW",
+              "CAFE_VIEW",
+              "CATEGORY_VIEW",
+              "PRODUCT_TAP",
+              "PRODUCT_VIEW",
+              "SEARCH",
+              "CART_ADD",
+              "CART_REMOVE",
+              "CART_VIEW",
+              "CART_CLEAR",
+              "CHECKOUT_START",
+              "CHECKOUT_ERROR",
+              "FAVORITE_ADD",
+              "FAVORITE_REMOVE",
+              "BANNER_TAP",
+              "NOTIFICATION_OPEN"
+            ]
+          },
+          "schemaVersion": {
+            "type": "number"
+          },
+          "platform": {
+            "type": "string",
+            "enum": [
+              "ANDROID",
+              "IOS",
+              "WEB"
+            ]
+          },
+          "appVersion": {
+            "type": "string"
+          },
+          "locale": {
+            "type": "string"
+          },
+          "screen": {
+            "type": "string",
+            "nullable": true
+          },
+          "productId": {
+            "type": "string",
+            "nullable": true
+          },
+          "productName": {
+            "type": "string",
+            "nullable": true
+          },
+          "variantId": {
+            "type": "string",
+            "nullable": true
+          },
+          "variantName": {
+            "type": "string",
+            "nullable": true
+          },
+          "categoryId": {
+            "type": "string",
+            "nullable": true
+          },
+          "categoryName": {
+            "type": "string",
+            "nullable": true
+          },
+          "cafeId": {
+            "type": "string",
+            "nullable": true
+          },
+          "cafeName": {
+            "type": "string",
+            "nullable": true
+          },
+          "bannerId": {
+            "type": "string",
+            "nullable": true
+          },
+          "searchQuery": {
+            "type": "string",
+            "nullable": true
+          },
+          "errorCode": {
+            "type": "string",
+            "nullable": true
+          },
+          "quantity": {
+            "type": "number",
+            "nullable": true
+          },
+          "resultCount": {
+            "type": "number",
+            "nullable": true
+          },
+          "occurredAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "receivedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "eventId",
+          "installationId",
+          "sessionId",
+          "userId",
+          "actorRole",
+          "type",
+          "schemaVersion",
+          "platform",
+          "appVersion",
+          "locale",
+          "screen",
+          "productId",
+          "productName",
+          "variantId",
+          "variantName",
+          "categoryId",
+          "categoryName",
+          "cafeId",
+          "cafeName",
+          "bannerId",
+          "searchQuery",
+          "errorCode",
+          "quantity",
+          "resultCount",
+          "occurredAt",
+          "receivedAt"
+        ]
+      },
+      "AnalyticsEventPageDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AnalyticsStoredEventDto"
+            }
+          },
+          "nextCursor": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "items",
+          "nextCursor"
         ]
       }
     }

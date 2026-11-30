@@ -1,3 +1,4 @@
+import { translateUiText as i18nText } from "../../../shared/i18n/text.ts";
 import type { components } from "@alowalow/api-contract";
 
 export type CourierLocationInput =
@@ -56,8 +57,8 @@ export function toCourierLocationInput(
 
 export function courierLocationErrorMessage(errorCode: number) {
   return errorCode === 1
-    ? "Доступ к геолокации запрещён. Разрешите его в настройках браузера."
-    : "Не удалось получить свежую GPS-точку.";
+    ? i18nText("Доступ к геолокации запрещён. Разрешите его в настройках браузера.")
+    : i18nText("Не удалось получить свежую GPS-точку.");
 }
 
 export async function stopCourierLocationSession({

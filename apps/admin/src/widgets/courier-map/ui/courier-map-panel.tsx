@@ -1,3 +1,4 @@
+import { useI18n, translateUiText as i18nText, presentationLocale } from "@/src/shared/i18n";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router";
 import {
@@ -25,11 +26,12 @@ const CourierMapCanvas = lazy(() => import("./courier-map-canvas"));
 const ACCESS_ROLES = new Set(["OPERATOR", "ADMIN", "SUPER_ADMIN"]);
 
 function formatLocationTime(value?: string) {
-  if (!value) return "Нет GPS";
-  return `GPS ${new Intl.DateTimeFormat("ru-RU", { hour: "2-digit", minute: "2-digit" }).format(new Date(value))}`;
+  if (!value) return i18nText("Нет GPS");
+  return `GPS ${new Intl.DateTimeFormat(presentationLocale(), { hour: "2-digit", minute: "2-digit" }).format(new Date(value))}`;
 }
 
 export function CourierMapPanel() {
+  const { translateMessage: i18nText } = useI18n();
   const { session, ready, logout } = useSession();
   const dispatch = useDispatchSnapshot();
   const liveState = useDispatchLiveUpdates();
@@ -114,11 +116,11 @@ export function CourierMapPanel() {
       <aside className="dispatch-card live-dispatch">
         <div className="section-head compact">
           <div>
-            <h2>Курьеры на карте</h2>
-            <p>Подключаем защищённую сессию</p>
+            <h2>{i18nText("Курьеры на карте")}</h2>
+            <p>{i18nText("Подключаем защищённую сессию")}</p>
           </div>
         </div>
-        <div className="map-loading">Проверяем сессию…</div>
+        <div className="map-loading">{i18nText("Проверяем сессию…")}</div>
       </aside>
     );
   }
@@ -128,13 +130,13 @@ export function CourierMapPanel() {
       <aside className="dispatch-card live-dispatch">
         <div className="section-head compact">
           <div>
-            <h2>Курьеры на карте</h2>
-            <p>Войдите как оператор или администратор</p>
+            <h2>{i18nText("Курьеры на карте")}</h2>
+            <p>{i18nText("Войдите как оператор или администратор")}</p>
           </div>
         </div>
         <OtpLoginCard
-          title="Подключить живую карту"
-          description="Доступ защищён ролью сотрудника."
+          title={i18nText("Подключить живую карту")}
+          description={i18nText("Доступ защищён ролью сотрудника.")}
         />
       </aside>
     );
@@ -145,20 +147,17 @@ export function CourierMapPanel() {
       <aside className="dispatch-card live-dispatch">
         <div className="section-head compact">
           <div>
-            <h2>Карта диспетчера</h2>
-            <p>Недостаточно прав</p>
+            <h2>{i18nText("Карта диспетчера")}</h2>
+            <p>{i18nText("Недостаточно прав")}</p>
           </div>
         </div>
         <div className="map-message">
-          Карта клиентов доступна только оператору и администраторам.
-          {session.user.role === "COURIER" && (
+          {i18nText("Карта клиентов доступна только оператору и администраторам.")}{session.user.role === "COURIER" && (
             <a data-testid="dispatch-open-courier" href="/courier">
-              Открыть экран курьера →
-            </a>
+              {i18nText("Открыть экран курьера →")}</a>
           )}
           <button className="text-button" onClick={() => void logout()}>
-            Выйти
-          </button>
+            {i18nText("Выйти")}</button>
         </div>
       </aside>
     );
@@ -167,7 +166,7 @@ export function CourierMapPanel() {
   if (dispatch.isPending) {
     return (
       <aside className="dispatch-card live-dispatch">
-        <div className="map-loading">Получаем курьеров и точки доставки…</div>
+        <div className="map-loading">{i18nText("Получаем курьеров и точки доставки…")}</div>
       </aside>
     );
   }
@@ -177,22 +176,21 @@ export function CourierMapPanel() {
       <aside className="dispatch-card live-dispatch">
         <div className="section-head compact">
           <div>
-            <h2>Курьеры на карте</h2>
-            <p>Нет соединения с сервером</p>
+            <h2>{i18nText("Курьеры на карте")}</h2>
+            <p>{i18nText("Нет соединения с сервером")}</p>
           </div>
         </div>
         <div className="map-message">
           <p>
             {dispatch.error instanceof Error
               ? dispatch.error.message
-              : "Не удалось загрузить карту"}
+              : i18nText("Не удалось загрузить карту")}
           </p>
           <button
             className="secondary-button"
             onClick={() => void dispatch.refetch()}
           >
-            Повторить
-          </button>
+            {i18nText("Повторить")}</button>
         </div>
       </aside>
     );
@@ -205,13 +203,13 @@ export function CourierMapPanel() {
     >
       <div className="dispatch-toolbar">
         <label className="dispatch-name-filter">
-          <span>Показать на карте</span>
+          <span>{i18nText("Показать на карте")}</span>
           <select
             data-testid="dispatch-courier-filter"
             value={selected?.id ?? ""}
             onChange={(event) => selectCourier(event.target.value || null)}
           >
-            <option value="">Все курьеры ({couriers.length})</option>
+            <option value="">{i18nText("Все курьеры (")}{couriers.length})</option>
             {couriers.map((courier) => (
               <option value={courier.id} key={courier.id}>
                 {courierName(courier)}
@@ -231,20 +229,20 @@ export function CourierMapPanel() {
             })
           }
         >
-          {showRoutes ? "Скрыть маршруты" : "Показать маршруты"}
+          {showRoutes ? i18nText("Скрыть маршруты") : i18nText("Показать маршруты")}
         </button>
         <div className="dispatch-toolbar-end">
           <span className="dispatch-live-label" role="status">
             {liveState === "live"
-              ? "● В эфире"
+              ? i18nText("● В эфире")
               : liveState === "connecting"
-                ? "Подключение…"
-                : "Обновление каждые 30 с"}
+                ? i18nText("Подключение…")
+                : i18nText("Обновление каждые 30 с")}
           </span>
           <button
             className="square-button"
             data-testid="dispatch-refresh-map"
-            aria-label="Обновить карту"
+            aria-label={i18nText("Обновить карту")}
             disabled={dispatch.isFetching}
             onClick={() => {
               void dispatch.refetch();
@@ -264,29 +262,28 @@ export function CourierMapPanel() {
             aria-controls="dispatch-courier-drawer"
             onClick={() => setDrawerOpen(!drawerOpen)}
           >
-            Курьеры · {couriers.length}
+            {i18nText("Курьеры ·")}{couriers.length}
           </button>
         </div>
       </div>
       <div className={`dispatch-map-layout ${drawerOpen ? "drawer-open" : ""}`}>
         <div className="dispatch-map-surface">
           <div className="dispatch-map-caption">
-            <strong>{selected ? courierName(selected) : "Все курьеры"}</strong>
+            <strong>{selected ? courierName(selected) : i18nText("Все курьеры")}</strong>
             <span>
               {selected
                 ? courierWorkLabel(selected)
-                : `В заказе: ${counts.busy} · свободных на линии: ${counts.freeOnline}`}
+                : i18nText("В заказе: {p0} · свободных на линии: {p1}", { p0: counts.busy, p1: counts.freeOnline })}
             </span>
             <button
               className="text-button"
               data-testid="dispatch-fit-map"
               onClick={() => setFitRevision((value) => value + 1)}
             >
-              Вместить в карту
-            </button>
+              {i18nText("Вместить в карту")}</button>
           </div>
           <Suspense
-            fallback={<div className="map-loading">Загружаем карту…</div>}
+            fallback={<div className="map-loading">{i18nText("Загружаем карту…")}</div>}
           >
             <CourierMapCanvas
               branches={branches}
@@ -301,21 +298,22 @@ export function CourierMapPanel() {
           </Suspense>
           <div className="dispatch-map-footer">
             <span>
-              <i className="dispatch-legend-courier" /> Курьер · нажмите для
-              деталей
-            </span>
+              <i className="dispatch-legend-courier" /> {i18nText("Курьер · нажмите для деталей")}</span>
             <span>
-              <i className="dispatch-legend-branch" /> Филиал
-            </span>
-            <span>Один цвет — курьер, его линия и заказы</span>
+              <i className="dispatch-legend-branch" /> {i18nText("Филиал")}</span>
+            <span>{i18nText("Один цвет — курьер, его линия и заказы")}</span>
             <span>
-              GPS у {locationCoverage.located} из {locationCoverage.total}
+              {i18nText("GPS есть у {located} из {total} курьеров", {
+                located: locationCoverage.located,
+                total: locationCoverage.total,
+              })}
             </span>
           </div>
           {selected && !selected.location && (
             <p className="dispatch-map-notice" role="status">
-              У {courierName(selected)} нет GPS. Показаны адреса заказов;
-              положение курьера неизвестно.
+              {i18nText("У курьера {name} нет GPS. Показаны адреса заказов; положение курьера неизвестно.", {
+                name: courierName(selected),
+              })}
             </p>
           )}
           {showRoutes && (
@@ -326,14 +324,14 @@ export function CourierMapPanel() {
             >
               {selected
                 ? courierRoute.isPending
-                  ? "Строим дорожный маршрут…"
+                  ? i18nText("Строим дорожный маршрут…")
                   : courierRoute.data?.routingStatus === "READY" &&
                       courierRoute.data.route
-                    ? `${(courierRoute.data.route.distanceMeters / 1000).toFixed(1)} км · ~${Math.max(1, Math.ceil(courierRoute.data.route.durationSeconds / 60))} мин`
+                    ? i18nText("{p0} км · ~{p1} мин", { p0: (courierRoute.data.route.distanceMeters / 1000).toFixed(1), p1: Math.max(1, Math.ceil(courierRoute.data.route.durationSeconds / 60)) })
                     : courierRoute.data?.routingStatus === "NO_STOPS"
-                      ? "Нет активных точек маршрута."
-                      : "Маршрут недоступен. Адреса заказов сохранены."
-                : `${routeOverlays.filter(({ route }) => route.routingStatus === "READY").length} из ${counts.busy} маршрутов показано${overviewRoutes.isPending ? " · загружаем остальные…" : " · без актуального GPS маршрут недоступен"}`}
+                      ? i18nText("Нет активных точек маршрута.")
+                      : i18nText("Маршрут недоступен. Адреса заказов сохранены.")
+                : i18nText("{p0} из {p1} маршрутов показано{p2}", { p0: routeOverlays.filter(({ route }) => route.routingStatus === "READY").length, p1: counts.busy, p2: overviewRoutes.isPending ? " · загружаем остальные…" : " · без актуального GPS маршрут недоступен" })}
             </div>
           )}
         </div>
@@ -341,7 +339,7 @@ export function CourierMapPanel() {
           <section
             className="dispatch-courier-drawer"
             id="dispatch-courier-drawer"
-            aria-label="Список курьеров"
+            aria-label={i18nText("Список курьеров")}
             data-testid="dispatch-courier-drawer"
             onKeyDown={(event) => {
               if (event.key === "Escape") {
@@ -353,14 +351,14 @@ export function CourierMapPanel() {
             <header className="dispatch-drawer-header">
               <div>
                 <h2>
-                  Курьеры <span>{couriers.length}</span>
+                  {i18nText("Курьеры")}<span>{couriers.length}</span>
                 </h2>
-                <p>Выберите имя, чтобы увидеть заказы</p>
+                <p>{i18nText("Выберите имя, чтобы увидеть заказы")}</p>
               </div>
               <button
                 className="square-button"
                 data-testid="dispatch-close-drawer"
-                aria-label="Скрыть список курьеров"
+                aria-label={i18nText("Скрыть список курьеров")}
                 onClick={() => {
                   setDrawerOpen(false);
                   drawerToggle.current?.focus();
@@ -375,16 +373,14 @@ export function CourierMapPanel() {
               aria-pressed={!selected}
               onClick={() => selectCourier(null)}
             >
-              <strong>Все курьеры</strong>
+              <strong>{i18nText("Все курьеры")}</strong>
               <span>
-                {counts.online} на линии · {counts.busy} в заказе
-              </span>
+                {counts.online} {i18nText("на линии ·")}{counts.busy} {i18nText("в заказе")}</span>
             </button>
             <div className="dispatch-drawer-list">
               {!couriers.length && (
                 <p className="dispatch-detail-notice">
-                  Активных курьеров пока нет.
-                </p>
+                  {i18nText("Активных курьеров пока нет.")}</p>
               )}
               {couriers.map((courier, index) => {
                 const expanded =
@@ -421,7 +417,7 @@ export function CourierMapPanel() {
                           <i
                             className={`presence-dot ${courier.presence.toLowerCase()}`}
                           />
-                          {courierPresenceLabels[courier.presence]} ·{" "}
+                          {i18nText(courierPresenceLabels[courier.presence])} ·{" "}
                           {formatLocationTime(courier.location?.recordedAt)}
                         </small>
                       </span>
@@ -445,14 +441,9 @@ export function CourierMapPanel() {
                 data-testid="dispatch-location-coverage"
               >
                 <summary data-testid="dispatch-gps-help-toggle">
-                  Без GPS: {locationCoverage.missing.length} · подробнее
-                </summary>
+                  {i18nText("Без GPS:")}{locationCoverage.missing.length} {i18nText("· подробнее")}</summary>
                 <p>
-                  {locationCoverage.missing.map(courierName).join(", ")}. Координаты
-                  поступают из приложения курьера во время смены. Если точка не
-                  появляется, проверьте разрешение на геолокацию и интернет в
-                  приложении.
-                </p>
+                  {locationCoverage.missing.map(courierName).join(", ")}{i18nText(". Координаты поступают из приложения курьера во время смены. Если точка не появляется, проверьте разрешение на геолокацию и интернет в приложении.")}</p>
               </details>
             )}
           </section>

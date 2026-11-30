@@ -43,7 +43,7 @@ describe("role-wide admin page access", () => {
     }).compile();
     app = moduleRef.createNestApplication();
     configureApp(app);
-    await app.init();
+    await app.listen(0, "127.0.0.1");
 
     prisma = app.get(PrismaService);
     const jwt = app.get(JwtService);

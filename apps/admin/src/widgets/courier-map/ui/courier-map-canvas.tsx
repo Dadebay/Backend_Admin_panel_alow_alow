@@ -1,3 +1,4 @@
+import { useI18n } from "@/src/shared/i18n";
 import { Fragment, useEffect, useRef } from "react";
 import {
   CircleMarker,
@@ -122,6 +123,7 @@ export default function CourierMapCanvas({
   fitRevision: number;
   onSelectCourier: (id: string) => void;
 }) {
+  const { translateMessage: i18nText } = useI18n();
   const stopGroups = showStops
     ? couriers.map((courier) => ({
         courier,
@@ -217,9 +219,9 @@ export default function CourierMapCanvas({
             weight: 3,
           }}
         >
-          <Tooltip direction="top">Филиал · {branch.name}</Tooltip>
+          <Tooltip direction="top">{i18nText("Филиал ·")}{branch.name}</Tooltip>
           <Popup>
-            <strong>Филиал · {branch.name}</strong>
+            <strong>{i18nText("Филиал ·")}{branch.name}</strong>
             <br />
             {branch.address}
           </Popup>
@@ -247,7 +249,7 @@ export default function CourierMapCanvas({
               <span style={{ color }}>#{order.number}</span>
             </Tooltip>
             <Popup>
-              <strong>Заказ #{order.number}</strong>
+              <strong>{i18nText("Заказ #")}{order.number}</strong>
               <br />
               {order.address}
               <br />

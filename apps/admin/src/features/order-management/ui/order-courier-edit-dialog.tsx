@@ -1,3 +1,4 @@
+import { useI18n } from "@/src/shared/i18n";
 import { useEffect } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm, useWatch } from "react-hook-form";
@@ -25,6 +26,7 @@ export function OrderCourierEditDialog({
   couriers: Courier[];
   onClose: () => void;
 }) {
+  const { translateMessage: i18nText } = useI18n();
   const actions = useOrderActions();
   const {
     register,
@@ -75,14 +77,14 @@ export function OrderCourierEditDialog({
       >
         <header className="modal-head">
           <div>
-            <span className="eyebrow">РЕДАКТИРОВАНИЕ ЗАКАЗА</span>
+            <span className="eyebrow">{i18nText("РЕДАКТИРОВАНИЕ ЗАКАЗА")}</span>
             <h2 id="order-courier-edit-title">
-              Изменить курьера · #{order.number}
+              {i18nText("Изменить курьера · #")}{order.number}
             </h2>
           </div>
           <button
             type="button"
-            aria-label="Закрыть"
+            aria-label={i18nText("Закрыть")}
             disabled={actions.assignCourier.isPending}
             onClick={onClose}
           >
@@ -96,28 +98,26 @@ export function OrderCourierEditDialog({
           onSubmit={handleSubmit((values) => void submit(values))}
         >
           <label>
-            <span>Курьер</span>
+            <span>{i18nText("Курьер")}</span>
             <select
               data-testid="order-courier-edit-select"
               {...register("courierId")}
               aria-invalid={Boolean(errors.courierId)}
             >
-              <option value="">Выберите курьера</option>
+              <option value="">{i18nText("Выберите курьера")}</option>
               {couriers.map((courier) => (
                 <option key={courier.id} value={courier.id}>
-                  {personName(courier)} · {courier.courierOrders.length} в работе
-                </option>
+                  {personName(courier)} · {courier.courierOrders.length} {i18nText("в работе")}</option>
               ))}
             </select>
-            <FormFieldError message={errors.courierId?.message} />
+            <FormFieldError message={i18nText(errors.courierId?.message)} />
           </label>
 
           <p className="form-hint">
-            Изменение доступно только до того, как курьер начал доставку.
-          </p>
+            {i18nText("Изменение доступно только до того, как курьер начал доставку.")}</p>
           {actions.assignCourier.error && (
             <div className="inline-alert" role="alert">
-              {actions.assignCourier.error.message}
+              {i18nText(actions.assignCourier.error.message)}
             </div>
           )}
 
@@ -128,8 +128,7 @@ export function OrderCourierEditDialog({
               disabled={actions.assignCourier.isPending}
               onClick={onClose}
             >
-              Отмена
-            </button>
+              {i18nText("Отмена")}</button>
             <button
               type="submit"
               className="primary-button"
@@ -140,8 +139,8 @@ export function OrderCourierEditDialog({
               }
             >
               {actions.assignCourier.isPending
-                ? "Сохраняем…"
-                : "Сохранить курьера"}
+                ? i18nText("Сохраняем…")
+                : i18nText("Сохранить курьера")}
             </button>
           </div>
         </form>

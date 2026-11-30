@@ -4,7 +4,7 @@ import { JwtService } from "@nestjs/jwt";
 import { Test } from "@nestjs/testing";
 import { createHmac } from "node:crypto";
 import request from "supertest";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { AppModule } from "../src/app.module";
 import { configureApp } from "../src/bootstrap";
 import {
@@ -336,6 +336,7 @@ describe("backend security and critical workflow", () => {
     app = moduleRef.createNestApplication();
     configureApp(app);
     await app.init();
+    await app.listen(0, "127.0.0.1");
 
     prisma = app.get(PrismaService);
     jwt = app.get(JwtService);
@@ -4509,6 +4510,224 @@ describe("backend security and critical workflow", () => {
         .expect(403);
     },
   );
+
+  it("automatically includes active OTPs only in the owner's journal and audits the disclosure", async () => {
+    const phone = "+99365000301";
+    await request(server)
+      .post("/api/v1/auth/otp/request")
+      .send({ phone })
+      .expect(200);
+    const path = `/api/v1/staff/login-attempts?phone=${encodeURIComponent(phone)}&page=1&limit=25`;
+    const owner = await request(server)
+      .get(path)
+      .set(bearer(tokens.superAdmin))
+      .expect(200);
+    const ownerBody = owner.body as {
+      items: {
+        id: string;
+        otpCode?: string | null;
+        otpExpiresAt?: string | null;
+      }[];
+    };
+    expect(ownerBody.items[0].otpCode).toBe("1111");
+    expect(Date.parse(ownerBody.items[0].otpExpiresAt ?? "")).toBeGreaterThan(
+      Date.now(),
+    );
+    expect(owner.headers["cache-control"]).toBe("no-store");
+    const ordinary = await request(server)
+      .get(path)
+      .set(bearer(tokens.admin))
+      .expect(200);
+    const ordinaryBody = ordinary.body as { items: Record<string, unknown>[] };
+    for (const item of ordinaryBody.items) {
+      expect(item).not.toHaveProperty("otpCode");
+      expect(item).not.toHaveProperty("otpExpiresAt");
+    }
+    const audit = await prisma.auditLog.findFirstOrThrow({
+      where: {
+        actorId: users.superAdmin.id,
+        action: "auth.otp_viewed",
+        entityId: null,
+      },
+      orderBy: { createdAt: "desc" },
+    });
+    expect(audit.metadata).toEqual({
+      attemptIds: [ownerBody.items[0].id],
+      availableCount: 1,
+    });
+    await request(server)
+      .post("/api/v1/auth/otp/verify")
+      .send({ phone, code: "1111" })
+      .expect(200);
+    const used = await request(server)
+      .get(path)
+      .set(bearer(tokens.superAdmin))
+      .expect(200);
+    const usedBody = used.body as { items: { otpCode?: string | null }[] };
+    expect(usedBody.items.every((item) => item.otpCode === null)).toBe(true);
+  });
+
+  it("reveals only the matching active OTP to SUPER_ADMIN and audits without storing the code", async () => {
+    const phone = "+99365000301";
+    await request(server)
+      .post("/api/v1/auth/otp/request")
+      .send({ phone })
+      .expect(200);
+    const first = await prisma.loginAttempt.findFirstOrThrow({
+      where: { phone },
+      orderBy: { createdAt: "desc" },
+    });
+    const path = `/api/v1/staff/login-attempts/${first.id}/otp`;
+    await request(server).post(path).expect(401);
+    for (const role of [
+      "admin",
+      "operator",
+      "cook",
+      "courier",
+      "accountant",
+      "customer",
+    ] as const) {
+      await request(server).post(path).set(bearer(tokens[role])).expect(403);
+    }
+    const disclosed = await request(server)
+      .post(path)
+      .set(bearer(tokens.superAdmin))
+      .expect(200);
+    const disclosedBody = disclosed.body as {
+      code: string | null;
+      expiresAt: string | null;
+    };
+    expect(disclosedBody.code).toBe("1111");
+    expect(Date.parse(disclosedBody.expiresAt ?? "")).toBeGreaterThan(
+      Date.now(),
+    );
+    expect(disclosed.headers["cache-control"]).toBe("no-store");
+    const hash = createHmac("sha256", process.env.OTP_PEPPER!)
+      .update(phone)
+      .digest("hex");
+    const key = `alowalow:otp:challenge:${hash}`;
+    expect(await redis.hGet(key, "encryptedCode")).not.toBe("1111");
+    expect(await redis.hGet(key, "code")).toBeNull();
+    const audit = await prisma.auditLog.findFirstOrThrow({
+      where: { entityId: first.id, action: "auth.otp_viewed" },
+    });
+    expect(audit.actorId).toBe(users.superAdmin.id);
+    expect(audit.metadata).toEqual({ available: true });
+
+    // A replacement code must never be returned for an older login record.
+    await request(server)
+      .post("/api/v1/auth/otp/request")
+      .send({ phone })
+      .expect(200);
+    await request(server)
+      .post(path)
+      .set(bearer(tokens.superAdmin))
+      .expect(200)
+      .expect({ code: null, expiresAt: null });
+    const second = await prisma.loginAttempt.findFirstOrThrow({
+      where: { phone },
+      orderBy: { createdAt: "desc" },
+    });
+    await request(server)
+      .post(`/api/v1/staff/login-attempts/${second.id}/otp`)
+      .set(bearer(tokens.superAdmin))
+      .expect(200)
+      .expect((response) =>
+        expect((response.body as { code: string | null }).code).toBe("1111"),
+      );
+    await request(server)
+      .post("/api/v1/auth/otp/verify")
+      .send({ phone, code: "1111" })
+      .expect(200);
+    await request(server)
+      .post(`/api/v1/staff/login-attempts/${second.id}/otp`)
+      .set(bearer(tokens.superAdmin))
+      .expect(200)
+      .expect({ code: null, expiresAt: null });
+    expect(await redis.hGet(key, "encryptedCode")).toBeNull();
+
+    await request(server)
+      .post("/api/v1/staff/login-attempts/not-a-uuid/otp")
+      .set(bearer(tokens.superAdmin))
+      .expect(400);
+    await request(server)
+      .post(
+        "/api/v1/staff/login-attempts/00000000-0000-4000-8000-000000000000/otp",
+      )
+      .set(bearer(tokens.superAdmin))
+      .expect(404);
+  });
+
+  it("does not disclose expired, cancelled or locked OTP challenges", async () => {
+    const phone = "+99365000301";
+    const hash = createHmac("sha256", process.env.OTP_PEPPER!)
+      .update(phone)
+      .digest("hex");
+    const key = `alowalow:otp:challenge:${hash}`;
+    for (const invalidate of ["expire", "cancel", "lock"] as const) {
+      await request(server)
+        .post("/api/v1/auth/otp/request")
+        .send({ phone })
+        .expect(200);
+      const attempt = await prisma.loginAttempt.findFirstOrThrow({
+        where: { phone },
+        orderBy: { createdAt: "desc" },
+      });
+      if (invalidate === "expire")
+        await redis.evalNumber(
+          'return redis.call("PEXPIRE", KEYS[1], 0)',
+          [key],
+          [],
+        );
+      if (invalidate === "cancel") await otp.cancel(phone, attempt.id);
+      if (invalidate === "lock")
+        for (let i = 0; i < 5; i++) await otp.verify(phone, "999999");
+      await request(server)
+        .post(`/api/v1/staff/login-attempts/${attempt.id}/otp`)
+        .set(bearer(tokens.superAdmin))
+        .expect(200)
+        .expect({ code: null, expiresAt: null });
+    }
+  });
+
+  it("fails closed when OTP inspection cannot be audited or decrypted", async () => {
+    const phone = "+99365000301";
+    await request(server)
+      .post("/api/v1/auth/otp/request")
+      .send({ phone })
+      .expect(200);
+    const attempt = await prisma.loginAttempt.findFirstOrThrow({
+      where: { phone },
+      orderBy: { createdAt: "desc" },
+    });
+    const path = `/api/v1/staff/login-attempts/${attempt.id}/otp`;
+    const audit = vi
+      .spyOn(prisma.auditLog, "create")
+      .mockRejectedValueOnce(new Error("simulated audit outage"));
+    try {
+      const response = await request(server)
+        .post(path)
+        .set(bearer(tokens.superAdmin))
+        .expect(500);
+      expect(response.body).not.toHaveProperty("code");
+    } finally {
+      audit.mockRestore();
+    }
+    const hash = createHmac("sha256", process.env.OTP_PEPPER!)
+      .update(phone)
+      .digest("hex");
+    await redis.evalNumber(
+      'return redis.call("HSET", KEYS[1], "encryptedCode", ARGV[1])',
+      [`alowalow:otp:challenge:${hash}`],
+      [Buffer.alloc(40).toString("base64url")],
+    );
+    const response = await request(server)
+      .post(path)
+      .set(bearer(tokens.superAdmin))
+      .expect(503);
+    expect(response.body).not.toHaveProperty("code");
+    await otp.cancel(phone, attempt.id);
+  });
 
   it("allows repeated OTP requests without exposing codes outside development", async () => {
     const responses = [];

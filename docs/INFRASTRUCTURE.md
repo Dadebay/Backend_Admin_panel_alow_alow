@@ -5,7 +5,7 @@ infrastructure. It records names, responsibilities and recovery procedures,
 never secret values. Update it in the same commit whenever a host, public URL,
 port, service, volume, GitHub setting, registry or deployment branch changes.
 
-Last audited: 2026-09-12.
+Last audited: 2026-11-30 17:18 Asia/Ashgabat (delivery-hour admin release; topology unchanged).
 
 ## Current answer: production only
 
@@ -325,8 +325,9 @@ was transferred over the existing ED25519 SSH access. No registry credential
 was stored on the VDS. A local Compose override sets `pull_policy: never` only
 for API, migration and admin; `.release.previous.env` remains the rollback
 manifest. Migration and every Compose health check passed before Nginx reload.
-The active `.release.env` temporarily references the three
-`alowalow-local-*:sha-890703c...` images. The next successful standard GitHub
+At that historical switch, `.release.env` referenced the three
+`alowalow-local-*:sha-890703c...` images. The current references are recorded
+in the dated release section below. The next successful standard GitHub
 deploy will replace those references with GHCR digests. This is an audited
 one-release fallback, not the new automatic deployment design; a stable
 domestic runner or Telecom-approved inbound transport is still required.
@@ -394,6 +395,17 @@ map integration remains in `docs/MOBILE_MAP_AND_ROUTING.md`.
 
 ## Local courier-road demonstration — 2026-09-12
 
+For the current local database snapshot used by admin/mobile testing, see
+[`LOCAL_DATABASE_REFRESH.md`](LOCAL_DATABASE_REFRESH.md). As of 2026-11-29,
+the local API on port 4000 reads `alofood_local_20261129220055` in the existing
+PostgreSQL Docker volume and uses local Redis DB 1. The admin is on port 5173;
+the connected Android phone reaches port 4000 through an ADB USB reverse tunnel.
+The earlier `alofood` database and a private pre-refresh dump are retained.
+
+Local `docker-compose.yml` pulls the pinned MinIO server and client images from
+Docker Hub (`minio/minio` and `minio/mc`). The former Quay image references
+returned HTTP 401 on 2026-11-21; the image digests remain unchanged.
+
 The user requested a live local map demonstration, including road lines. Docker
 Desktop was recovered from an unresponsive VM and the existing ignored
 Turkmenistan graph is served by `alowalow-routing-routing-1` from
@@ -410,3 +422,94 @@ and PID files are under `/tmp/a7-courier-map-live/`; the demo runner is
 left running for the user's interactive demonstration. Stop only this demo's
 Node process, its native database/Redis and the `alowalow-routing` Compose
 project when the user finishes; do not stop workstation printing.
+
+## Backend-only release — 2026-11-30 12:28
+
+Re-audited at 12:28 Asia/Ashgabat. The API and migration image references are
+`alowalow-local-api:sha-619d184ce7ced635cef77f51c33c78cbec7a8cee` and
+`alowalow-local-migration:sha-619d184ce7ced635cef77f51c33c78cbec7a8cee`.
+At that switch the admin remained
+`alowalow-local-admin:sha-c55c6c6f608f17d8c35239551ffd809bf5a82e8d`
+and its container was not replaced. The documented authenticated workstation
+archive fallback was used for this authorized backend-only release.
+`.release.env` promotes only API/migration references; `.release.previous.env`
+retains the previous working release. Runtime env, all other container IDs,
+hosts, ports, private networks and persistent volumes are unchanged.
+
+A verified full off-host recovery copy now exists on the owner's Mac Desktop at
+`/Users/dadebay/Desktop/A7-tagam-Production-Backup_2026-11-30_11-42-00`,
+with a fresher pre-switch dump in `Son-Veriler_Backend-Gecisi-Oncesi`.
+Both dumps passed isolated restore checks; every current S3 object is covered.
+This one-time private backup does not establish automated encrypted retention
+or external monitoring. Details: `BACKEND_PRODUCTION_RELEASE_2026-11-30.md`.
+
+## Current admin release — 2026-11-30 14:15
+
+The owner subsequently authorized publishing the current operations admin.
+Its image is now
+`alowalow-local-admin:sha-2dd0cc5d017a5a9d44c703691cbf4f28a5a65931`.
+The API/migration release references remain `619d184`; every non-admin
+container ID, runtime env hash, port, network and persistent volume was
+preserved. No migration or production-data mutation was performed.
+
+The documented authenticated workstation archive fallback built the immutable
+Linux amd64 static Nginx image from an isolated source snapshot. Only admin
+was replaced with Compose `--no-deps`; no application build ran on the VDS.
+The tested image fingerprint and all 68 static-file hashes matched after
+transfer. Public HTTPS serves the new index and its three entry assets; API
+health and the admin health check passed before release-manifest promotion.
+
+`.release.previous.env` retains the immediately preceding API `619d184` /
+admin `c55c6c6` combination. The previous admin image, original/previous
+release manifests and deployment result are retained under
+`/opt/alowalow/production/maintenance/admin-release-20261130-2dd0cc5`.
+Release references and verification metadata were also copied into the existing
+private Desktop backup's `Admin-Guncellemesi_2026-11-30_14-15` folder.
+See `ADMIN_PRODUCTION_RELEASE_2026-11-30.md` for verification and rollback.
+
+## Current API amendment — 2026-11-30 16:59
+
+At 16:59:36 Asia/Ashgabat the owner-authorized backend-only release promoted
+`alowalow-local-api:sha-e22097cf45a81f84b05600c7f87861e92cce58b3`.
+Scheduled main/kitchen receipts are now immediately eligible; API clients can
+select one exact delivery hour through the additive `scheduledDeliveryAt` field.
+The migration reference remains `619d184`; admin remains `2dd0cc5` with the exact
+same container. PostgreSQL/Redis/storage/maps/routing/geocoding and runtime env
+hashes, ports, networks and volumes are preserved. No migration or seed ran.
+
+The documented authenticated workstation archive fallback transferred the
+225,043,069-byte Linux amd64 image archive, checked its SHA-256 and loaded-image
+fingerprint, and replaced only API with `--no-deps`. The VDS built no code.
+Health, live Swagger contracts, valid HTTPS ingress and authenticated exact/legacy
+quotes passed. No synthetic production order was created. Previously delivered
+scheduled task identities/attempts remained unchanged.
+
+`.release.previous.env` retains API `619d184` / admin `2dd0cc5`. A new consistent
+9,823,864-byte PostgreSQL dump passed a full archive read; the previous API image
+archive was also checksum-verified. Protected execution records are under
+`/opt/alowalow/production/maintenance/scheduled-immediate-20261130-e22097c` and
+ignored `work/scheduled-immediate-release-20261130/`. The fresh dump and release
+metadata are also retained in the existing Desktop recovery folder under
+`Planli-Cek_2026-11-30_16-59`. See
+`SCHEDULED_IMMEDIATE_RECEIPTS_QA_2026-11-30.md` for proof and limitations.
+
+## Current admin delivery-hour view — 2026-11-30 17:18
+
+At the owner's request, the production admin now shows only the chosen delivery
+hour, including 22:00 for order #15, and omits the preparation/printing timestamp.
+Its image is `alowalow-local-admin:sha-b5a5a4afdc5e6661ee12e41dd4bade5e63f9cdfd`,
+promoted at 17:18:19 Asia/Ashgabat. API remains `e22097c`, migration `619d184`;
+every non-admin container ID and runtime env hash is unchanged. Ports, networks,
+secrets and volumes are unchanged. No migration, seed or production-data mutation
+was performed.
+
+The documented workstation archive fallback verified the 24,660,105-byte image
+archive, loaded-image fingerprint, all 68 served files and three public entry
+assets. The immutable image passed six desktop/mobile browser checks before
+transfer. API/admin health and HTTPS checks passed before atomic promotion.
+`.release.previous.env` retains API `e22097c` / admin `2dd0cc5`. The preceding
+admin image archive and release manifests are retained under
+`/opt/alowalow/production/maintenance/scheduled-labels-20261130-b5a5a4a`.
+Private workstation evidence is in `work/scheduled-label-cleanup-20261130/`.
+See `SCHEDULED_LABELS_QA_2026-11-30.md` for validation and the read-only #15
+receipt verification. This release did not reprint or reset any receipt task.

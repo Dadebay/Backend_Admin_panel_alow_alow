@@ -1,3 +1,4 @@
+import { translateUiText as i18nText, presentationLocale } from "../../../shared/i18n/text.ts";
 import { z } from "zod";
 
 export const inspectionSearchSchema = z.object({
@@ -15,11 +16,11 @@ export const inspectionSearchSchema = z.object({
 });
 
 export const inspectionMoney = (value: number) =>
-  new Intl.NumberFormat("ru-RU", { style: "currency", currency: "TMT" }).format(
+  new Intl.NumberFormat(presentationLocale(), { style: "currency", currency: "TMT" }).format(
     value,
   );
 export const inspectionTime = (value: string) =>
-  new Intl.DateTimeFormat("ru-RU", {
+  new Intl.DateTimeFormat(presentationLocale(), {
     timeZone: "Asia/Ashgabat",
     dateStyle: "short",
     timeStyle: "short",
@@ -28,6 +29,7 @@ export const inspectionTime = (value: string) =>
 export const auditActionLabels: Record<string, string> = {
   "app_version.saved": "Версия мобильного приложения настроена",
   "branch.created": "Филиал создан",
+  "auth.otp_viewed": "Просмотр активного OTP",
   "staff.created": "Сотрудник добавлен",
   "catalog.cafe.created": "Кафе добавлено",
   "catalog.cafe.deleted": "Кафе удалено",
@@ -208,8 +210,8 @@ export const personName = (
 ) =>
   person
     ? [person.firstName, person.lastName].filter(Boolean).join(" ") ||
-      "Имя не заполнено"
-    : "Не указан";
+      i18nText("Имя не заполнено")
+    : i18nText("Не указан");
 export const evidenceRecord = (value: unknown): Record<string, unknown> =>
   value && typeof value === "object" && !Array.isArray(value)
     ? (value as Record<string, unknown>)
@@ -229,7 +231,7 @@ export const entityLabels: Record<string, string> = {
   OperationsRequest: "Запрос сотрудника",
 };
 export function actionLabel(action: string) {
-  return auditActionLabels[action] ?? "Изменение записи";
+  return auditActionLabels[action] ?? i18nText("Изменение записи");
 }
 export function auditSummary(metadata: unknown) {
   const value = evidenceRecord(metadata),
@@ -243,11 +245,11 @@ export function auditSummary(metadata: unknown) {
     (change) => !["version", "updatedAt", "id"].includes(change.key),
   );
   const parts = fields.map(
-    (change) => auditFieldLabels[change.key] ?? "Данные записи",
+    (change) => auditFieldLabels[change.key] ?? i18nText("Данные записи"),
   );
   return typeof reason === "string" && reason
     ? reason
     : parts.length
-      ? `Изменено: ${parts.join(", ")}`
-      : "Подробности сохранены в истории действия";
+      ? i18nText("Изменено: {p0}", { p0: parts.join(", ") })
+      : i18nText("Подробности сохранены в истории действия");
 }

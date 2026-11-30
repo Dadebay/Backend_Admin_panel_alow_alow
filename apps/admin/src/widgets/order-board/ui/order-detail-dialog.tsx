@@ -1,3 +1,4 @@
+import { useI18n, translateUiText as i18nText, presentationLocale } from "@/src/shared/i18n";
 import { useEffect } from "react";
 import { formatBranchDistance } from "@/src/entities/branch";
 import {
@@ -6,13 +7,14 @@ import {
   ratingStars,
   roleLabels,
   statusLabels,
+  OrderDeliveryWindow,
   useOrder,
   type Order,
 } from "@/src/entities/order";
 import { AsyncPanel } from "@/src/shared/ui";
 
 function formatDate(value: string) {
-  return new Intl.DateTimeFormat("ru-RU", {
+  return new Intl.DateTimeFormat(presentationLocale(), {
     day: "2-digit",
     month: "2-digit",
     year: "numeric",
@@ -32,29 +34,30 @@ function eventCountLabel(count: number) {
   const last = count % 10;
   const word =
     last === 1 && lastTwo !== 11
-      ? "событие"
+      ? i18nText("событие")
       : last >= 2 && last <= 4 && (lastTwo < 12 || lastTwo > 14)
-        ? "события"
-        : "событий";
+        ? i18nText("события")
+        : i18nText("событий");
   return `${count} ${word}`;
 }
 
 function deliveryDetails(order: Order) {
   return [
-    order.entrance && `Подъезд ${order.entrance}`,
-    order.floor && `этаж ${order.floor}`,
-    order.apartment && `кв. ${order.apartment}`,
+    order.entrance && i18nText("Подъезд {p0}", { p0: order.entrance }),
+    order.floor && i18nText("этаж {p0}", { p0: order.floor }),
+    order.apartment && i18nText("кв. {p0}", { p0: order.apartment }),
   ]
     .filter(Boolean)
     .join(" · ");
 }
 
 function RatingStars({ score }: { score: number }) {
+  const { translateMessage: i18nText } = useI18n();
   return (
     <span
       className="rating-stars"
-      aria-label={`Оценка ${score} из 5`}
-      title={`${score} из 5`}
+      aria-label={i18nText("Оценка {p0} из 5", { p0: score })}
+      title={i18nText("{p0} из 5", { p0: score })}
     >
       <span aria-hidden="true">{ratingStars(score)}</span>
     </span>
@@ -62,34 +65,36 @@ function RatingStars({ score }: { score: number }) {
 }
 
 function OrderDetails({ order }: { order: Order }) {
+  const { translateMessage: i18nText, t } = useI18n();
   const initialStatus = order.transitions[0]?.fromStatus ?? order.status;
   return (
     <div className="order-detail-content">
       <div className="order-detail-summary">
         <article>
-          <span>Статус</span>
-          <strong>{statusLabels[order.status]}</strong>
+          <span>{i18nText("Статус")}</span>
+          <strong>{order.isPreparationPending ? t("schedule.planned") : i18nText(statusLabels[order.status])}</strong>
+          <OrderDeliveryWindow order={order} />
         </article>
         <article data-testid={`order-detail-payment-${order.id}`}>
-          <span>Оплата</span>
+          <span>{i18nText("Оплата")}</span>
           <OrderPaymentBreakdown
             className="order-detail-payment-breakdown"
             order={order}
             testId={`order-detail-payment-breakdown-${order.id}`}
           />
-          <small>Наличными</small>
+          <small>{i18nText("Наличными")}</small>
         </article>
         <article>
-          <span>Клиент</span>
+          <span>{i18nText("Клиент")}</span>
           <strong>
             {[order.customer.firstName, order.customer.lastName]
               .filter(Boolean)
-              .join(" ") || "Без имени"}
+              .join(" ") || i18nText("Без имени")}
           </strong>
           <a href={`tel:${order.customer.phone}`}>{order.customer.phone}</a>
         </article>
         <article>
-          <span>Адрес</span>
+          <span>{i18nText("Адрес")}</span>
           <strong>{order.address}</strong>
           {order.deliveryEtrapName && (
             <small>
@@ -102,19 +107,18 @@ function OrderDetails({ order }: { order: Order }) {
           {deliveryDetails(order) && <small>{deliveryDetails(order)}</small>}
         </article>
         <article>
-          <span>Филиал</span>
-          <strong>{order.branchName ?? "Не назначен"}</strong>
+          <span>{i18nText("Филиал")}</span>
+          <strong>{order.branchName ?? i18nText("Не назначен")}</strong>
           {order.branchAddress && <small>{order.branchAddress}</small>}
           {order.branchDistanceMeters !== null && (
             <small>
-              {formatBranchDistance(order.branchDistanceMeters)} до клиента
-            </small>
+              {formatBranchDistance(order.branchDistanceMeters)} {i18nText("до клиента")}</small>
           )}
         </article>
         <article>
-          <span>Сборка</span>
+          <span>{i18nText("Сборка")}</span>
           <strong>
-            {order.packingConfirmedAt ? "Проверена ✓" : "Не подтверждена"}
+            {order.packingConfirmedAt ? i18nText("Проверена ✓") : i18nText("Не подтверждена")}
           </strong>
           {order.packingConfirmedAt && (
             <small>{formatDate(order.packingConfirmedAt)}</small>
@@ -125,8 +129,8 @@ function OrderDetails({ order }: { order: Order }) {
       <section className="order-detail-section" aria-labelledby="items-title">
         <div className="order-detail-section-head">
           <div>
-            <span className="eyebrow">СОСТАВ ЗАКАЗА</span>
-            <h3 id="items-title">{order.items.length} позиций</h3>
+            <span className="eyebrow">{i18nText("СОСТАВ ЗАКАЗА")}</span>
+            <h3 id="items-title">{order.items.length} {i18nText("позиций")}</h3>
           </div>
           <OrderPaymentBreakdown
             className="order-detail-section-payment"
@@ -143,14 +147,14 @@ function OrderDetails({ order }: { order: Order }) {
           ))}
           {order.gifts.map((gift) => (
             <li key={gift.id}>
-              <span>Подарок: {gift.name} · {gift.totalPoints} баллов</span>
+              <span>{i18nText("Подарок:")}{gift.name} · {gift.totalPoints} {i18nText("баллов")}</span>
               <strong>× {gift.quantity}</strong>
             </li>
           ))}
         </ul>
         {order.customerNote && (
           <aside className="order-note" data-testid="order-detail-note">
-            <strong>Комментарий к заказу</strong>
+            <strong>{i18nText("Комментарий к заказу")}</strong>
             <p>{order.customerNote}</p>
           </aside>
         )}
@@ -159,33 +163,32 @@ function OrderDetails({ order }: { order: Order }) {
       <section className="order-detail-section" aria-labelledby="review-title">
         <div className="order-detail-section-head">
           <div>
-            <span className="eyebrow">ОТЗЫВ КЛИЕНТА</span>
-            <h3 id="review-title">Оценка и комментарий</h3>
+            <span className="eyebrow">{i18nText("ОТЗЫВ КЛИЕНТА")}</span>
+            <h3 id="review-title">{i18nText("Оценка и комментарий")}</h3>
           </div>
           {order.rating && <RatingStars score={order.rating.score} />}
         </div>
         {order.rating ? (
           <div className="review-card">
             <div>
-              <strong>{order.rating.score} из 5</strong>
+              <strong>{order.rating.score} {i18nText("из 5")}</strong>
               <time dateTime={order.rating.createdAt}>
                 {formatDate(order.rating.createdAt)}
               </time>
             </div>
-            <p>{order.rating.comment?.trim() || "Комментарий не оставлен"}</p>
+            <p>{order.rating.comment?.trim() || i18nText("Комментарий не оставлен")}</p>
           </div>
         ) : (
           <div className="empty-detail-state">
-            Клиент пока не оставил оценку и комментарий.
-          </div>
+            {i18nText("Клиент пока не оставил оценку и комментарий.")}</div>
         )}
       </section>
 
       <section className="order-detail-section" aria-labelledby="history-title">
         <div className="order-detail-section-head">
           <div>
-            <span className="eyebrow">ИСТОРИЯ ЗАКАЗА</span>
-            <h3 id="history-title">Хронология статусов</h3>
+            <span className="eyebrow">{i18nText("ИСТОРИЯ ЗАКАЗА")}</span>
+            <h3 id="history-title">{i18nText("Хронология статусов")}</h3>
           </div>
           <span className="history-count">
             {eventCountLabel(order.transitions.length + 1)}
@@ -195,8 +198,8 @@ function OrderDetails({ order }: { order: Order }) {
           <li>
             <i aria-hidden="true" />
             <div>
-              <strong>Заказ создан</strong>
-              <p>Начальный статус: {statusLabels[initialStatus]}</p>
+              <strong>{i18nText("Заказ создан")}</strong>
+              <p>{i18nText("Начальный статус:")}{i18nText(statusLabels[initialStatus])}</p>
               <time dateTime={order.createdAt}>
                 {formatDate(order.createdAt)}
               </time>
@@ -209,12 +212,12 @@ function OrderDetails({ order }: { order: Order }) {
                 <i aria-hidden="true" />
                 <div>
                   <strong>
-                    {statusLabels[transition.fromStatus]} →{" "}
-                    {statusLabels[transition.toStatus]}
+                    {i18nText(statusLabels[transition.fromStatus])} →{" "}
+                    {i18nText(statusLabels[transition.toStatus])}
                   </strong>
                   <p>
-                    {actorName || roleLabels[transition.actor.role]} ·{" "}
-                    {roleLabels[transition.actor.role]}
+                    {i18nText(actorName || roleLabels[transition.actor.role])} ·{" "}
+                    {i18nText(roleLabels[transition.actor.role])}
                   </p>
                   {transition.note && (
                     <blockquote style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{transition.note}</blockquote>
@@ -239,6 +242,7 @@ export function OrderDetailDialog({
   orderId: string;
   onClose: () => void;
 }) {
+  const { translateMessage: i18nText } = useI18n();
   const order = useOrder(orderId);
 
   useEffect(() => {
@@ -264,14 +268,14 @@ export function OrderDetailDialog({
       >
         <header className="modal-head">
           <div>
-            <span className="eyebrow">ЗАКАЗ</span>
+            <span className="eyebrow">{i18nText("ЗАКАЗ")}</span>
             <h2 id="order-detail-title">
-              {order.data ? `#${order.data.number}` : "Загрузка…"}
+              {order.data ? `#${order.data.number}` : i18nText("Загрузка…")}
             </h2>
           </div>
           <button
             type="button"
-            aria-label="Закрыть детали заказа"
+            aria-label={i18nText("Закрыть детали заказа")}
             onClick={onClose}
             autoFocus
           >

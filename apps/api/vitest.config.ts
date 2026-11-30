@@ -50,6 +50,7 @@ export default defineConfig({
       reporter: ["text", "json-summary"],
       reportsDirectory: "./coverage",
       include: [
+        "src/analytics/**/*.ts",
         "src/app-versions/**/*.ts",
         "src/accounting/**/*.ts",
         "src/inventory/**/*.ts",

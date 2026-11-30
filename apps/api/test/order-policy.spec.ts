@@ -4,6 +4,7 @@ import {
   allowedOrderTransitions,
   assertOrderTransition,
   canAdministratorEditOrder,
+  canEditOrderDeliveryFee,
   canAdministratorCompleteOrder,
   canCancelOrder,
   canEditCourierAssignment,
@@ -116,6 +117,17 @@ describe("order workflow policy", () => {
             ).toBe(expectedCancellation);
           }
         }
+      }
+    }
+  });
+
+  it("allows delivery fee corrections for operators and administrators only before pickup", () => {
+    for (const status of Object.values(OrderStatus)) {
+      for (const role of Object.values(Role)) {
+        expect(canEditOrderDeliveryFee(status, role)).toBe(
+          [Role.OPERATOR, Role.ADMIN, Role.SUPER_ADMIN].includes(role) &&
+          [OrderStatus.COOKING, OrderStatus.READY, OrderStatus.ASSIGNED_TO_COURIER].includes(status),
+        );
       }
     }
   });

@@ -23,13 +23,14 @@ export const loginAttemptQueryKeys = {
     [...loginAttemptQueryKeys.all, userId, filters] as const,
 };
 
-export function useLoginAttempts(filters: LoginAttemptFilters) {
+export function useLoginAttempts(filters: LoginAttemptFilters, visible = true) {
   const { session, authorizedRequest } = useSession();
   return useQuery({
-    queryKey: loginAttemptQueryKeys.list(
-      session?.user.id ?? "anonymous",
-      filters,
-    ),
+    queryKey: [
+      ...loginAttemptQueryKeys.list(session?.user.id ?? "anonymous", filters),
+      session?.user.role,
+      visible,
+    ],
     queryFn: ({ signal }) => {
       const params = new URLSearchParams();
       for (const [key, value] of Object.entries(filters)) {
@@ -40,8 +41,11 @@ export function useLoginAttempts(filters: LoginAttemptFilters) {
         { signal },
       );
     },
-    enabled: Boolean(session),
-    staleTime: 15_000,
+    enabled: Boolean(session) && visible,
+    staleTime: 0,
+    gcTime: 0,
+    refetchInterval: visible ? 15_000 : false,
+    refetchIntervalInBackground: false,
   });
 }
 

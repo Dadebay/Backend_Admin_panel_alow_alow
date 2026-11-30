@@ -428,6 +428,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/orders/delivery-slots": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Available delivery windows today, using Ashgabat server time, working hours and basket preparation time */
+        post: operations["OrdersController_deliverySlots_v1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/orders/quote": {
         parameters: {
             query?: never;
@@ -597,6 +614,23 @@ export interface paths {
         head?: never;
         /** Assign a ready order or correct its courier before delivery starts */
         patch: operations["OrdersController_assign_v1"];
+        trace?: never;
+    };
+    "/api/v1/orders/{id}/delivery-fee": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Operator or administrator correction of the delivery fee before courier pickup, with a reason and authoritative total */
+        patch: operations["OrdersController_updateDeliveryFee_v1"];
         trace?: never;
     };
     "/api/v1/orders/{id}/admin-edit": {
@@ -1255,6 +1289,23 @@ export interface paths {
         get: operations["UsersController_loginAttempts_v1"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/staff/login-attempts/{id}/otp": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reveal an active OTP to the owner with an audit record */
+        post: operations["UsersController_revealOtp_v1"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2407,6 +2458,98 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/analytics/guest-events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Persist anonymous client observations; never accepts or infers user identity
+         * @description 1–50 events. UUID retries are acknowledged without rewriting history. Client observations are unverified and cannot create orders or financial facts.
+         */
+        post: operations["AnalyticsController_guests_v1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/analytics/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Owner: cursor-paginated durable event timeline for future analysis/export */
+        get: operations["AnalyticsController_events_v1"];
+        put?: never;
+        /** Persist client observations for the current active authenticated user */
+        post: operations["AnalyticsController_ingest_v1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/analytics/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Owner: engagement, search, screens, versions and authoritative order demand
+         * @description Client metrics include guests and CUSTOMER observations only. Installations are not people. Stage session counts are not attributed purchase conversion. Order amounts use creation cohorts, not cash receipts. Sparse daily buckets use Asia/Ashgabat.
+         */
+        get: operations["AnalyticsController_overview_v1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/analytics/products": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Owner: most tapped/viewed/ordered products; cancelled orders excluded */
+        get: operations["AnalyticsController_products_v1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/analytics/locations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Owner: order demand by snapshotted district and approximate 0.01 degree map cell */
+        get: operations["AnalyticsController_locations_v1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -3027,12 +3170,53 @@ export interface components {
             variantId?: string;
             quantity: number;
         };
+        DeliverySlotsRequestDto: {
+            items: components["schemas"]["CreateOrderItemDto"][];
+        };
+        DeliverySlotResponseDto: {
+            /**
+             * Format: date-time
+             * @description The offered exact delivery time. Legacy window fields are retained for installed clients.
+             */
+            scheduledDeliveryAt?: string;
+            /** Format: date-time */
+            deliveryWindowStartAt: string;
+            /** Format: date-time */
+            deliveryWindowEndAt: string;
+            /** Format: date-time */
+            preparationStartsAt: string;
+        };
+        DeliverySlotsResponseDto: {
+            /** Format: date-time */
+            serverTime: string;
+            /** @example Asia/Ashgabat */
+            timezone: string;
+            /** @example 60 */
+            slotMinutes: number;
+            preparationLeadMinutes: number;
+            slots: components["schemas"]["DeliverySlotResponseDto"][];
+        };
         RequestedOrderGiftDto: {
             /** Format: uuid */
             giftId: string;
             quantity: number;
         };
         QuoteOrderDto: {
+            /**
+             * Format: date-time
+             * @description An offered same-day delivery time, for example 17:00 Asia/Ashgabat. Send this alone; the legacy window pair remains accepted for installed clients.
+             */
+            scheduledDeliveryAt?: string;
+            /**
+             * Format: date-time
+             * @description Start of an offered same-day delivery window. Omit both times for immediate delivery.
+             */
+            deliveryWindowStartAt?: string;
+            /**
+             * Format: date-time
+             * @description End of the selected delivery window; must be paired with deliveryWindowStartAt.
+             */
+            deliveryWindowEndAt?: string;
             items: components["schemas"]["CreateOrderItemDto"][];
             gifts?: components["schemas"]["RequestedOrderGiftDto"][];
             /** @description Delivery etrap used to include the authoritative delivery fee in this quote */
@@ -3118,6 +3302,21 @@ export interface components {
             code?: "OUTSIDE_DELIVERY_AREA" | "DELIVERY_LOCATION_REQUIRED";
         };
         CreateOrderDto: {
+            /**
+             * Format: date-time
+             * @description An offered same-day delivery time, for example 17:00 Asia/Ashgabat. Send this alone; the legacy window pair remains accepted for installed clients.
+             */
+            scheduledDeliveryAt?: string;
+            /**
+             * Format: date-time
+             * @description Start of an offered same-day delivery window. Omit both times for immediate delivery.
+             */
+            deliveryWindowStartAt?: string;
+            /**
+             * Format: date-time
+             * @description End of the selected delivery window; must be paired with deliveryWindowStartAt.
+             */
+            deliveryWindowEndAt?: string;
             /**
              * Format: uuid
              * @description Reuse for retries of the same creation request; a different body with the same key is rejected
@@ -3299,6 +3498,21 @@ export interface components {
             actor: components["schemas"]["OrderTransitionActorResponseDto"];
         };
         OrderResponseDto: {
+            /**
+             * Format: date-time
+             * @description Selected delivery time; null for ASAP orders.
+             */
+            scheduledDeliveryAt?: string | null;
+            /** Format: date-time */
+            deliveryWindowStartAt?: string | null;
+            /** Format: date-time */
+            deliveryWindowEndAt?: string | null;
+            /** Format: date-time */
+            preparationStartsAt?: string | null;
+            /** @description Server-clock verdict; planned orders cannot be packed before preparation starts. Receipts print immediately. */
+            isPreparationPending?: boolean;
+            /** @description Server-computed: delivery cannot be completed before the selected window starts */
+            isDeliveryWindowPending?: boolean;
             /** Format: uuid */
             id: string;
             number: number;
@@ -3396,6 +3610,21 @@ export interface components {
             items: components["schemas"]["AssistedCustomerResponseDto"][];
         };
         CreateAssistedOrderDto: {
+            /**
+             * Format: date-time
+             * @description An offered same-day delivery time, for example 17:00 Asia/Ashgabat. Send this alone; the legacy window pair remains accepted for installed clients.
+             */
+            scheduledDeliveryAt?: string;
+            /**
+             * Format: date-time
+             * @description Start of an offered same-day delivery window. Omit both times for immediate delivery.
+             */
+            deliveryWindowStartAt?: string;
+            /**
+             * Format: date-time
+             * @description End of the selected delivery window; must be paired with deliveryWindowStartAt.
+             */
+            deliveryWindowEndAt?: string;
             /**
              * Format: uuid
              * @description Reuse for retries of the same creation request; a different body with the same key is rejected
@@ -3626,6 +3855,14 @@ export interface components {
         };
         AssignCourierDto: {
             courierId: string;
+            version: number;
+        };
+        UpdateOrderDeliveryFeeDto: {
+            /** @description Corrected delivery fee in TMT; total is calculated by the server */
+            deliveryFee: number;
+            /** @description Reason for the administrator correction */
+            reason: string;
+            /** @description Optimistic-lock version returned by the API */
             version: number;
         };
         AdminEditOrderDto: {
@@ -4233,6 +4470,10 @@ export interface components {
             createdAt: string;
             /** Format: date-time */
             verifiedAt: string | null;
+            /** @description Owner-only active OTP; omitted for all other roles */
+            otpCode?: string | null;
+            /** Format: date-time */
+            otpExpiresAt?: string | null;
             user: components["schemas"]["LoginAttemptUserResponseDto"] | null;
         };
         LoginAttemptSummaryResponseDto: {
@@ -4247,6 +4488,12 @@ export interface components {
             limit: number;
             total: number;
             summary: components["schemas"]["LoginAttemptSummaryResponseDto"];
+        };
+        LoginAttemptOtpResponseDto: {
+            /** @description Active one-time code; null after use, expiry or replacement */
+            code: string | null;
+            /** Format: date-time */
+            expiresAt: string | null;
         };
         StaffWorkCountResponseDto: {
             courierOrders: number;
@@ -5527,6 +5774,206 @@ export interface components {
             /** @description Explicitly acknowledge blocking older versions when the minimum increases */
             confirmMinimumIncrease?: boolean;
         };
+        AnalyticsEventDto: {
+            /**
+             * Format: uuid
+             * @description Stable event UUID, reused on retries
+             */
+            eventId: string;
+            /** Format: uuid */
+            sessionId: string;
+            /** @enum {string} */
+            type: "APP_OPEN" | "SCREEN_VIEW" | "CAFE_VIEW" | "CATEGORY_VIEW" | "PRODUCT_TAP" | "PRODUCT_VIEW" | "SEARCH" | "CART_ADD" | "CART_REMOVE" | "CART_VIEW" | "CART_CLEAR" | "CHECKOUT_START" | "CHECKOUT_ERROR" | "FAVORITE_ADD" | "FAVORITE_REMOVE" | "BANNER_TAP" | "NOTIFICATION_OPEN";
+            /**
+             * Format: date-time
+             * @description UTC occurrence time, up to 30 days offline and 5 minutes ahead
+             */
+            occurredAt: string;
+            /** @description Stable screen key, never route arguments or user text */
+            screen?: string;
+            /** Format: uuid */
+            productId?: string;
+            /** Format: uuid */
+            variantId?: string;
+            /** Format: uuid */
+            categoryId?: string;
+            /** Format: uuid */
+            cafeId?: string;
+            /** Format: uuid */
+            bannerId?: string;
+            searchQuery?: string;
+            quantity?: number;
+            resultCount?: number;
+            /** @enum {string} */
+            errorCode?: "NETWORK" | "VALIDATION" | "UNAVAILABLE" | "UNKNOWN";
+        };
+        AnalyticsBatchDto: {
+            /**
+             * @default 1
+             * @enum {number}
+             */
+            schemaVersion: 1;
+            /**
+             * Format: uuid
+             * @description Random app-owned UUID, never FCM token or hardware ID
+             */
+            installationId: string;
+            /** @enum {string} */
+            platform: "ANDROID" | "IOS" | "WEB";
+            /** @example 2.0.1+21 */
+            appVersion: string;
+            /** @example ru */
+            locale: string;
+            events: components["schemas"]["AnalyticsEventDto"][];
+        };
+        AnalyticsAcceptedResponseDto: {
+            acceptedEventIds: string[];
+            inserted: number;
+            duplicates: number;
+        };
+        AnalyticsEngagementResponseDto: {
+            events: number;
+            installations: number;
+            signedInUsers: number;
+            sessions: number;
+            /** Format: date-time */
+            firstEventAt: string | null;
+        };
+        AnalyticsOrderMetricsDto: {
+            created: number;
+            cancelled: number;
+            accepted: number;
+            customers: number;
+            orderedFoodAmount: number;
+            orderedDeliveryAmount: number;
+        };
+        AnalyticsEventCountDto: {
+            /** @enum {string} */
+            type: "APP_OPEN" | "SCREEN_VIEW" | "CAFE_VIEW" | "CATEGORY_VIEW" | "PRODUCT_TAP" | "PRODUCT_VIEW" | "SEARCH" | "CART_ADD" | "CART_REMOVE" | "CART_VIEW" | "CART_CLEAR" | "CHECKOUT_START" | "CHECKOUT_ERROR" | "FAVORITE_ADD" | "FAVORITE_REMOVE" | "BANNER_TAP" | "NOTIFICATION_OPEN";
+            count: number;
+            sessions: number;
+        };
+        AnalyticsDayDto: {
+            date: string;
+            events: number;
+            installations: number;
+            orders: number;
+            cancelled: number;
+        };
+        AnalyticsHourDto: {
+            weekday: number;
+            hour: number;
+            orders: number;
+        };
+        AnalyticsSearchDto: {
+            query: string;
+            count: number;
+        };
+        AnalyticsScreenDto: {
+            screen: string;
+            views: number;
+        };
+        AnalyticsVersionDto: {
+            /** @enum {string} */
+            platform: "ANDROID" | "IOS" | "WEB";
+            appVersion: string;
+            locale: string;
+            installations: number;
+            events: number;
+        };
+        AnalyticsOverviewResponseDto: {
+            /** Format: date-time */
+            periodStart: string;
+            /** Format: date-time */
+            periodEnd: string;
+            timeZone: string;
+            /** @enum {string} */
+            source: "CUSTOMER_APP" | "STAFF_PHONE";
+            engagement: components["schemas"]["AnalyticsEngagementResponseDto"];
+            orders: components["schemas"]["AnalyticsOrderMetricsDto"];
+            eventTypes: components["schemas"]["AnalyticsEventCountDto"][];
+            daily: components["schemas"]["AnalyticsDayDto"][];
+            orderHours: components["schemas"]["AnalyticsHourDto"][];
+            searches: components["schemas"]["AnalyticsSearchDto"][];
+            screens: components["schemas"]["AnalyticsScreenDto"][];
+            appVersions: components["schemas"]["AnalyticsVersionDto"][];
+        };
+        AnalyticsProductResponseDto: {
+            /** Format: uuid */
+            productId: string;
+            name: string;
+            taps: number;
+            views: number;
+            cartAdds: number;
+            favoriteAdds: number;
+            orders: number;
+            quantity: number;
+            /** @description Order line amount before order-level discounts, excluding delivery; not received cash */
+            orderedLineAmount: number;
+        };
+        AnalyticsProductPageDto: {
+            items: components["schemas"]["AnalyticsProductResponseDto"][];
+            page: number;
+            hasMore: boolean;
+        };
+        AnalyticsLocationResponseDto: {
+            welayat: string | null;
+            district: string | null;
+            latitudeCenter: number | null;
+            longitudeCenter: number | null;
+            orders: number;
+            customers: number;
+            orderedFoodAmount: number;
+            orderedDeliveryAmount: number;
+        };
+        AnalyticsLocationPageDto: {
+            items: components["schemas"]["AnalyticsLocationResponseDto"][];
+            page: number;
+            gridDegrees: number;
+            hasMore: boolean;
+        };
+        AnalyticsStoredEventDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            eventId: string;
+            /** Format: uuid */
+            installationId: string;
+            /** Format: uuid */
+            sessionId: string;
+            userId: string | null;
+            /** @enum {string|null} */
+            actorRole: "CUSTOMER" | "OPERATOR" | "COOK" | "COURIER" | "ACCOUNTANT" | "ADMIN" | "SUPER_ADMIN" | null;
+            /** @enum {string} */
+            type: "APP_OPEN" | "SCREEN_VIEW" | "CAFE_VIEW" | "CATEGORY_VIEW" | "PRODUCT_TAP" | "PRODUCT_VIEW" | "SEARCH" | "CART_ADD" | "CART_REMOVE" | "CART_VIEW" | "CART_CLEAR" | "CHECKOUT_START" | "CHECKOUT_ERROR" | "FAVORITE_ADD" | "FAVORITE_REMOVE" | "BANNER_TAP" | "NOTIFICATION_OPEN";
+            schemaVersion: number;
+            /** @enum {string} */
+            platform: "ANDROID" | "IOS" | "WEB";
+            appVersion: string;
+            locale: string;
+            screen: string | null;
+            productId: string | null;
+            productName: string | null;
+            variantId: string | null;
+            variantName: string | null;
+            categoryId: string | null;
+            categoryName: string | null;
+            cafeId: string | null;
+            cafeName: string | null;
+            bannerId: string | null;
+            searchQuery: string | null;
+            errorCode: string | null;
+            quantity: number | null;
+            resultCount: number | null;
+            /** Format: date-time */
+            occurredAt: string;
+            /** Format: date-time */
+            receivedAt: string;
+        };
+        AnalyticsEventPageDto: {
+            items: components["schemas"]["AnalyticsStoredEventDto"][];
+            nextCursor: string | null;
+        };
     };
     responses: never;
     parameters: never;
@@ -6264,6 +6711,29 @@ export interface operations {
             };
         };
     };
+    OrdersController_deliverySlots_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeliverySlotsRequestDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeliverySlotsResponseDto"];
+                };
+            };
+        };
+    };
     OrdersController_quote_v1: {
         parameters: {
             query?: never;
@@ -6535,6 +7005,31 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["AssignCourierDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderResponseDto"];
+                };
+            };
+        };
+    };
+    OrdersController_updateDeliveryFee_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateOrderDeliveryFeeDto"];
             };
         };
         responses: {
@@ -7533,6 +8028,27 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LoginAttemptsResponseDto"];
+                };
+            };
+        };
+    };
+    UsersController_revealOtp_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoginAttemptOtpResponseDto"];
                 };
             };
         };
@@ -9320,6 +9836,168 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AdminAppVersionResponseDto"];
+                };
+            };
+        };
+    };
+    AnalyticsController_guests_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AnalyticsBatchDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnalyticsAcceptedResponseDto"];
+                };
+            };
+        };
+    };
+    AnalyticsController_events_v1: {
+        parameters: {
+            query?: {
+                /** @description Ashgabat calendar date; defaults to last 30 days inclusive */
+                fromDate?: string;
+                /** @description Inclusive calendar date; maximum range 1096 days */
+                toDate?: string;
+                /** @description Only affects order metrics; default CUSTOMER_APP */
+                source?: "CUSTOMER_APP" | "STAFF_PHONE";
+                /** @description Last server event id from nextCursor */
+                cursor?: string;
+                limit?: components["schemas"]["Object"];
+                userId?: string;
+                installationId?: string;
+                productId?: string;
+                type?: "APP_OPEN" | "SCREEN_VIEW" | "CAFE_VIEW" | "CATEGORY_VIEW" | "PRODUCT_TAP" | "PRODUCT_VIEW" | "SEARCH" | "CART_ADD" | "CART_REMOVE" | "CART_VIEW" | "CART_CLEAR" | "CHECKOUT_START" | "CHECKOUT_ERROR" | "FAVORITE_ADD" | "FAVORITE_REMOVE" | "BANNER_TAP" | "NOTIFICATION_OPEN";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnalyticsEventPageDto"];
+                };
+            };
+        };
+    };
+    AnalyticsController_ingest_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AnalyticsBatchDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnalyticsAcceptedResponseDto"];
+                };
+            };
+        };
+    };
+    AnalyticsController_overview_v1: {
+        parameters: {
+            query?: {
+                /** @description Ashgabat calendar date; defaults to last 30 days inclusive */
+                fromDate?: string;
+                /** @description Inclusive calendar date; maximum range 1096 days */
+                toDate?: string;
+                /** @description Only affects order metrics; default CUSTOMER_APP */
+                source?: "CUSTOMER_APP" | "STAFF_PHONE";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnalyticsOverviewResponseDto"];
+                };
+            };
+        };
+    };
+    AnalyticsController_products_v1: {
+        parameters: {
+            query?: {
+                /** @description Ashgabat calendar date; defaults to last 30 days inclusive */
+                fromDate?: string;
+                /** @description Inclusive calendar date; maximum range 1096 days */
+                toDate?: string;
+                /** @description Only affects order metrics; default CUSTOMER_APP */
+                source?: "CUSTOMER_APP" | "STAFF_PHONE";
+                page?: components["schemas"]["Object"];
+                limit?: components["schemas"]["Object"];
+                sort?: "taps" | "views" | "orders" | "quantity";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnalyticsProductPageDto"];
+                };
+            };
+        };
+    };
+    AnalyticsController_locations_v1: {
+        parameters: {
+            query?: {
+                /** @description Ashgabat calendar date; defaults to last 30 days inclusive */
+                fromDate?: string;
+                /** @description Inclusive calendar date; maximum range 1096 days */
+                toDate?: string;
+                /** @description Only affects order metrics; default CUSTOMER_APP */
+                source?: "CUSTOMER_APP" | "STAFF_PHONE";
+                page?: components["schemas"]["Object"];
+                limit?: components["schemas"]["Object"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnalyticsLocationPageDto"];
                 };
             };
         };

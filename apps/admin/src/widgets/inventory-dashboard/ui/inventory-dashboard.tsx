@@ -1,3 +1,4 @@
+import { useI18n, presentationLocale } from "@/src/shared/i18n";
 import { useMemo, useState } from "react";
 import { useSearchParams } from "react-router";
 import { useBranches } from "@/src/entities/branch";
@@ -19,7 +20,7 @@ const statusOrder: StockItem["status"][] = [
 ];
 function quantity(value: number, unit: StockItem["unit"]) {
   const purchase = inventoryPurchaseUnits[unit];
-  return `${(value / purchase.factor).toLocaleString("ru-RU", { maximumFractionDigits: 6 })} ${purchase.label}`;
+  return `${(value / purchase.factor).toLocaleString(presentationLocale(), { maximumFractionDigits: 6 })} ${purchase.label}`;
 }
 export function InventoryDashboard({
   onAddIngredient,
@@ -28,6 +29,7 @@ export function InventoryDashboard({
   onAddIngredient: () => void;
   onOpenRecipes: () => void;
 }) {
+  const { translateMessage: i18nText } = useI18n();
   const [params, setParams] = useSearchParams();
   const branchId = params.get("branchId") || undefined;
   const status = params.get("stockStatus") ?? "all";
@@ -67,8 +69,8 @@ export function InventoryDashboard({
     <section data-testid="inventory-dashboard" className="stock-overview">
       <div className="inventory-view-head">
         <div>
-          <h2>Что есть на кухне</h2>
-          <p>Сначала показаны позиции, которые нужно пополнить.</p>
+          <h2>{i18nText("Что есть на кухне")}</h2>
+          <p>{i18nText("Сначала показаны позиции, которые нужно пополнить.")}</p>
         </div>
         <button
           type="button"
@@ -76,28 +78,27 @@ export function InventoryDashboard({
           data-testid="inventory-add-ingredient"
           onClick={onAddIngredient}
         >
-          + Ингредиент
-        </button>
+          {i18nText("+ Ингредиент")}</button>
       </div>
       <div className="inventory-filters">
         <label className="inventory-search">
-          <span className="sr-only">Найти ингредиент</span>
+          <span className="sr-only">{i18nText("Найти ингредиент")}</span>
           <input
             type="search"
-            placeholder="Найти ингредиент…"
+            placeholder={i18nText("Найти ингредиент…")}
             value={search}
             data-testid="inventory-stock-search"
             onChange={(e) => setSearch(e.target.value)}
           />
         </label>
         <label>
-          <span>Филиал</span>
+          <span>{i18nText("Филиал")}</span>
           <select
             value={branchId ?? ""}
             data-testid="inventory-branch-filter"
             onChange={(e) => filter("branchId", e.target.value)}
           >
-            <option value="">Все филиалы</option>
+            <option value="">{i18nText("Все филиалы")}</option>
             {branches.data?.map((branch) => (
               <option key={branch.id} value={branch.id}>
                 {branch.name}
@@ -108,14 +109,13 @@ export function InventoryDashboard({
       </div>
       {branches.error && (
         <p role="alert" className="error-text">
-          Не удалось загрузить филиалы.{" "}
+          {i18nText("Не удалось загрузить филиалы.")}{" "}
           <button
             className="text-button"
             data-testid="inventory-branches-retry"
             onClick={() => void branches.refetch()}
           >
-            Повторить
-          </button>
+            {i18nText("Повторить")}</button>
         </p>
       )}
       {saved && (
@@ -125,69 +125,65 @@ export function InventoryDashboard({
       )}
       {stock.isPending ? (
         <div className="inventory-skeleton" role="status">
-          Загружаем остатки…
-        </div>
+          {i18nText("Загружаем остатки…")}</div>
       ) : stock.error ? (
         <div className="inventory-empty" role="alert">
-          <h3>Не удалось загрузить склад</h3>
-          <p>{stock.error.message}</p>
+          <h3>{i18nText("Не удалось загрузить склад")}</h3>
+          <p>{i18nText(stock.error.message)}</p>
           <button
             className="secondary-button"
             data-testid="inventory-stock-retry"
             onClick={() => void stock.refetch()}
           >
-            Повторить
-          </button>
+            {i18nText("Повторить")}</button>
         </div>
       ) : !stock.data?.length ? (
         <div
           className="inventory-onboarding"
           data-testid="inventory-stock-empty"
         >
-          <span className="inventory-kicker">НАЧНЁМ С ПРОСТОГО</span>
-          <h2>Настройте склад в три шага</h2>
-          <p>Добавьте продукты, укажите остатки и свяжите их с блюдами.</p>
+          <span className="inventory-kicker">{i18nText("НАЧНЁМ С ПРОСТОГО")}</span>
+          <h2>{i18nText("Настройте склад в три шага")}</h2>
+          <p>{i18nText("Добавьте продукты, укажите остатки и свяжите их с блюдами.")}</p>
           <ol>
             <li>
               <b>1</b>
               <div>
-                <h3>Добавьте ингредиенты</h3>
-                <p>Например, рис: цена за кг и минимальный запас.</p>
+                <h3>{i18nText("Добавьте ингредиенты")}</h3>
+                <p>{i18nText("Например, рис: цена за кг и минимальный запас.")}</p>
                 <button
                   className="primary-button"
                   data-testid="inventory-setup-ingredient"
                   onClick={onAddIngredient}
                 >
-                  Добавить первый ингредиент
-                </button>
+                  {i18nText("Добавить первый ингредиент")}</button>
               </div>
             </li>
             <li>
               <b>2</b>
               <div>
-                <h3>Запишите начальный остаток</h3>
-                <p>Выберите филиал и нажмите «Приход» возле ингредиента.</p>
+                <h3>{i18nText("Запишите начальный остаток")}</h3>
+                <p>{i18nText("Выберите филиал и нажмите «Приход» возле ингредиента.")}</p>
               </div>
             </li>
             <li>
               <b>3</b>
               <div>
-                <h3>Составьте рецептуры</h3>
-                <p>Укажите расход на порцию — заказы начнут уменьшать склад.</p>
+                <h3>{i18nText("Составьте рецептуры")}</h3>
+                <p>{i18nText("Укажите расход на порцию — заказы начнут уменьшать склад.")}</p>
                 <button
                   className="text-button"
                   data-testid="inventory-setup-recipes"
                   onClick={onOpenRecipes}
                 >
-                  Перейти к рецептурам →
-                </button>
+                  {i18nText("Перейти к рецептурам →")}</button>
               </div>
             </li>
           </ol>
         </div>
       ) : (
         <>
-          <div className="stock-summary" aria-label="Состояние запасов">
+          <div className="stock-summary" aria-label={i18nText("Состояние запасов")}>
             {statusOrder.map((key) => (
               <button
                 type="button"
@@ -201,34 +197,32 @@ export function InventoryDashboard({
               >
                 <span className="stock-stat-label">
                   <i />
-                  {inventoryStatusLabels[key]}
+                  {i18nText(inventoryStatusLabels[key])}
                 </span>
                 <strong>{counts[key]}</strong>
-                <span>позиций</span>
+                <span>{i18nText("позиций")}</span>
               </button>
             ))}
           </div>
           <div className="stock-list-head">
             <p>
-              <strong>{visible.length}</strong> позиций{" "}
+              <strong>{visible.length}</strong> {i18nText("позиций")}{" "}
               {status !== "all" && (
                 <button
                   className="text-button"
                   data-testid="inventory-status-all"
                   onClick={() => filter("stockStatus", "all")}
                 >
-                  Сбросить фильтр ×
-                </button>
+                  {i18nText("Сбросить фильтр ×")}</button>
               )}
             </p>
             <span className="inventory-live">
-              <i /> Обновление каждые 15 сек.
-            </span>
+              <i /> {i18nText("Обновление каждые 15 сек.")}</span>
           </div>
           {visible.length === 0 ? (
             <div className="inventory-empty">
-              <h3>Ничего не найдено</h3>
-              <p>Измените название или фильтр наличия.</p>
+              <h3>{i18nText("Ничего не найдено")}</h3>
+              <p>{i18nText("Измените название или фильтр наличия.")}</p>
             </div>
           ) : (
             <div className="stock-list">
@@ -250,18 +244,18 @@ export function InventoryDashboard({
                       <span
                         className={`inventory-badge inventory-badge-${item.status}`}
                       >
-                        {inventoryStatusLabels[item.status]}
+                        {i18nText(inventoryStatusLabels[item.status])}
                       </span>
                     </div>
                     <div className="stock-threshold">
                       <span>
-                        Минимум: {quantity(item.reorderPoint, item.unit)}
+                        {i18nText("Минимум:")}{quantity(item.reorderPoint, item.unit)}
                       </span>
                       {coverage !== null ? (
                         <div
                           className={`stock-meter stock-meter-${item.status}`}
                           role="meter"
-                          aria-label={`Запас ${item.ingredientName} относительно минимума`}
+                          aria-label={i18nText("Запас {p0} относительно минимума", { p0: item.ingredientName })}
                           aria-valuemin={0}
                           aria-valuemax={100}
                           aria-valuenow={Math.max(0, coverage)}
@@ -269,7 +263,7 @@ export function InventoryDashboard({
                           <i style={{ width: `${Math.max(0, coverage)}%` }} />
                         </div>
                       ) : (
-                        <small>Порог не задан</small>
+                        <small>{i18nText("Порог не задан")}</small>
                       )}
                     </div>
                     <div className="stock-actions">
@@ -282,8 +276,7 @@ export function InventoryDashboard({
                           setEditing({ item, type: "RECEIPT" });
                         }}
                       >
-                        + Приход
-                      </button>
+                        {i18nText("+ Приход")}</button>
                       <button
                         type="button"
                         className="text-button"
@@ -293,8 +286,7 @@ export function InventoryDashboard({
                           setEditing({ item, type: "WASTE" });
                         }}
                       >
-                        Списать
-                      </button>
+                        {i18nText("Списать")}</button>
                     </div>
                   </article>
                 );
@@ -310,7 +302,7 @@ export function InventoryDashboard({
           onClose={() => setEditing(null)}
           onSaved={() => {
             setSaved(
-              `Операция сохранена: ${editing.item.ingredientName}. Остатки обновлены.`,
+              i18nText("Операция сохранена: {p0}. Остатки обновлены.", { p0: editing.item.ingredientName }),
             );
             setEditing(null);
           }}

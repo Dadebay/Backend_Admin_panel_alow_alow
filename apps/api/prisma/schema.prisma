@@ -188,6 +188,7 @@ model User {
   inventoryMovements    InventoryMovement[]    @relation("InventoryMovementActor")
   inventoryDocuments    InventoryDocument[]
   loyaltyEntries        LoyaltyEntry[]
+  analyticsEvents       AnalyticsEvent[]
 
   @@index([role, isActive])
   @@index([lastLoginAt])
@@ -588,6 +589,9 @@ model Order {
   deliveredAt          DateTime?
   completedAt          DateTime?
   packingConfirmedAt   DateTime?
+  deliveryWindowStartAt DateTime?
+  deliveryWindowEndAt   DateTime?
+  preparationStartsAt   DateTime?
   customer             User                        @relation("CustomerOrders", fields: [customerId], references: [id], onDelete: Restrict)
   savedAddress         UserAddress?                @relation(fields: [addressId], references: [id], onDelete: SetNull)
   branch               Branch?                     @relation(fields: [branchId], references: [id], onDelete: Restrict)
@@ -607,6 +611,7 @@ model Order {
   @@unique([numberDate, number])
   @@index([number])
   @@index([status, createdAt])
+  @@index([status, preparationStartsAt])
   @@index([customerId, createdAt])
   @@index([addressId])
   @@index([deliveryEtrapId])
@@ -1161,4 +1166,69 @@ model OrderCreationRequest {
   order       Order  @relation(fields: [orderId], references: [id], onDelete: Cascade)
 
   @@id([actorId, key])
+}
+
+// Client observations are separate from authoritative order and audit records.
+enum AnalyticsEventType {
+  APP_OPEN
+  SCREEN_VIEW
+  CAFE_VIEW
+  CATEGORY_VIEW
+  PRODUCT_TAP
+  PRODUCT_VIEW
+  SEARCH
+  CART_ADD
+  CART_REMOVE
+  CART_VIEW
+  CART_CLEAR
+  CHECKOUT_START
+  CHECKOUT_ERROR
+  FAVORITE_ADD
+  FAVORITE_REMOVE
+  BANNER_TAP
+  NOTIFICATION_OPEN
+}
+
+enum AnalyticsPlatform {
+  ANDROID
+  IOS
+  WEB
+}
+
+model AnalyticsEvent {
+  id             String             @id @default(uuid()) @db.Uuid
+  eventId        String             @db.Uuid
+  installationId String             @db.Uuid
+  sessionId      String             @db.Uuid
+  userId         String?            @db.Uuid
+  actorRole      Role?
+  type           AnalyticsEventType
+  schemaVersion  Int                @default(1)
+  platform       AnalyticsPlatform
+  appVersion     String             @db.VarChar(40)
+  locale         String             @db.VarChar(20)
+  screen         String?            @db.VarChar(60)
+  productId      String?            @db.Uuid
+  productName    String?            @db.VarChar(160)
+  variantId      String?            @db.Uuid
+  variantName    String?            @db.VarChar(120)
+  categoryId     String?            @db.Uuid
+  categoryName   String?            @db.VarChar(100)
+  cafeId         String?            @db.Uuid
+  cafeName       String?            @db.VarChar(120)
+  bannerId       String?            @db.Uuid
+  searchQuery    String?            @db.VarChar(100)
+  quantity       Int?
+  resultCount    Int?
+  errorCode      String?            @db.VarChar(40)
+  occurredAt     DateTime
+  receivedAt     DateTime           @default(now())
+  user           User?              @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@unique([installationId, eventId])
+  @@index([occurredAt, type])
+  @@index([productId, occurredAt])
+  @@index([userId, occurredAt])
+  @@index([installationId, sessionId, occurredAt])
+  @@index([receivedAt, id])
 }

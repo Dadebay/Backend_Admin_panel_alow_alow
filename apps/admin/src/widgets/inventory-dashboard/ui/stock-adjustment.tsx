@@ -1,3 +1,4 @@
+import { useI18n, presentationLocale } from "@/src/shared/i18n";
 import { useRef } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -27,6 +28,7 @@ export function StockAdjustment({
   onClose: () => void;
   onSaved: () => void;
 }) {
+  const { translateMessage: i18nText } = useI18n();
   const { adjustStock } = useInventoryActions();
   const attempt = useRef<{ signature: string; key: string } | null>(null);
   const schema = stockEntrySchema(item.unit);
@@ -38,11 +40,11 @@ export function StockAdjustment({
   const purchase = inventoryPurchaseUnits[item.unit];
   const parsed = schema.safeParse({
     ...values,
-    reason: values.reason || "Предпросмотр",
+    reason: values.reason || i18nText("Предпросмотр"),
   });
   const next = parsed.success ? item.quantity + stockDelta(parsed.data) : null;
   const format = (value: number) =>
-    `${(value / purchase.factor).toLocaleString("ru-RU", { maximumFractionDigits: 6 })} ${purchase.label}`;
+    `${(value / purchase.factor).toLocaleString(presentationLocale(), { maximumFractionDigits: 6 })} ${purchase.label}`;
   async function submit(data: StockAdjustmentFormValues) {
     const payload = {
       branchId: item.branchId,
@@ -69,7 +71,7 @@ export function StockAdjustment({
   return (
     <InventoryDialog
       title={
-        initialType === "RECEIPT" ? "Приход на склад" : "Списание со склада"
+        initialType === "RECEIPT" ? i18nText("Приход на склад") : i18nText("Списание со склада")
       }
       description={`${item.ingredientName} · ${item.branchName}`}
       testId="inventory-adjustment-dialog"
@@ -86,12 +88,12 @@ export function StockAdjustment({
         <fieldset disabled={adjustStock.isPending}>
           <div className="inventory-balance-preview">
             <div>
-              <span>Сейчас на складе</span>
+              <span>{i18nText("Сейчас на складе")}</span>
               <strong>{format(item.quantity)}</strong>
             </div>
             <b aria-hidden="true">→</b>
             <div>
-              <span>После операции</span>
+              <span>{i18nText("После операции")}</span>
               <strong
                 className={next !== null && next < 0 ? "error-text" : ""}
                 data-testid="inventory-adjustment-preview"
@@ -101,62 +103,56 @@ export function StockAdjustment({
             </div>
           </div>
           <label>
-            Операция
-            <select
+            {i18nText("Операция")}<select
               data-testid="inventory-adjustment-type"
               {...form.register("type")}
             >
               {Object.entries(inventoryMovementLabels).map(([key, label]) => (
                 <option key={key} value={key}>
-                  {label}
+                  {i18nText(label)}
                 </option>
               ))}
             </select>
           </label>
           <label>
-            Количество, {purchase.label}
+            {i18nText("Количество,")}{i18nText(purchase.label)}
             <input
               inputMode="decimal"
               placeholder={
-                purchase.factor === 1000 ? "Например, 2,5" : "Например, 10"
+                purchase.factor === 1000 ? i18nText("Например, 2,5") : i18nText("Например, 10")
               }
               data-testid="inventory-adjustment-amount"
               {...form.register("amount")}
               aria-invalid={Boolean(form.formState.errors.amount)}
             />
-            <FormFieldError message={form.formState.errors.amount?.message} />
+            <FormFieldError message={i18nText(form.formState.errors.amount?.message)} />
           </label>
           {values.type === "ADJUSTMENT" && (
             <p className="inventory-hint">
-              Введите изменение со знаком: +2 добавит две единицы, −2 уберёт
-              две.
-            </p>
+              {i18nText("Введите изменение со знаком: +2 добавит две единицы, −2 уберёт две.")}</p>
           )}
           {next !== null && next < 0 && (
             <p role="status" className="error-text">
-              Остатка недостаточно. Проверьте количество.
-            </p>
+              {i18nText("Остатка недостаточно. Проверьте количество.")}</p>
           )}
           <label>
-            Основание операции
-            <input
+            {i18nText("Основание операции")}<input
               placeholder={
                 values.type === "RECEIPT"
-                  ? "Например, накладная № 123"
-                  : "Например, испорчено при хранении"
+                  ? i18nText("Например, накладная № 123")
+                  : i18nText("Например, испорчено при хранении")
               }
               data-testid="inventory-adjustment-reason"
               {...form.register("reason")}
               aria-invalid={Boolean(form.formState.errors.reason)}
             />
-            <FormFieldError message={form.formState.errors.reason?.message} />
+            <FormFieldError message={i18nText(form.formState.errors.reason?.message)} />
           </label>
           <p className="inventory-hint">
-            Операция, причина и автор сохраняются в журнале учёта.
-          </p>
+            {i18nText("Операция, причина и автор сохраняются в журнале учёта.")}</p>
           {adjustStock.error && (
             <p className="error-text" role="alert">
-              {adjustStock.error.message}
+              {i18nText(adjustStock.error.message)}
             </p>
           )}
           <div className="inventory-form-actions">
@@ -166,15 +162,14 @@ export function StockAdjustment({
               data-testid="inventory-adjustment-cancel"
               onClick={onClose}
             >
-              Отмена
-            </button>
+              {i18nText("Отмена")}</button>
             <button
               className="primary-button"
               type="submit"
               data-testid="inventory-adjustment-save"
               disabled={next !== null && next < 0}
             >
-              {adjustStock.isPending ? "Сохраняем…" : "Подтвердить операцию"}
+              {adjustStock.isPending ? i18nText("Сохраняем…") : i18nText("Подтвердить операцию")}
             </button>
           </div>
         </fieldset>

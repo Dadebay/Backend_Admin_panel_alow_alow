@@ -1,3 +1,4 @@
+import { translateUiText as i18nText } from "../../../shared/i18n/text.ts";
 import { z } from "zod";
 
 const positive = z
@@ -43,13 +44,13 @@ export const productLinkFormSchema = z
       context.addIssue({
         code: "custom",
         path: ["ingredientId"],
-        message: "Выберите складскую позицию",
+        message: i18nText("Выберите складскую позицию"),
       });
     if (value.ingredientId && !positive.safeParse(value.quantity).success)
       context.addIssue({
         code: "custom",
         path: ["quantity"],
-        message: "Укажите количество на одну продажу",
+        message: i18nText("Укажите количество на одну продажу"),
       });
   });
 
@@ -73,32 +74,32 @@ export const flowDocumentFormSchema = z
     const issue = (field: keyof typeof value, message: string) =>
       context.addIssue({ code: "custom", path: [field], message });
     if (value.kind === "RECEIPT") {
-      if (!value.ingredientId) issue("ingredientId", "Выберите позицию");
-      if (!value.locationId) issue("locationId", "Выберите место");
-      if (!value.lotCode.trim()) issue("lotCode", "Укажите партию поставщика");
+      if (!value.ingredientId) issue("ingredientId", i18nText("Выберите позицию"));
+      if (!value.locationId) issue("locationId", i18nText("Выберите место"));
+      if (!value.lotCode.trim()) issue("lotCode", i18nText("Укажите партию поставщика"));
       if (!positive.safeParse(value.quantity).success)
-        issue("quantity", "Укажите количество в базовых единицах");
+        issue("quantity", i18nText("Укажите количество в базовых единицах"));
       if (!money.safeParse(value.unitCost).success)
-        issue("unitCost", "Укажите цену за базовую единицу");
+        issue("unitCost", i18nText("Укажите цену за базовую единицу"));
     } else {
-      if (!value.lotId) issue("lotId", "Выберите партию");
-      if (!value.locationId) issue("locationId", "Выберите место");
+      if (!value.lotId) issue("lotId", i18nText("Выберите партию"));
+      if (!value.locationId) issue("locationId", i18nText("Выберите место"));
       if (value.kind === "STOCKTAKE") {
         if (!nonnegative.safeParse(value.quantity).success)
-          issue("quantity", "Укажите пересчитанный остаток");
+          issue("quantity", i18nText("Укажите пересчитанный остаток"));
       } else if (!positive.safeParse(value.quantity).success)
-        issue("quantity", "Укажите количество");
+        issue("quantity", i18nText("Укажите количество"));
       if (value.kind === "TRANSFER" && !value.toLocationId)
-        issue("toLocationId", "Выберите место получения");
+        issue("toLocationId", i18nText("Выберите место получения"));
       if (value.kind === "PROCESS") {
         if (!value.outputIngredientId)
-          issue("outputIngredientId", "Выберите результат обработки");
+          issue("outputIngredientId", i18nText("Выберите результат обработки"));
         if (!value.outputLotCode.trim())
-          issue("outputLotCode", "Укажите код новой партии");
+          issue("outputLotCode", i18nText("Укажите код новой партии"));
         if (!positive.safeParse(value.outputQuantity).success)
-          issue("outputQuantity", "Укажите фактический выход");
+          issue("outputQuantity", i18nText("Укажите фактический выход"));
         if (!nonnegative.safeParse(value.wasteQuantity).success)
-          issue("wasteQuantity", "Укажите измеренные отходы, включая ноль");
+          issue("wasteQuantity", i18nText("Укажите измеренные отходы, включая ноль"));
       }
     }
   });

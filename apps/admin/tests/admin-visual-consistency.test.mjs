@@ -122,8 +122,8 @@ test("security journal exposes stable grouped filter controls", async () => {
     assert.match(source, new RegExp(`data-testid="${testId}"`));
   }
 
-  assert.match(source, /<span>Начало периода<\/span>/);
-  assert.match(source, /<span>Конец периода<\/span>/);
+  assert.match(source, /<span>\{i18nText\("Начало периода"\)\}<\/span>/);
+  assert.match(source, /<span>\{i18nText\("Конец периода"\)\}<\/span>/);
   assert.match(source, /className="table-card login-attempt-table"/);
 });
 

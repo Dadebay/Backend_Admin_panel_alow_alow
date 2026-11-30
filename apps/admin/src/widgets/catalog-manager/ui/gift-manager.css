@@ -1,0 +1,21 @@
+.gift-product-cell {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 14px;
+  min-width: 0;
+  text-align: left;
+}
+.gift-product-cell img {
+  flex: 0 0 52px;
+  width: 52px;
+  height: 52px;
+  border-radius: 10px;
+  object-fit: cover;
+}
+.gift-product-cell span { min-width: 0; overflow-wrap: anywhere; }
+.gift-manager .data-table { table-layout: auto; }
+.gift-manager .data-table th:nth-child(n) { width: auto; }
+.gift-manager .data-table th:first-child { width: 42%; }
+.gift-manager .data-table td:first-child { text-align: left; }
+.gift-manager .card-title p { color: var(--muted); line-height: 1.6; margin: 6px 0 0; }

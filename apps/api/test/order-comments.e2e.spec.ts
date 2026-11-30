@@ -58,6 +58,7 @@ describe("order comments from checkout through admin and receipts", () => {
     app = module.createNestApplication();
     configureApp(app);
     await app.init();
+    await app.listen(0, "127.0.0.1");
     prisma = app.get(PrismaService);
     server = app.getHttpServer() as Parameters<typeof request>[0];
     for (const [i, role] of Object.values(Role).entries()) {

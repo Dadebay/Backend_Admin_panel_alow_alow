@@ -32,8 +32,8 @@ const tabletWorkspaces = [
 test("shared data tables expose readable labels to responsive rows", async () => {
   const source = await readFile(tableSourceUrl, "utf8");
 
-  assert.match(source, /data-label=\{responsiveLabel/);
-  assert.match(source, /aria-label=\{label\}/);
+  assert.match(source, /data-label=\{i18nText\(responsiveLabel/);
+  assert.match(source, /aria-label=\{i18nText\(label\)\}/);
   assert.match(source, /--data-table-min-width/);
   assert.match(source, /variant\?: "default" \| "orders"/);
 });
@@ -122,14 +122,10 @@ test("every administrator workspace exposes a stable tablet QA root", async () =
 
 test("notification composer opens as an accessible modal", async () => {
   const [source, styles] = await Promise.all([
-    readFile(
-      new URL(
-        "../src/widgets/notification-manager/ui/notification-manager.tsx",
-        import.meta.url,
-      ),
-      "utf8",
-    ),
-    readFile(stylesUrl, "utf8"),
+    Promise.all(["notification-manager", "notification-composer", "notification-history-card"].map((name) =>
+      readFile(new URL(`../src/widgets/notification-manager/ui/${name}.tsx`, import.meta.url), "utf8"),
+    )).then((parts) => parts.join("\n")),
+    readFile(new URL("../src/widgets/notification-manager/ui/notification-manager.css", import.meta.url), "utf8"),
   ]);
 
   assert.match(source, /data-testid="notification-form-open"/);
@@ -137,20 +133,16 @@ test("notification composer opens as an accessible modal", async () => {
   assert.match(source, /aria-modal="true"/);
   assert.match(source, /role="dialog"/);
   assert.match(source, /data-testid="notification-form-close"/);
-  assert.match(source, /event\.key === "Escape"/);
-  assert.match(styles, /\.notification-compose-modal\s*\{[^}]*width: min\(930px, 100%\);/s);
+  assert.match(source, /<dialog[\s\S]*onCancel=/);
+  assert.match(styles, /\.notification-dialog\.notification-compose-modal\s*\{[^}]*width: min\(1040px, calc\(100vw - 48px\)\);/s);
 });
 
 test("notification history groups each campaign into a readable card", async () => {
   const [source, styles] = await Promise.all([
-    readFile(
-      new URL(
-        "../src/widgets/notification-manager/ui/notification-manager.tsx",
-        import.meta.url,
-      ),
-      "utf8",
-    ),
-    readFile(stylesUrl, "utf8"),
+    Promise.all(["notification-manager", "notification-composer", "notification-history-card"].map((name) =>
+      readFile(new URL(`../src/widgets/notification-manager/ui/${name}.tsx`, import.meta.url), "utf8"),
+    )).then((parts) => parts.join("\n")),
+    readFile(new URL("../src/widgets/notification-manager/ui/notification-manager.css", import.meta.url), "utf8"),
   ]);
 
   assert.match(source, /className="notification-history-list"/);
@@ -213,7 +205,7 @@ test("catalog editors hide the technical slug from administrators", async () => 
   assert.doesNotMatch(catalogManager, /data-testid="product-slug"/);
   assert.doesNotMatch(catalogManager, /<span>Slug<\/span>/);
   assert.doesNotMatch(catalogManager, /row\.original\.slug/);
-  assert.match(catalogManager, /placeholder="Название или описание…"/);
+  assert.match(catalogManager, /placeholder=\{i18nText\("Название или описание…"\)\}/);
 });
 
 test("tablet drawer controls expose stable automation hooks", async () => {
@@ -229,7 +221,7 @@ test("tablet drawer controls expose stable automation hooks", async () => {
   assert.match(dashboard, /data-testid="admin-navigation-scrim"/);
   assert.match(dashboard, /data-testid="admin-navigation-close"/);
   assert.match(dashboard, /data-testid="admin-navigation"/);
-  assert.match(dashboard, /aria-label="Закрыть боковое меню"/);
+  assert.match(dashboard, /aria-label=\{t\("shell.closeSidebar"\)\}/);
   assert.match(dashboard, /aria-controls="admin-navigation"/);
   assert.match(dashboard, /onClick=\{\(\) => closeNavigation\(true\)\}/);
   assert.match(dashboard, /type="button"[\s\S]*?admin-navigation-toggle/);

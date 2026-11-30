@@ -1,3 +1,4 @@
+import { useI18n, translateUiText as i18nText, presentationLocale } from "@/src/shared/i18n";
 import {
   lazy,
   Suspense,
@@ -32,7 +33,7 @@ import {
   useGeocodeSearch,
   type GeocodeSearchResult,
 } from "@/src/entities/geocoding";
-import { type Order } from "@/src/entities/order";
+import { deliveryTime, deliverySelection as deliveryTimeFields, useDeliverySlots, useScheduledOrderQuote, OrderDeliveryWindow, type Order } from "@/src/entities/order";
 import {
   type CreateAssistedOrderBody,
   useAssistedOrderActions,
@@ -64,15 +65,15 @@ const ADDRESS_SEARCH_DEBOUNCE_MS = 350;
 function customerName(customer: AssistedCustomer) {
   return (
     [customer.firstName, customer.lastName].filter(Boolean).join(" ") ||
-    "Без имени"
+    i18nText("Без имени")
   );
 }
 
 function mutationMessage(error: unknown) {
   if (error instanceof ApiError && error.status === 409) {
-    return "Данные клиента или заказа изменились. Проверьте выбор и повторите.";
+    return i18nText("Данные клиента или заказа изменились. Проверьте выбор и повторите.");
   }
-  return error instanceof Error ? error.message : "Не удалось создать заказ";
+  return error instanceof Error ? error.message : i18nText("Не удалось создать заказ");
 }
 
 function activeVariants(product: Product) {
@@ -104,6 +105,7 @@ export default function AssistedOrderDialog({
 }: {
   onClose: () => void;
 }) {
+  const { translateMessage: i18nText, t } = useI18n();
   const products = useAdminProducts();
   const deliveryConfig = useDeliveryConfig();
   const actions = useAssistedOrderActions();
@@ -165,7 +167,7 @@ export default function AssistedOrderDialog({
       customerLastName: "",
       addressId: "",
       deliveryEtrapId: "",
-      addressLabel: "По телефону",
+      addressLabel: i18nText("По телефону"),
       address: "",
       entrance: "",
       floor: "",
@@ -176,6 +178,7 @@ export default function AssistedOrderDialog({
       deliveryPriceMode: "AUTO",
       manualDeliveryFee: "",
       manualDeliveryReason: "",
+      deliveryWindowStartAt: "",
     },
   });
   const selectedAddressId = useWatch({ control, name: "addressId" });
@@ -186,6 +189,7 @@ export default function AssistedOrderDialog({
   const addressSearchValue = useWatch({ control, name: "addressSearch" });
   const deliveryPriceMode = useWatch({ control, name: "deliveryPriceMode" });
   const manualDeliveryFeeValue = useWatch({ control, name: "manualDeliveryFee" });
+  const deliveryWindowStartAt = useWatch({ control, name: "deliveryWindowStartAt" });
   const customerPhoneField = register("customerPhone");
   const addressSearchField = register("addressSearch");
   const deliveryAddressField = register("address");
@@ -196,7 +200,7 @@ export default function AssistedOrderDialog({
   function requestClose() {
     if (
       !hasDraft ||
-      window.confirm("Заказ ещё не создан. Закрыть и потерять введённые данные?")
+      window.confirm(i18nText("Заказ ещё не создан. Закрыть и потерять введённые данные?"))
     ) {
       onClose();
     }
@@ -211,14 +215,14 @@ export default function AssistedOrderDialog({
       }
       if (
         !hasDraft ||
-        window.confirm("Заказ ещё не создан. Закрыть и потерять введённые данные?")
+        window.confirm(i18nText("Заказ ещё не создан. Закрыть и потерять введённые данные?"))
       ) {
         onClose();
       }
     }
     window.addEventListener("keydown", closeOnEscape);
     return () => window.removeEventListener("keydown", closeOnEscape);
-  }, [hasDraft, isAddressDropdownOpen, onClose]);
+  }, [hasDraft, isAddressDropdownOpen, onClose, i18nText]);
 
   useEffect(
     () => () => {
@@ -300,7 +304,7 @@ export default function AssistedOrderDialog({
 
   async function goToReview() {
     if (!selectedItems.length) {
-      setSelectionError("Добавьте хотя бы одно блюдо");
+      setSelectionError(i18nText("Добавьте хотя бы одно блюдо"));
       setStep("menu");
       return;
     }
@@ -312,11 +316,11 @@ export default function AssistedOrderDialog({
       return;
     }
     if (addressMode === "map" && !coordinates) {
-      setSelectionError("Поставьте точку на карте или выберите ввод адреса текстом");
+      setSelectionError(i18nText("Поставьте точку на карте или выберите ввод адреса текстом"));
       return;
     }
     if (!getValues("addressId") && !coordinates && !getValues("address")?.trim()) {
-      setSelectionError("Введите адрес доставки или укажите точку на карте");
+      setSelectionError(i18nText("Введите адрес доставки или укажите точку на карте"));
       return;
     }
     setSelectionError("");
@@ -327,6 +331,10 @@ export default function AssistedOrderDialog({
       sum + (item.variant?.price ?? item.product.price) * item.quantity,
     0,
   );
+  const deliveryItems = selectedItems.map(({ product, variant, quantity }) => ({ productId: product.id, ...(variant ? { variantId: variant.id } : {}), quantity }));
+  const deliverySlots = useDeliverySlots(deliveryItems, !createdOrder && step !== "menu");
+  const selectedSlot = deliverySlots.slots.find((slot) => slot.deliveryWindowStartAt === deliveryWindowStartAt);
+
   const distancePricingEnabled =
     deliveryConfig.data?.distancePricingEnabled ?? false;
   const useCoordinateQuote =
@@ -347,6 +355,7 @@ export default function AssistedOrderDialog({
   const selectedSavedAddress = selectedCustomer?.addresses.find(
     (address) => address.id === selectedAddressId,
   );
+  const scheduledQuote = useScheduledOrderQuote({ items: deliveryItems, deliveryEtrapId: selectedSavedAddress?.deliveryEtrapId ?? (selectedDeliveryEtrapId ? Number(selectedDeliveryEtrapId) : undefined), latitude: coordinates?.latitude, longitude: coordinates?.longitude, ...(selectedSlot ? deliveryTimeFields(selectedSlot) : {}) }, !createdOrder && step !== "menu" && Boolean(selectedSlot));
   const suggestedDeliveryEtrap = deliveryQuote.data?.etrap ?? null;
   const savedAddressQuote = useDeliveryTariffQuote(
     selectedSavedAddress?.deliveryEtrapId ??
@@ -356,7 +365,7 @@ export default function AssistedOrderDialog({
   );
   const activeDeliveryQuote =
     useCoordinateQuote ? deliveryQuote : savedAddressQuote;
-  const estimatedDeliveryFee = activeDeliveryQuote.data?.fee ?? null;
+  const estimatedDeliveryFee = deliveryWindowStartAt ? scheduledQuote.data?.deliveryFee ?? null : activeDeliveryQuote.data?.fee ?? null;
   const manualDeliveryFee = deliveryPriceMode === "MANUAL" && /^\d+(?:[.,]\d{1,2})?$/.test(manualDeliveryFeeValue.trim())
     ? Number(manualDeliveryFeeValue.replace(",", "."))
     : null;
@@ -410,7 +419,7 @@ export default function AssistedOrderDialog({
   const clearSelectedAddress = useCallback(() => {
     setValue("addressId", "");
     setValue("deliveryEtrapId", "");
-    setValue("addressLabel", "По телефону");
+    setValue("addressLabel", i18nText("По телефону"));
     setValue("address", "");
     setValue("entrance", "");
     setValue("floor", "");
@@ -421,7 +430,7 @@ export default function AssistedOrderDialog({
     setIsAddressEditing(false);
     setAddressMode("manual");
     setShowMap(false);
-  }, [setValue]);
+  }, [setValue, i18nText]);
 
   function useManualAddress() {
     if (addressMode === "manual") return;
@@ -514,7 +523,7 @@ export default function AssistedOrderDialog({
   async function findCustomerForPhone(phoneValue: string) {
     const phone = phoneValue.trim();
     if (phone.replace(/\D/g, "").length < 4) {
-      setCustomerSearchError("Введите хотя бы 4 цифры номера");
+      setCustomerSearchError(i18nText("Введите хотя бы 4 цифры номера"));
       return;
     }
     const sequence = ++phoneLookupSequence.current;
@@ -562,7 +571,7 @@ export default function AssistedOrderDialog({
   function findAddress() {
     const query = getValues("addressSearch").trim();
     if (query.length < 3) {
-      setAddressSearchError("Введите минимум 3 символа");
+      setAddressSearchError(i18nText("Введите минимум 3 символа"));
       return;
     }
     setIsAddressEditing(true);
@@ -654,7 +663,7 @@ export default function AssistedOrderDialog({
   function fillFromPreviousOrder(order: Order) {
     if (
       selectedItems.length > 0 &&
-      !window.confirm("Заменить текущую корзину блюдами из прошлого заказа?")
+      !window.confirm(i18nText("Заменить текущую корзину блюдами из прошлого заказа?"))
     ) {
       return;
     }
@@ -675,23 +684,23 @@ export default function AssistedOrderDialog({
     );
     setRepeatNotice(
       result.unavailable.length
-        ? `Недоступные позиции не добавлены: ${result.unavailable.join(", ")}. Проверьте корзину и новые цены.`
-        : "Блюда добавлены по текущему меню. Проверьте корзину и новые цены.",
+        ? i18nText("Недоступные позиции не добавлены: {p0}. Проверьте корзину и новые цены.", { p0: result.unavailable.join(", ") })
+        : i18nText("Блюда добавлены по текущему меню. Проверьте корзину и новые цены."),
     );
   }
 
   async function submit(values: AssistedOrderFormValues) {
     if (!selectedItems.length) {
-      setSelectionError("Добавьте хотя бы одно блюдо");
+      setSelectionError(i18nText("Добавьте хотя бы одно блюдо"));
       return;
     }
     if (addressMode === "map" && !coordinates) {
-      setSelectionError("Поставьте точку на карте или выберите ввод адреса текстом");
+      setSelectionError(i18nText("Поставьте точку на карте или выберите ввод адреса текстом"));
       setStep("delivery");
       return;
     }
     if (!values.addressId && !coordinates && !values.address?.trim()) {
-      setSelectionError("Введите адрес доставки или укажите точку на карте");
+      setSelectionError(i18nText("Введите адрес доставки или укажите точку на карте"));
       return;
     }
 
@@ -705,11 +714,20 @@ export default function AssistedOrderDialog({
         selectedAddressResult?.label,
     });
     if (!deliverySelection) {
-      setSelectionError("Введите адрес доставки или укажите точку на карте");
+      setSelectionError(i18nText("Введите адрес доставки или укажите точку на карте"));
       return;
     }
 
+    if (values.deliveryWindowStartAt && !selectedSlot) {
+      setSelectionError(t("schedule.expired"));
+      return;
+    }
+    if (values.deliveryWindowStartAt && (scheduledQuote.isFetching || scheduledQuote.isError || !scheduledQuote.data)) {
+      setSelectionError(t("schedule.pricingError"));
+      return;
+    }
     const body = {
+      ...(selectedSlot ? deliveryTimeFields(selectedSlot) : {}),
       customerPhone: values.customerPhone,
       customerFirstName: values.customerFirstName,
       customerLastName: values.customerLastName,
@@ -769,12 +787,11 @@ export default function AssistedOrderDialog({
             ✓
           </span>
           <h2 id="assisted-order-success-title">
-            Заказ #{createdOrder.number} создан
-          </h2>
+            {i18nText("Заказ #")}{createdOrder.number} {i18nText("создан")}</h2>
           <p>
-            Ближайший филиал: <strong>{createdOrder.branchName}</strong>. Сумма:{" "}
-            <strong>{createdOrder.total.toFixed(2)} TMT</strong> наличными.
-          </p>
+            {i18nText("Ближайший филиал:")}<strong>{createdOrder.branchName}</strong>{i18nText(". Сумма:")}{" "}
+            <strong>{createdOrder.total.toFixed(2)} TMT</strong> {i18nText("наличными.")}</p>
+          <OrderDeliveryWindow order={createdOrder} />
           <div className="modal-actions">
             <button
               className="secondary-button"
@@ -782,16 +799,14 @@ export default function AssistedOrderDialog({
               type="button"
               onClick={onClose}
             >
-              Закрыть
-            </button>
+              {i18nText("Закрыть")}</button>
             <button
               className="primary-button"
               data-testid="assisted-order-success-another"
               type="button"
               onClick={startAnotherOrder}
             >
-              Ещё заказ
-            </button>
+              {i18nText("Ещё заказ")}</button>
           </div>
         </section>
       </div>
@@ -816,16 +831,16 @@ export default function AssistedOrderDialog({
       >
         <header className="modal-head assisted-order-head">
           <div>
-            <span className="eyebrow">НОВЫЙ ЗАКАЗ · ПО ЗВОНКУ</span>
-            <h2 id="assisted-order-title">Приём заказа</h2>
+            <span className="eyebrow">{i18nText("НОВЫЙ ЗАКАЗ · ПО ЗВОНКУ")}</span>
+            <h2 id="assisted-order-title">{i18nText("Приём заказа")}</h2>
           </div>
-          <nav aria-label="Этапы заказа" className="assisted-order-steps" data-testid="assisted-order-steps">
-            <button aria-current={step === "menu" ? "step" : undefined} data-testid="assisted-step-menu" onClick={() => setStep("menu")} type="button">1 · Блюда</button>
-            <button aria-current={step === "delivery" ? "step" : undefined} data-testid="assisted-step-delivery" onClick={goToDelivery} type="button">2 · Клиент и доставка</button>
-            <button aria-current={step === "review" ? "step" : undefined} data-testid="assisted-step-review" disabled={step !== "review"} type="button">3 · Проверка</button>
+          <nav aria-label={i18nText("Этапы заказа")} className="assisted-order-steps" data-testid="assisted-order-steps">
+            <button aria-current={step === "menu" ? "step" : undefined} data-testid="assisted-step-menu" onClick={() => setStep("menu")} type="button">{i18nText("1 · Блюда")}</button>
+            <button aria-current={step === "delivery" ? "step" : undefined} data-testid="assisted-step-delivery" onClick={goToDelivery} type="button">{i18nText("2 · Клиент и доставка")}</button>
+            <button aria-current={step === "review" ? "step" : undefined} data-testid="assisted-step-review" disabled={step !== "review"} type="button">{i18nText("3 · Проверка")}</button>
           </nav>
           <button
-            aria-label="Закрыть"
+            aria-label={i18nText("Закрыть")}
             data-testid="assisted-order-close"
             type="button"
             onClick={requestClose}
@@ -836,18 +851,18 @@ export default function AssistedOrderDialog({
 
         {step === "review" && (
           <section className="assisted-order-review" data-testid="assisted-order-review">
-            <h3>Проверьте заказ с клиентом</h3>
+            <h3>{i18nText("Проверьте заказ с клиентом")}</h3>
             <div className="assisted-review-grid">
               <section>
-                <h4>Блюда</h4>
+                <h4>{i18nText("Блюда")}</h4>
                 {selectedItems.map(({ product, variant, quantity }) => (
                   <p key={selectionKey(product.id, variant?.id)}>{product.name}{variant ? ` · ${variant.name}` : ""} ×{quantity}</p>
                 ))}
-                <strong>{estimatedSubtotal.toFixed(2)} TMT · блюда</strong>
-                <button className="text-button" data-testid="assisted-review-edit-menu" onClick={() => setStep("menu")} type="button">Изменить блюда</button>
+                <strong>{estimatedSubtotal.toFixed(2)} {i18nText("TMT · блюда")}</strong>
+                <button className="text-button" data-testid="assisted-review-edit-menu" onClick={() => setStep("menu")} type="button">{i18nText("Изменить блюда")}</button>
               </section>
               <section>
-                <h4>Клиент и доставка</h4>
+                <h4>{i18nText("Клиент и доставка")}</h4>
                 <p>{getValues("customerPhone")}{getValues("customerFirstName") ? ` · ${getValues("customerFirstName")}` : ""}</p>
                 <p>{selectedSavedAddress && !getValues("address")?.trim() ? selectedSavedAddress.address : (coordinates
                   ? buildAssistedDeliveryAddress({
@@ -855,26 +870,27 @@ export default function AssistedOrderDialog({
                       unofficialAddress: getValues("address"),
                       coordinates,
                     })
-                  : getValues("address") || "Адрес не указан")}</p>
+                  : getValues("address") || i18nText("Адрес не указан"))}</p>
                 <p className="assisted-review-address-status" data-testid="assisted-review-address-status">
-                  {coordinates ? "Точка на карте выбрана" : "Адрес текстом · точка на карте не подтверждена"}
+                  {coordinates ? i18nText("Точка на карте выбрана") : i18nText("Адрес текстом · точка на карте не подтверждена")}
                 </p>
                 {(getValues("entrance") || getValues("floor") || getValues("apartment")) && (
-                  <p>Подъезд {getValues("entrance") || "—"} · этаж {getValues("floor") || "—"} · кв. {getValues("apartment") || "—"}</p>
+                  <p>{i18nText("Подъезд")}{getValues("entrance") || "—"} {i18nText("· этаж")}{getValues("floor") || "—"} {i18nText("· кв.")}{getValues("apartment") || "—"}</p>
                 )}
-                <strong>{displayedDeliveryFee === null ? "Доставка уточняется сервером" : `Доставка ${displayedDeliveryFee.toFixed(2)} TMT${deliveryPriceMode === "MANUAL" ? " · вручную" : ""}`}</strong>
-                {deliveryPriceMode === "MANUAL" && <p>Причина: {getValues("manualDeliveryReason")}</p>}
-                <button className="text-button" data-testid="assisted-review-edit-delivery" onClick={() => setStep("delivery")} type="button">Изменить доставку</button>
+                <p>{t("schedule.title")}: {selectedSlot ? t("schedule.window", { start: deliveryTime(selectedSlot.deliveryWindowStartAt), end: deliveryTime(selectedSlot.deliveryWindowEndAt) }) : deliveryWindowStartAt ? t("schedule.expired") : t("schedule.now")}</p>
+                <strong>{displayedDeliveryFee === null ? i18nText("Доставка уточняется сервером") : i18nText("Доставка {p0} TMT{p1}", { p0: displayedDeliveryFee.toFixed(2), p1: deliveryPriceMode === "MANUAL" ? " · вручную" : "" })}</strong>
+                {deliveryPriceMode === "MANUAL" && <p>{i18nText("Причина:")}{getValues("manualDeliveryReason")}</p>}
+                <button className="text-button" data-testid="assisted-review-edit-delivery" onClick={() => setStep("delivery")} type="button">{i18nText("Изменить доставку")}</button>
               </section>
             </div>
-            <p className="assisted-review-payment">Оплата наличными при получении · итоговую цену и скидку подтвердит сервер.</p>
+            <p className="assisted-review-payment">{i18nText("Оплата наличными при получении · итоговую цену и скидку подтвердит сервер.")}</p>
           </section>
         )}
 
         <section className="assisted-order-card assisted-customer-card" data-testid="assisted-customer-card">
               <div className="assisted-order-section-title">
                 <div>
-                  <strong>Клиент</strong>
+                  <strong>{i18nText("Клиент")}</strong>
                 </div>
                 {selectedCustomer && (
                   <small>{customerName(selectedCustomer)}</small>
@@ -882,7 +898,7 @@ export default function AssistedOrderDialog({
               </div>
               <div className="assisted-customer-search">
                 <label>
-                  <span>Телефон</span>
+                  <span>{i18nText("Телефон")}</span>
                   <input
                     data-testid="assisted-order-phone"
                     {...customerPhoneField}
@@ -891,7 +907,7 @@ export default function AssistedOrderDialog({
                     type="tel"
                     placeholder="+99365123456"
                   />
-                  <FormFieldError message={errors.customerPhone?.message} />
+                  <FormFieldError message={i18nText(errors.customerPhone?.message)} />
                 </label>
                 <button
                   className="secondary-button"
@@ -899,20 +915,18 @@ export default function AssistedOrderDialog({
                   type="button"
                   onClick={findCustomer}
                 >
-                  Найти
-                </button>
+                  {i18nText("Найти")}</button>
               </div>
               {customerSearchError && (
                 <p className="form-error">{customerSearchError}</p>
               )}
-              {customers.isPending && <p className="muted">Ищем по номеру…</p>}
+              {customers.isPending && <p className="muted">{i18nText("Ищем по номеру…")}</p>}
               {customers.isError && (
-                <p className="form-error">{customers.error.message}</p>
+                <p className="form-error">{i18nText(customers.error.message)}</p>
               )}
               {customers.data && !customers.data.items.length && (
                 <p className="assisted-order-hint">
-                  Новый клиент — оформим заказ по этому номеру.
-                </p>
+                  {i18nText("Новый клиент — оформим заказ по этому номеру.")}</p>
               )}
               {customers.data && customers.data.items.length > 0 && (
                 <div
@@ -931,7 +945,7 @@ export default function AssistedOrderDialog({
                     >
                       <strong>{customerName(customer)}</strong>
                       <small>
-                        {customer.phone} · адресов: {customer.addresses.length}
+                        {customer.phone} {i18nText("· адресов:")}{customer.addresses.length}
                       </small>
                     </button>
                   ))}
@@ -942,43 +956,41 @@ export default function AssistedOrderDialog({
                   className="assisted-order-hint"
                   data-testid="assisted-saved-address-hint"
                 >
-                  Последний адрес выбран автоматически. При необходимости
-                  смените его в блоке доставки.
-                </p>
+                  {i18nText("Последний адрес выбран автоматически. При необходимости смените его в блоке доставки.")}</p>
               ) : null}
               <div className="modal-grid assisted-name-grid">
                 <label>
-                  <span>Имя (необязательно)</span>
+                  <span>{i18nText("Имя (необязательно)")}</span>
                   <input
                     data-testid="assisted-order-first-name"
                     {...register("customerFirstName")}
                     maxLength={80}
                   />
-                  <FormFieldError message={errors.customerFirstName?.message} />
+                  <FormFieldError message={i18nText(errors.customerFirstName?.message)} />
                 </label>
                 <label>
-                  <span>Фамилия (необязательно)</span>
+                  <span>{i18nText("Фамилия (необязательно)")}</span>
                   <input
                     data-testid="assisted-order-last-name"
                     {...register("customerLastName")}
                     maxLength={80}
                   />
-                  <FormFieldError message={errors.customerLastName?.message} />
+                  <FormFieldError message={i18nText(errors.customerLastName?.message)} />
                 </label>
               </div>
               {selectedCustomer && (
                 <details className="assisted-customer-history" data-testid="assisted-customer-history">
-                  <summary data-testid="assisted-history-toggle">История заказов {history.data?.length ? `· ${history.data.length}` : ""}</summary>
-                  <strong>Последние заказы</strong>
-                  {history.isPending && <small>Загружаем историю…</small>}
+                  <summary data-testid="assisted-history-toggle">{i18nText("История заказов")}{history.data?.length ? `· ${history.data.length}` : ""}</summary>
+                  <strong>{i18nText("Последние заказы")}</strong>
+                  {history.isPending && <small>{i18nText("Загружаем историю…")}</small>}
                   {history.isError && (
-                    <small className="form-error">История недоступна: {history.error.message}</small>
+                    <small className="form-error">{i18nText("История недоступна:")}{i18nText(history.error.message)}</small>
                   )}
-                  {history.data?.length === 0 && <small>Заказов пока нет.</small>}
+                  {history.data?.length === 0 && <small>{i18nText("Заказов пока нет.")}</small>}
                   {history.data?.slice(0, 3).map((order) => (
                     <div className="assisted-history-order" key={order.id}>
                       <span>
-                        <b>#{order.number}</b> · {new Date(order.createdAt).toLocaleDateString("ru-RU")}
+                        <b>#{order.number}</b> · {new Date(order.createdAt).toLocaleDateString(presentationLocale())}
                         <small>{order.items.map((item) => `${item.productName} ×${item.quantity}`).join(", ")}</small>
                       </span>
                       <button
@@ -988,8 +1000,7 @@ export default function AssistedOrderDialog({
                         onClick={() => fillFromPreviousOrder(order)}
                         type="button"
                       >
-                        В корзину
-                      </button>
+                        {i18nText("В корзину")}</button>
                     </div>
                   ))}
                 </details>
@@ -1000,26 +1011,25 @@ export default function AssistedOrderDialog({
             <section className="assisted-order-card assisted-products-card">
               <div className="assisted-order-section-title">
                 <div>
-                  <strong>Меню</strong>
+                  <strong>{i18nText("Меню")}</strong>
                 </div>
                 <small>
                   {selectedItems.reduce((sum, item) => sum + item.quantity, 0)}{" "}
-                  шт.
-                </small>
+                  {i18nText("шт.")}</small>
               </div>
               <input
-                aria-label="Поиск блюда"
+                aria-label={i18nText("Поиск блюда")}
                 autoFocus
                 className="assisted-product-search"
                 data-testid="assisted-product-search"
                 value={productSearch}
                 onChange={(event) => setProductSearch(event.target.value)}
                 onKeyDown={(event) => { if (event.key === "Enter") event.preventDefault(); }}
-                placeholder="Найти блюдо или категорию"
+                placeholder={i18nText("Найти блюдо или категорию")}
                 type="search"
               />
               <div
-                aria-label="Фильтр блюд по категории"
+                aria-label={i18nText("Фильтр блюд по категории")}
                 className="assisted-product-categories"
                 data-testid="assisted-product-categories"
                 role="group"
@@ -1031,8 +1041,7 @@ export default function AssistedOrderDialog({
                   onClick={() => setProductCategoryFilter("")}
                   type="button"
                 >
-                  Все
-                </button>
+                  {i18nText("Все")}</button>
                 {activeProductGroups.map((group) => (
                   <button
                     aria-pressed={productCategoryFilter === group.id}
@@ -1048,9 +1057,9 @@ export default function AssistedOrderDialog({
                   </button>
                 ))}
               </div>
-              {products.isPending && <p className="muted">Загружаем меню…</p>}
+              {products.isPending && <p className="muted">{i18nText("Загружаем меню…")}</p>}
               {products.isError && (
-                <p className="form-error">{products.error.message}</p>
+                <p className="form-error">{i18nText(products.error.message)}</p>
               )}
               <div
                 className="assisted-product-list"
@@ -1119,12 +1128,12 @@ export default function AssistedOrderDialog({
                             <div>
                               <strong>{product.name}</strong>
                               <small>
-                                {product.category?.name ?? "Без категории"}
+                                {product.category?.name ?? i18nText("Без категории")}
                               </small>
                               {requiresVariant && (
                                 <label className="assisted-product-variant">
                                   <span>
-                                    {product.variantLabel ?? "Вариант"}
+                                    {product.variantLabel ?? i18nText("Вариант")}
                                   </span>
                                   <select
                                     data-testid={`assisted-product-variant-${product.id}`}
@@ -1139,8 +1148,7 @@ export default function AssistedOrderDialog({
                                     }
                                   >
                                     <option value="" disabled>
-                                      Выберите вариант
-                                    </option>
+                                      {i18nText("Выберите вариант")}</option>
                                     {variants.map((variant) => (
                                       <option
                                         key={variant.id}
@@ -1155,7 +1163,7 @@ export default function AssistedOrderDialog({
                               )}
                               <b>
                                 {requiresVariant && !selectedVariant
-                                  ? "от "
+                                  ? i18nText("от ")
                                   : ""}
                                 {(
                                   selectedVariant?.price ?? product.minPrice
@@ -1164,7 +1172,7 @@ export default function AssistedOrderDialog({
                               </b>
                               {selectedVariantItems.length > 0 && (
                                 <small className="assisted-selected-variants">
-                                  Добавлено:{" "}
+                                  {i18nText("Добавлено:")}{" "}
                                   {selectedVariantItems
                                     .map(
                                       (variant) =>
@@ -1176,13 +1184,13 @@ export default function AssistedOrderDialog({
                             </div>
                             <div
                               className="quantity-stepper"
-                              aria-label={`Количество ${product.name}`}
+                              aria-label={i18nText("Количество {p0}", { p0: product.name })}
                               role="group"
                             >
                               {quantity > 0 && (
                                 <>
                                   <button
-                                    aria-label={`Убрать ${product.name}`}
+                                    aria-label={i18nText("Убрать {p0}", { p0: product.name })}
                                     data-testid={`assisted-product-minus-${product.id}`}
                                     type="button"
                                     onClick={() => changeQuantity(product.id, selectedVariant?.id, -1)}
@@ -1193,14 +1201,14 @@ export default function AssistedOrderDialog({
                                 </>
                               )}
                               <button
-                                aria-label={`Добавить ${product.name}`}
+                                aria-label={i18nText("Добавить {p0}", { p0: product.name })}
                                 className={quantity === 0 ? "assisted-add-product" : ""}
                                 data-testid={`assisted-product-plus-${product.id}`}
                                 type="button"
                                 disabled={requiresVariant && !selectedVariant}
                                 onClick={() => changeQuantity(product.id, selectedVariant?.id, 1)}
                               >
-                                {quantity === 0 ? "Добавить" : "+"}
+                                {quantity === 0 ? i18nText("Добавить") : "+"}
                               </button>
                             </div>
                           </article>
@@ -1212,14 +1220,11 @@ export default function AssistedOrderDialog({
               </div>
               {!products.isPending && !products.data?.length && (
                 <p className="assisted-order-hint" role="status">
-                  На сервере нет активного меню. Загрузите каталог, чтобы
-                  принимать заказы.
-                </p>
+                  {i18nText("На сервере нет активного меню. Загрузите каталог, чтобы принимать заказы.")}</p>
               )}
               {!products.isPending && Boolean(products.data?.length) && !visibleProducts.length && (
                 <p className="assisted-order-hint">
-                  По этому запросу блюд нет. Попробуйте другое название или категорию.
-                </p>
+                  {i18nText("По этому запросу блюд нет. Попробуйте другое название или категорию.")}</p>
               )}
             </section>
           </div>
@@ -1227,11 +1232,11 @@ export default function AssistedOrderDialog({
           <div className="assisted-order-column">
             <section className="assisted-order-card assisted-cart-card" data-testid="assisted-order-cart">
               <div className="assisted-order-section-title">
-                <div><strong>Состав заказа</strong></div>
-                <small>{selectedItems.reduce((sum, item) => sum + item.quantity, 0)} шт.</small>
+                <div><strong>{i18nText("Состав заказа")}</strong></div>
+                <small>{selectedItems.reduce((sum, item) => sum + item.quantity, 0)} {i18nText("шт.")}</small>
               </div>
               {selectedItems.length === 0 ? (
-                <p className="assisted-order-hint">Нажимайте «+» у блюд — они появятся здесь.</p>
+                <p className="assisted-order-hint">{i18nText("Нажимайте «+» у блюд — они появятся здесь.")}</p>
               ) : (
                 <div className="assisted-cart-lines">
                   {selectedItems.map(({ product, variant, quantity }) => (
@@ -1240,7 +1245,7 @@ export default function AssistedOrderDialog({
                         <strong>{product.name}{variant ? ` · ${variant.name}` : ""}</strong>
                         <small>{((variant?.price ?? product.price) * quantity).toFixed(2)} TMT</small>
                       </span>
-                      <div className="quantity-stepper" role="group" aria-label={`Количество ${product.name}`}>
+                      <div className="quantity-stepper" role="group" aria-label={i18nText("Количество {p0}", { p0: product.name })}>
                         <button data-testid={`assisted-cart-minus-${selectionKey(product.id, variant?.id)}`} type="button" onClick={() => changeQuantity(product.id, variant?.id, -1)}>−</button>
                         <output>{quantity}</output>
                         <button data-testid={`assisted-cart-plus-${selectionKey(product.id, variant?.id)}`} type="button" onClick={() => changeQuantity(product.id, variant?.id, 1)}>+</button>
@@ -1250,7 +1255,7 @@ export default function AssistedOrderDialog({
                 </div>
               )}
               {repeatNotice && <p className="assisted-order-hint" role="status">{repeatNotice}</p>}
-              <div className="assisted-order-total"><span>Блюда по текущему меню</span><strong>{estimatedSubtotal.toFixed(2)} TMT</strong></div>
+              <div className="assisted-order-total"><span>{i18nText("Блюда по текущему меню")}</span><strong>{estimatedSubtotal.toFixed(2)} TMT</strong></div>
             </section>
             <div className="assisted-order-details-column" data-testid="assisted-order-details">
             <section
@@ -1259,12 +1264,12 @@ export default function AssistedOrderDialog({
             >
               <div className="assisted-order-section-title">
                 <div>
-                  <strong>Доставка</strong>
+                  <strong>{i18nText("Доставка")}</strong>
                 </div>
               </div>
               {selectedCustomer?.addresses.length ? (
                 <label className="assisted-address-saved-select">
-                  <span>Адрес клиента</span>
+                  <span>{i18nText("Адрес клиента")}</span>
                   <select
                     data-testid="assisted-saved-address"
                     value={selectedAddressId ?? ""}
@@ -1276,10 +1281,10 @@ export default function AssistedOrderDialog({
                       else clearSelectedAddress();
                     }}
                   >
-                    <option value="">Новый адрес</option>
+                    <option value="">{i18nText("Новый адрес")}</option>
                     {selectedCustomer.addresses.map((address) => (
                       <option value={address.id} key={address.id}>
-                        {address.isActive ? "Активный · " : ""}
+                        {address.isActive ? i18nText("Активный · ") : ""}
                         {address.label ? `${address.label} · ` : ""}
                         {address.address}
                       </option>
@@ -1290,13 +1295,13 @@ export default function AssistedOrderDialog({
               {selectedSavedAddress && (
                 <div className="assisted-selected-address" data-testid="assisted-saved-address-summary">
                   <div>
-                    <span>{selectedSavedAddress.locationStatus === "MANUAL_UNVERIFIED" ? "Адрес без точки на карте" : "Сохранённый адрес"}</span>
+                    <span>{selectedSavedAddress.locationStatus === "MANUAL_UNVERIFIED" ? i18nText("Адрес без точки на карте") : i18nText("Сохранённый адрес")}</span>
                     <strong>{selectedSavedAddress.address}</strong>
                   </div>
                 </div>
               )}
               <fieldset className="assisted-address-method" data-testid="assisted-address-method">
-                <legend>Как указать место доставки?</legend>
+                <legend>{i18nText("Как указать место доставки?")}</legend>
                 <div className="assisted-address-method-options">
                   <button
                     aria-pressed={addressMode === "manual"}
@@ -1305,8 +1310,7 @@ export default function AssistedOrderDialog({
                     onClick={useManualAddress}
                     type="button"
                   >
-                    Ввести адрес текстом
-                  </button>
+                    {i18nText("Ввести адрес текстом")}</button>
                   <button
                     aria-pressed={addressMode === "map"}
                     className={addressMode === "map" ? "active" : ""}
@@ -1314,17 +1318,16 @@ export default function AssistedOrderDialog({
                     onClick={useMapAddress}
                     type="button"
                   >
-                    Указать точку на карте
-                  </button>
+                    {i18nText("Указать точку на карте")}</button>
                 </div>
                 <small className="assisted-order-hint" data-testid="assisted-address-method-hint">
                   {addressMode === "manual"
-                    ? "Напишите улицу, дом и ориентир. Заказ сохранится без координат с пометкой для курьера."
-                    : "Поставьте маркер в точное место доставки. Если адреса нет в поиске, нажмите на карту вручную."}
+                    ? i18nText("Напишите улицу, дом и ориентир. Заказ сохранится без координат с пометкой для курьера.")
+                    : i18nText("Поставьте маркер в точное место доставки. Если адреса нет в поиске, нажмите на карту вручную.")}
                 </small>
               </fieldset>
               <label className="assisted-address-primary">
-                <span>{addressMode === "map" ? "Уточнение для курьера (необязательно)" : "Адрес доставки"}</span>
+                <span>{addressMode === "map" ? i18nText("Уточнение для курьера (необязательно)") : i18nText("Адрес доставки")}</span>
                 <textarea
                   data-testid="assisted-order-address"
                   {...deliveryAddressField}
@@ -1340,9 +1343,9 @@ export default function AssistedOrderDialog({
                   aria-invalid={Boolean(errors.address)}
                   maxLength={500}
                   rows={2}
-                  placeholder={addressMode === "map" ? "Например: вход со двора" : "Улица, дом, ориентир — как продиктовал клиент"}
+                  placeholder={addressMode === "map" ? i18nText("Например: вход со двора") : i18nText("Улица, дом, ориентир — как продиктовал клиент")}
                 />
-                <FormFieldError message={errors.address?.message} />
+                <FormFieldError message={i18nText(errors.address?.message)} />
               </label>
               {addressMode === "map" && (
                 <button
@@ -1352,7 +1355,7 @@ export default function AssistedOrderDialog({
                   onClick={() => setShowMap((current) => !current)}
                   type="button"
                 >
-                  {showMap ? "Скрыть карту" : "Показать карту и уточнить точку"}
+                  {showMap ? i18nText("Скрыть карту") : i18nText("Показать карту и уточнить точку")}
                 </button>
               )}
               {addressMode === "map" && showMap && (
@@ -1364,11 +1367,9 @@ export default function AssistedOrderDialog({
                 >
                   <div className="assisted-address-stage-heading">
                     <div>
-                      <strong>Найдите улицу или дом</strong>
+                      <strong>{i18nText("Найдите улицу или дом")}</strong>
                       <small>
-                        Введите улицу и номер дома, затем выберите один вариант
-                        ниже.
-                      </small>
+                        {i18nText("Введите улицу и номер дома, затем выберите один вариант ниже.")}</small>
                     </div>
                     {coordinates && (
                       <button
@@ -1377,8 +1378,7 @@ export default function AssistedOrderDialog({
                         type="button"
                         onClick={keepCurrentCoordinates}
                       >
-                        Оставить текущую точку
-                      </button>
+                        {i18nText("Оставить текущую точку")}</button>
                     )}
                   </div>
                   <div
@@ -1388,7 +1388,7 @@ export default function AssistedOrderDialog({
                   >
                     <div className="assisted-address-search">
                       <label>
-                        <span>Улица, дом или известное место</span>
+                        <span>{i18nText("Улица, дом или известное место")}</span>
                         <input
                           {...addressSearchField}
                           aria-autocomplete="list"
@@ -1417,11 +1417,11 @@ export default function AssistedOrderDialog({
                             }
                           }}
                           onKeyDown={handleAddressSearchKeyDown}
-                          placeholder="Например: Garaşsyzlyk şaýoly 60"
+                          placeholder={i18nText("Например: Garaşsyzlyk şaýoly 60")}
                           role="combobox"
                         />
                         <FormFieldError
-                          message={errors.addressSearch?.message}
+                          message={i18nText(errors.addressSearch?.message)}
                         />
                       </label>
                       <button
@@ -1430,8 +1430,7 @@ export default function AssistedOrderDialog({
                         type="button"
                         onClick={findAddress}
                       >
-                        Найти
-                      </button>
+                        {i18nText("Найти")}</button>
                     </div>
                     {addressSearchError && (
                       <p className="form-error">{addressSearchError}</p>
@@ -1445,14 +1444,13 @@ export default function AssistedOrderDialog({
                         role="listbox"
                       >
                         <strong className="assisted-address-results-title">
-                          Выберите вариант — карта переместится к нему
-                        </strong>
+                          {i18nText("Выберите вариант — карта переместится к нему")}</strong>
                         {addressResults.isFetching && (
-                          <p className="assisted-order-hint">Ищем на карте…</p>
+                          <p className="assisted-order-hint">{i18nText("Ищем на карте…")}</p>
                         )}
                         {addressResults.isError && (
                           <p className="form-error">
-                            {addressResults.error.message}
+                            {i18nText(addressResults.error.message)}
                           </p>
                         )}
                         {addressResults.data?.items.map((result, index) => (
@@ -1473,22 +1471,20 @@ export default function AssistedOrderDialog({
                               setActiveAddressResultIndex(index)
                             }
                           >
-                            <strong>{result.label}</strong>
+                            <strong>{i18nText(result.label)}</strong>
                             {result.aliases.length > 0 && (
                               <small>
-                                Также: {result.aliases.slice(0, 3).join(" · ")}
+                                {i18nText("Также:")}{result.aliases.slice(0, 3).join(" · ")}
                               </small>
                             )}
-                            <b>Выбрать и показать на карте</b>
+                            <b>{i18nText("Выбрать и показать на карте")}</b>
                           </button>
                         ))}
                         {addressResults.data &&
                           !addressResults.isFetching &&
                           !addressResults.data.items.length && (
                             <p className="assisted-address-empty">
-                              Адреса нет в базе. Можно поставить точку на карте
-                              или ввести адрес текстом ниже.
-                            </p>
+                              {i18nText("Адреса нет в базе. Можно поставить точку на карте или ввести адрес текстом ниже.")}</p>
                           )}
                         {addressResults.data && (
                           <small className="map-attribution">
@@ -1506,7 +1502,7 @@ export default function AssistedOrderDialog({
                   data-testid="assisted-selected-address"
                 >
                   <div>
-                    <span>Точка доставки выбрана</span>
+                    <span>{i18nText("Точка доставки выбрана")}</span>
                     <strong>
                       {selectedLocationLabel ||
                         selectedSavedAddress?.address ||
@@ -1515,8 +1511,7 @@ export default function AssistedOrderDialog({
                         `${coordinates.latitude.toFixed(5)}, ${coordinates.longitude.toFixed(5)}`}
                     </strong>
                     <small>
-                      Маркер можно уточнить кликом по карте или перетаскиванием.
-                    </small>
+                      {i18nText("Маркер можно уточнить кликом по карте или перетаскиванием.")}</small>
                   </div>
                   <button
                     className="secondary-button compact"
@@ -1524,20 +1519,17 @@ export default function AssistedOrderDialog({
                     type="button"
                     onClick={startAddressSearch}
                   >
-                    Найти другую точку
-                  </button>
+                    {i18nText("Найти другую точку")}</button>
                 </div>
               )}
               <div className="assisted-address-map-heading">
-                <strong>Проверьте точку на карте</strong>
+                <strong>{i18nText("Проверьте точку на карте")}</strong>
                 <span>
-                  Карта меняется после выбора найденного адреса или клика по
-                  карте.
-                </span>
+                  {i18nText("Карта меняется после выбора найденного адреса или клика по карте.")}</span>
               </div>
               <Suspense
                 fallback={
-                  <div className="assisted-map-loading">Загружаем карту…</div>
+                  <div className="assisted-map-loading">{i18nText("Загружаем карту…")}</div>
                 }
               >
                 <AssistedOrderMapPicker
@@ -1552,16 +1544,16 @@ export default function AssistedOrderDialog({
                 data-testid="assisted-delivery-pricing"
               >
                 <input type="hidden" {...register("deliveryEtrapId")} />
-                <strong>{coordinates || selectedAddressId ? "Доставка по выбранному адресу" : "Доставка по адресу без точки"}</strong>
-                {activeDeliveryQuote.data?.tariff === "NIGHT" && <span data-testid="assisted-delivery-night-tariff">Ночной тариф · время Ашхабада</span>}
+                <strong>{coordinates || selectedAddressId ? i18nText("Доставка по выбранному адресу") : i18nText("Доставка по адресу без точки")}</strong>
+                {activeDeliveryQuote.data?.tariff === "NIGHT" && <span data-testid="assisted-delivery-night-tariff">{i18nText("Ночной тариф · время Ашхабада")}</span>}
                 {!selectedAddressId && suggestedDeliveryEtrap && (
                   <span
                     className="assisted-delivery-match"
                     data-testid="assisted-delivery-etrap-auto"
                     role="status"
                   >
-                    Район определён по адресу: {suggestedDeliveryEtrap.nameRu}
-                    {" · "}доставка {deliveryQuote.data?.fee.toFixed(2)} TMT
+                    {i18nText("Район определён по адресу:")}{suggestedDeliveryEtrap.nameRu}
+                    {" · "}{i18nText("доставка")}{deliveryQuote.data?.fee.toFixed(2)} TMT
                   </span>
                 )}
                 {!selectedAddressId && deliveryQuote.data && !suggestedDeliveryEtrap && (
@@ -1570,61 +1562,71 @@ export default function AssistedOrderDialog({
                     data-testid="assisted-delivery-fallback"
                     role="status"
                   >
-                    Точка принята · доставка по базовому тарифу{" "}
+                    {i18nText("Точка принята · доставка по базовому тарифу")}{" "}
                     {deliveryQuote.data.fee.toFixed(2)} TMT
                   </span>
                 )}
                 {deliveryQuote.isFetching && !selectedAddressId && (
                   <span className="assisted-order-hint" role="status">
-                    Определяем адрес и цену доставки…
-                  </span>
+                    {i18nText("Определяем адрес и цену доставки…")}</span>
                 )}
+                <label className="assisted-schedule-field">
+                  <span>{t("schedule.title")}</span>
+                  <select data-testid="assisted-delivery-window" {...register("deliveryWindowStartAt")}>
+                    <option value="">{t("schedule.now")}</option>
+                    {deliveryWindowStartAt && !selectedSlot && <option value={deliveryWindowStartAt} disabled>{t("schedule.expired")}</option>}
+                    {deliverySlots.slots.map((slot) => <option key={slot.deliveryWindowStartAt} value={slot.deliveryWindowStartAt}>{t("schedule.window", { start: deliveryTime(slot.deliveryWindowStartAt), end: deliveryTime(slot.deliveryWindowEndAt) })}</option>)}
+                  </select>
+                  <small>{t("schedule.hint")}</small>
+                  {selectedSlot && <small>{t("schedule.preparation", { time: deliveryTime(selectedSlot.preparationStartsAt) })}</small>}
+                  {deliverySlots.isPending && <small role="status">{t("schedule.loading")}</small>}
+                  {deliverySlots.data && !deliverySlots.slots.length && <small>{t("schedule.empty")}</small>}
+                  {deliverySlots.isError && <span role="alert">{t("schedule.error")} <button type="button" onClick={() => void deliverySlots.refetch()}>{t("schedule.retry")}</button></span>}
+                  {deliveryWindowStartAt && !selectedSlot && <small role="alert">{t("schedule.expired")}</small>}
+                </label>
                 {activeDeliveryQuote.isError && (
                   <span className="form-error">
-                    Не удалось показать предварительную цену. Стоимость доставки
-                    будет рассчитана при создании заказа.
-                  </span>
+                    {i18nText("Не удалось показать предварительную цену. Стоимость доставки будет рассчитана при создании заказа.")}</span>
                 )}
                 {selectedAddressId && (
                   <span className="assisted-order-hint" role="status">
                     {distancePricingEnabled && coordinates
                       ? estimatedDeliveryFee === null
-                        ? "Сохранённый адрес · рассчитываем цену по расстоянию"
-                        : `Сохранённый адрес · по расстоянию ${estimatedDeliveryFee.toFixed(2)} TMT`
+                        ? i18nText("Сохранённый адрес · рассчитываем цену по расстоянию")
+                        : i18nText("Сохранённый адрес · по расстоянию {p0} TMT", { p0: estimatedDeliveryFee.toFixed(2) })
                       : selectedDeliveryEtrap
-                      ? `${selectedDeliveryEtrap.nameRu} · доставка ${estimatedDeliveryFee?.toFixed(2)} TMT`
+                      ? i18nText("{p0} · доставка {p1} TMT", { p0: selectedDeliveryEtrap.nameRu, p1: estimatedDeliveryFee?.toFixed(2) })
                       : estimatedDeliveryFee === null
-                        ? "Сохранённый адрес · рассчитываем цену доставки"
-                        : `Сохранённый адрес · базовая доставка ${estimatedDeliveryFee.toFixed(2)} TMT`}
+                        ? i18nText("Сохранённый адрес · рассчитываем цену доставки")
+                        : i18nText("Сохранённый адрес · базовая доставка {p0} TMT", { p0: estimatedDeliveryFee.toFixed(2) })}
                   </span>
                 )}
                 {!coordinates && !selectedAddressId && (
                   <span className="assisted-order-hint">
-                    Без точки на карте адрес помечается «не проверен».
-                    {distancePricingEnabled && " Доставка — по резервному тарифу."}
+                    {i18nText("Без точки на карте адрес помечается «не проверен».")}{distancePricingEnabled && i18nText(" Доставка — по резервному тарифу.")}
                   </span>
                 )}
               </div>
               <fieldset className="assisted-delivery-fee-control" data-testid="assisted-delivery-fee-control">
-                <legend>Цена доставки</legend>
-                <p className="assisted-order-hint">Автоматический тариф — подсказка. Для заказа по звонку вы можете назначить свою цену, в том числе 0 TMT.</p>
+                <legend>{i18nText("Цена доставки")}</legend>
+                <p className="assisted-order-hint">{i18nText("Автоматический тариф — подсказка. Для заказа по звонку вы можете назначить свою цену, в том числе 0 TMT.")}</p>
                 <div className="assisted-delivery-fee-modes">
-                  <label><input data-testid="assisted-delivery-fee-auto" type="radio" value="AUTO" {...register("deliveryPriceMode")} /> По тарифу{estimatedDeliveryFee === null ? " · рассчитывается" : ` · ${estimatedDeliveryFee.toFixed(2)} TMT`}</label>
-                  <label><input data-testid="assisted-delivery-fee-manual" type="radio" value="MANUAL" {...register("deliveryPriceMode")} /> Указать вручную</label>
+                  <label><input data-testid="assisted-delivery-fee-auto" type="radio" value="AUTO" {...register("deliveryPriceMode")} /> {i18nText("По тарифу")}{estimatedDeliveryFee === null ? i18nText(" · рассчитывается") : ` · ${estimatedDeliveryFee.toFixed(2)} TMT`}</label>
+                  <label><input data-testid="assisted-delivery-fee-manual" type="radio" value="MANUAL" {...register("deliveryPriceMode")} /> {i18nText("Указать вручную")}</label>
                 </div>
                 {deliveryPriceMode === "MANUAL" && (
                   <div className="assisted-delivery-fee-fields">
                     <label>
-                      <span>Доставка, TMT</span>
-                      <input data-testid="assisted-manual-delivery-fee" {...register("manualDeliveryFee")} inputMode="decimal" placeholder="Например: 12,50" aria-invalid={Boolean(errors.manualDeliveryFee)} />
-                      <FormFieldError message={errors.manualDeliveryFee?.message} />
+                      <span>{i18nText("Доставка, TMT")}</span>
+                      <input data-testid="assisted-manual-delivery-fee" {...register("manualDeliveryFee")} inputMode="decimal" placeholder={i18nText("Например: 12,50")} aria-invalid={Boolean(errors.manualDeliveryFee)} />
+                      <FormFieldError message={i18nText(errors.manualDeliveryFee?.message)} />
                     </label>
                     <label>
-                      <span>Причина ручной цены</span>
-                      <input data-testid="assisted-manual-delivery-reason" {...register("manualDeliveryReason")} maxLength={200} placeholder="Например: согласовано с клиентом" aria-invalid={Boolean(errors.manualDeliveryReason)} />
-                      <FormFieldError message={errors.manualDeliveryReason?.message} />
+                      <span>{i18nText("Причина ручной цены")}</span>
+                      <input data-testid="assisted-manual-delivery-reason" {...register("manualDeliveryReason")} maxLength={200} placeholder={i18nText("Например: согласовано с клиентом")} aria-invalid={Boolean(errors.manualDeliveryReason)} />
+                      <FormFieldError message={i18nText(errors.manualDeliveryReason?.message)} />
                     </label>
-                    <small>Сумма и причина сохранятся в журнале вместе с именем сотрудника. Итог проверит сервер.</small>
+                    <small>{i18nText("Сумма и причина сохранятся в журнале вместе с именем сотрудника. Итог проверит сервер.")}</small>
                   </div>
                 )}
               </fieldset>
@@ -1632,38 +1634,38 @@ export default function AssistedOrderDialog({
                 className="assisted-courier-address-details"
                 data-testid="assisted-courier-address-details"
               >
-                <summary data-testid="assisted-address-details-toggle">Подъезд, этаж, квартира</summary>
+                <summary data-testid="assisted-address-details-toggle">{i18nText("Подъезд, этаж, квартира")}</summary>
                 <div className="modal-grid assisted-address-details">
                   <label>
-                    <span>Название адреса</span>
+                    <span>{i18nText("Название адреса")}</span>
                     <input
                       data-testid="assisted-address-label"
                       {...register("addressLabel")}
-                      placeholder="Дом / офис"
+                      placeholder={i18nText("Дом / офис")}
                     />
                   </label>
                   <label>
-                    <span>Подъезд</span>
+                    <span>{i18nText("Подъезд")}</span>
                     <input
                       data-testid="assisted-address-entrance"
                       {...register("entrance")}
-                      placeholder="Например: 2"
+                      placeholder={i18nText("Например: 2")}
                     />
                   </label>
                   <label>
-                    <span>Этаж</span>
+                    <span>{i18nText("Этаж")}</span>
                     <input
                       data-testid="assisted-address-floor"
                       {...register("floor")}
-                      placeholder="Например: 4"
+                      placeholder={i18nText("Например: 4")}
                     />
                   </label>
                   <label>
-                    <span>Квартира</span>
+                    <span>{i18nText("Квартира")}</span>
                     <input
                       data-testid="assisted-address-apartment"
                       {...register("apartment")}
-                      placeholder="Например: 18"
+                      placeholder={i18nText("Например: 18")}
                     />
                   </label>
                 </div>
@@ -1671,31 +1673,30 @@ export default function AssistedOrderDialog({
             </section>
 
             <details className="assisted-order-card assisted-order-extra" ref={extraDetailsRef}>
-              <summary data-testid="assisted-order-extra-toggle">Комментарий и промокод</summary>
+              <summary data-testid="assisted-order-extra-toggle">{i18nText("Комментарий и промокод")}</summary>
               <div className="modal-grid">
                 <label>
-                  <span>Промокод</span>
+                  <span>{i18nText("Промокод")}</span>
                   <input
                     data-testid="assisted-order-promo"
                     {...register("promoCode")}
                     maxLength={40}
                   />
-                  <FormFieldError message={errors.promoCode?.message} />
+                  <FormFieldError message={i18nText(errors.promoCode?.message)} />
                 </label>
                 <label>
-                  <span>Комментарий к заказу</span>
+                  <span>{i18nText("Комментарий к заказу")}</span>
                   <textarea
                     data-testid="assisted-order-note"
                     {...register("customerNote")}
                     maxLength={500}
                     rows={3}
-                    placeholder="Например: без лука, соус отдельно"
+                    placeholder={i18nText("Например: без лука, соус отдельно")}
                     aria-describedby="assisted-order-note-hint"
                   />
                   <small id="assisted-order-note-hint">
-                    До 500 символов. Отображается в заказе и печатается в чеке.
-                  </small>
-                  <FormFieldError message={errors.customerNote?.message} />
+                    {i18nText("До 500 символов. Отображается в заказе и печатается в чеке.")}</small>
+                  <FormFieldError message={i18nText(errors.customerNote?.message)} />
                 </label>
               </div>
             </details>
@@ -1703,6 +1704,8 @@ export default function AssistedOrderDialog({
           </div>
         </div>
 
+        {deliveryWindowStartAt && scheduledQuote.isError && <p className="form-error" role="alert">{t("schedule.pricingError")} <button type="button" onClick={() => void scheduledQuote.refetch()}>{t("schedule.retry")}</button></p>}
+        {step === "review" && deliveryWindowStartAt && !selectedSlot && <p className="form-error" role="alert">{t("schedule.expired")}</p>}
         {(selectionError || actions.create.error) && (
           <div className="inline-alert" role="alert">
             {selectionError || mutationMessage(actions.create.error)}
@@ -1710,25 +1713,25 @@ export default function AssistedOrderDialog({
         )}
         <footer className="modal-actions assisted-order-actions">
           <div>
-            <small>{step === "menu" ? "Блюда по текущему меню" : "Наличные · окончательная сумма после проверки сервером"}</small>
+            <small>{step === "menu" ? i18nText("Блюда по текущему меню") : i18nText("Наличные · окончательная сумма после проверки сервером")}</small>
             <strong>
               {step === "menu"
                 ? `${estimatedSubtotal.toFixed(2)} TMT`
                 : displayedDeliveryFee === null || estimatedTotal === null
-                ? `${estimatedSubtotal.toFixed(2)} TMT + доставка`
-                : `${estimatedTotal.toFixed(2)} TMT · доставка ${displayedDeliveryFee.toFixed(2)} TMT${deliveryPriceMode === "MANUAL" ? " вручную" : ""}`}
+                ? i18nText("{p0} TMT + доставка", { p0: estimatedSubtotal.toFixed(2) })
+                : i18nText("{p0} TMT · доставка {p1} TMT{p2}", { p0: estimatedTotal.toFixed(2), p1: displayedDeliveryFee.toFixed(2), p2: deliveryPriceMode === "MANUAL" ? " вручную" : "" })}
             </strong>
           </div>
           <button className="secondary-button" data-testid="assisted-order-cancel" type="button" onClick={step === "menu" ? requestClose : () => setStep(step === "review" ? "delivery" : "menu")}>
-            {step === "menu" ? "Отмена" : "← Назад"}
+            {step === "menu" ? i18nText("Отмена") : i18nText("← Назад")}
           </button>
           <button
             className="primary-button"
             data-testid="assisted-order-submit"
-            disabled={actions.create.isPending}
+            disabled={actions.create.isPending || (step === "review" && Boolean(deliveryWindowStartAt) && (!selectedSlot || scheduledQuote.isFetching || scheduledQuote.isError || !scheduledQuote.data))}
             type="submit"
           >
-            {actions.create.isPending ? "Создаём…" : step === "menu" ? "Далее →" : step === "delivery" ? "К проверке →" : "Подтвердить заказ"}
+            {actions.create.isPending ? i18nText("Создаём…") : step === "menu" ? i18nText("Далее →") : step === "delivery" ? i18nText("К проверке →") : i18nText("Подтвердить заказ")}
           </button>
         </footer>
       </form>

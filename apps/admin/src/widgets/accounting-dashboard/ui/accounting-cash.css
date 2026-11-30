@@ -1,0 +1,720 @@
+.accounting-dashboard .accounting-workspace-nav {
+  padding: 0;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  gap: 4px;
+}
+.accounting-dashboard .accounting-workspace-nav button {
+  flex: 0 1 auto;
+  padding: 12px 14px;
+  min-height: 44px;
+  border-radius: 0;
+  font-size: 12px;
+  border-bottom: 2px solid transparent;
+}
+.accounting-dashboard .accounting-workspace-nav button.is-active {
+  color: var(--brand-navy);
+  background: none;
+  border-bottom-color: var(--brand-orange);
+}
+.cash-workspace {
+  display: grid;
+  gap: 24px;
+  min-width: 0;
+}
+.cash-workspace svg {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+}
+.cash-workspace .cash-notice {
+  margin: 0;
+}
+.cash-financial {
+  min-height: 102px;
+}
+.cash-summary {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: 0;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  overflow: hidden;
+  background: var(--surface);
+}
+.cash-summary > div {
+  min-width: 0;
+  padding: 20px;
+}
+.cash-summary > div + div {
+  border-left: 1px solid var(--line);
+}
+.cash-summary dt {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.cash-summary dd {
+  margin: 10px 0 0;
+  font-size: clamp(18px, 1.7vw, 25px);
+  line-height: 1.3;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.cash-summary .cash-summary-outstanding {
+  box-shadow: inset 0 3px 0 var(--brand-orange);
+}
+.cash-summary-outstanding dt {
+  color: var(--brand-navy);
+  font-weight: 600;
+}
+.cash-discrepancy {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 18px;
+  margin: 12px 0 0;
+  padding: 12px 16px;
+  border-inline-start: 3px solid var(--brand-orange);
+  background: color-mix(in srgb, var(--brand-orange) 5%, var(--surface));
+  border-radius: 4px 10px 10px 4px;
+}
+.cash-discrepancy strong {
+  font-size: 13px;
+}
+.cash-discrepancy span {
+  color: var(--muted);
+  font-size: 11px;
+}
+.cash-ledger {
+  min-width: 0;
+}
+.cash-ledger-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 14px;
+}
+.cash-ledger-heading > div {
+  display: flex;
+  gap: 12px;
+  align-items: baseline;
+  flex-wrap: wrap;
+}
+.cash-ledger-heading h2 {
+  margin: 0;
+  font-size: 18px;
+}
+.cash-ledger-heading > div > span {
+  color: var(--muted);
+  font-size: 12px;
+}
+.cash-ledger-heading button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.cash-days {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  overflow: hidden;
+}
+.cash-workspace .accounting-shift-card.cash-day {
+  min-width: 0;
+  display: block;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: var(--surface);
+  box-shadow: none;
+}
+.cash-days > .cash-day + .cash-day {
+  border-top: 1px solid var(--line);
+}
+.cash-day-row {
+  display: grid;
+  grid-template-columns: minmax(115px, 1.05fr) minmax(105px, 0.9fr) minmax(
+      230px,
+      1.8fr
+    ) minmax(160px, 1.25fr);
+  align-items: center;
+  gap: 18px;
+  padding: 20px;
+}
+.cash-day-date h3 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 650;
+}
+.cash-day-date small {
+  display: block;
+  color: var(--muted);
+  font-size: 11px;
+  margin-top: 6px;
+}
+.cash-day-state {
+  min-width: 0;
+  display: grid;
+  justify-items: start;
+  gap: 6px;
+}
+.cash-state {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 8px;
+  border-radius: 6px;
+  color: var(--brand-navy);
+  background: color-mix(in srgb, var(--brand-navy) 6%, var(--surface));
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+.cash-state-ready,
+.cash-state-submitted {
+  background: color-mix(in srgb, var(--brand-orange) 12%, var(--surface));
+}
+.cash-state-open,
+.cash-state-empty {
+  color: var(--muted);
+  background: color-mix(in srgb, var(--brand-navy) 4%, var(--surface));
+}
+.cash-legacy-pending {
+  font-size: 10px;
+  color: var(--brand-navy);
+  font-weight: 600;
+}
+.cash-workspace .cash-day-amounts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin: 0;
+  align-self: start;
+  padding-top: 2px;
+}
+.cash-workspace .cash-day-amounts > div {
+  display: block;
+  min-width: 0;
+  text-align: right;
+}
+.cash-workspace .cash-day-amounts dt {
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 400;
+  line-height: 1.5;
+}
+.cash-workspace .cash-day-amounts dd {
+  margin: 6px 0 0;
+  font-size: 15px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.cash-workspace .cash-day-amounts .cash-day-difference {
+  display: block;
+  margin-top: 4px;
+  color: var(--brand-orange);
+  font-size: 10px;
+}
+.cash-day-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 7px;
+}
+.cash-day-actions .primary-button,
+.cash-day-actions .secondary-button {
+  min-height: 34px;
+  height: auto;
+  padding: 8px 10px;
+  font-size: 11px;
+  white-space: normal;
+}
+.cash-details-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 34px;
+  padding: 6px 2px 6px 7px;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.cash-details-button[aria-expanded="true"] {
+  color: var(--brand-navy);
+}
+.cash-details-button[aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+.cash-day-details-inner {
+  padding: 18px 20px 20px;
+  border-top: 1px solid var(--line);
+  background: color-mix(in srgb, var(--brand-navy) 2%, var(--surface));
+}
+.cash-day-period {
+  margin: 0 0 14px;
+  color: var(--muted);
+  font-size: 11px;
+}
+.cash-day-period > span {
+  margin-right: 8px;
+}
+.cash-packet {
+  min-width: 0;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+}
+.cash-packet + .cash-packet {
+  margin-top: 10px;
+}
+.cash-packet-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 14px;
+  font-size: 12px;
+}
+.cash-workspace .cash-packet dl {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+  margin: 0;
+}
+.cash-workspace .cash-packet dt {
+  color: var(--muted);
+  font-size: 10px;
+}
+.cash-workspace .cash-packet dd {
+  margin: 5px 0 0;
+  font-size: 13px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.cash-workspace .cash-packet-difference dd {
+  color: var(--brand-orange);
+}
+.cash-packet p {
+  margin: 14px 0 0;
+  font-size: 12px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.cash-packet > button {
+  margin-top: 16px;
+}
+.cash-historical {
+  margin-top: 18px;
+}
+.cash-historical h4 {
+  margin: 0 0 12px;
+  font-size: 13px;
+}
+.cash-day-details-inner > button {
+  margin-top: 14px;
+}
+.cash-empty {
+  padding: 44px 20px;
+  border: 1px dashed var(--line);
+  border-radius: 12px;
+  text-align: center;
+}
+.cash-empty h3 {
+  margin: 0;
+  font-size: 16px;
+}
+.cash-empty p {
+  margin: 9px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+.cash-secondary-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.cash-panel-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 13px 16px;
+  flex: 1 1 230px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--brand-navy);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.cash-panel-toggle.is-open {
+  border-color: var(--brand-navy);
+}
+.cash-panel-toggle.is-open svg {
+  transform: rotate(180deg);
+}
+.cash-sales-panel {
+  scroll-margin-top: 20px;
+  min-width: 0;
+}
+.cash-sales-panel .accounting-inspection {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 20px;
+}
+.cash-sales-panel .editor-title p {
+  font-size: 12px;
+}
+.cash-sales-panel .accounting-metrics {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0;
+  margin: 16px 0;
+}
+.cash-sales-panel .accounting-metrics article {
+  border-radius: 0;
+  box-shadow: none;
+}
+.cash-report-content {
+  min-width: 0;
+  display: grid;
+  gap: 24px;
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+.cash-report-numbers {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: 0;
+  gap: 20px;
+}
+.cash-report-numbers dt {
+  color: var(--muted);
+  font-size: 11px;
+}
+.cash-report-numbers dd {
+  margin: 6px 0 0;
+  font-size: 19px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+.cash-report-numbers dd small {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--muted);
+}
+.cash-daily-chart h3,
+.cash-products h3 {
+  margin: 0 0 16px;
+  font-size: 15px;
+}
+.cash-daily-chart ol {
+  display: grid;
+  gap: 14px;
+  max-height: 400px;
+  overflow: auto;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+.cash-daily-chart li {
+  display: grid;
+  grid-template-columns: 120px minmax(60px, 1fr) 130px 80px;
+  align-items: center;
+  gap: 14px;
+  font-size: 11px;
+}
+.cash-daily-chart li > strong {
+  text-align: right;
+}
+.cash-daily-chart li > small {
+  text-align: right;
+  color: var(--muted);
+}
+.cash-daily-chart meter {
+  width: 100%;
+  height: 10px;
+  border: 0;
+  accent-color: var(--brand-navy);
+}
+.cash-daily-chart meter::-webkit-meter-bar {
+  border: 0;
+  background: color-mix(in srgb, var(--brand-navy) 6%, var(--surface));
+}
+.cash-daily-chart meter::-webkit-meter-optimum-value {
+  background: var(--brand-navy);
+}
+.cash-daily-chart meter::-moz-meter-bar {
+  background: var(--brand-navy);
+}
+.cash-products ol {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.cash-products li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 80px 140px;
+  gap: 12px;
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+  font-size: 12px;
+}
+.cash-products li > span:last-child {
+  text-align: right;
+}
+.cash-products p {
+  color: var(--muted);
+  font-size: 12px;
+}
+.cash-help {
+  color: var(--muted);
+  font-size: 11px;
+}
+.cash-help summary {
+  cursor: pointer;
+  width: fit-content;
+}
+.cash-help p {
+  max-width: 75ch;
+  margin: 10px 0 0;
+  line-height: 1.7;
+}
+.cash-handoff-dialog {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: min(490px, calc(100vw - 32px));
+  max-width: none;
+  max-height: calc(100dvh - 32px);
+  overflow: auto;
+  padding: 24px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  color: var(--brand-navy);
+  background: var(--surface);
+  box-shadow: 0 24px 80px rgb(6 47 94 / 0.2);
+}
+.cash-handoff-dialog::backdrop {
+  background: rgb(6 24 46 / 0.48);
+}
+.cash-handoff-dialog > header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+.cash-handoff-dialog h2 {
+  margin: 0;
+  font-size: 20px;
+  line-height: 1.4;
+}
+.cash-dialog-close {
+  flex: 0 0 32px;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  font-size: 22px;
+  color: var(--brand-navy);
+  background: var(--surface);
+  cursor: pointer;
+}
+.cash-dialog-expected {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  padding-block: 18px;
+  margin: 18px 0 24px;
+  border-block: 1px solid var(--line);
+}
+.cash-dialog-expected span {
+  color: var(--muted);
+  font-size: 12px;
+}
+.cash-dialog-expected strong {
+  font-size: 19px;
+  font-variant-numeric: tabular-nums;
+}
+.cash-handoff-dialog fieldset {
+  display: grid;
+  gap: 22px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.cash-handoff-dialog label {
+  display: grid;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.cash-handoff-dialog input,
+.cash-handoff-dialog textarea {
+  width: 100%;
+  min-width: 0;
+  min-height: 46px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  font-size: 16px;
+}
+.cash-handoff-dialog textarea {
+  min-height: 100px;
+  resize: vertical;
+}
+.cash-handoff-dialog label small {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 400;
+  line-height: 1.6;
+}
+.cash-handoff-dialog footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 24px;
+}
+@media (max-width: 1250px) {
+  .cash-day-row {
+    grid-template-columns: minmax(130px, 1fr) minmax(160px, 1fr) minmax(
+        240px,
+        1.8fr
+      );
+  }
+  .cash-day-actions {
+    grid-column: 1 / -1;
+    padding-top: 12px;
+    border-top: 1px solid var(--line);
+  }
+}
+@media (max-width: 760px) {
+  .accounting-dashboard .accounting-workspace-nav {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .accounting-dashboard .accounting-workspace-nav button {
+    min-width: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}
+@media (max-width: 700px) {
+  .cash-workspace {
+    gap: 22px;
+  }
+  .cash-summary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .cash-summary > div {
+    padding: 16px;
+  }
+  .cash-summary > div:nth-child(3) {
+    border-left: 0;
+  }
+  .cash-summary > div:nth-child(n + 3) {
+    border-top: 1px solid var(--line);
+  }
+  .cash-summary dd {
+    font-size: 21px;
+  }
+  .cash-day-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+    padding: 18px;
+  }
+  .cash-day-state {
+    justify-items: end;
+    text-align: right;
+  }
+  .cash-workspace .cash-day-amounts {
+    grid-column: 1 / -1;
+    gap: 20px;
+  }
+  .cash-workspace .cash-day-amounts > div:first-child {
+    text-align: left;
+  }
+  .cash-day-actions {
+    justify-content: flex-start;
+  }
+  .cash-day-actions > .primary-button {
+    flex: 1 1 100%;
+  }
+  .cash-day-actions .primary-button,
+  .cash-day-actions .secondary-button,
+  .cash-details-button {
+    min-height: 40px;
+  }
+  .cash-day-details-inner {
+    padding: 16px 18px;
+  }
+  .cash-workspace .cash-packet dl {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .cash-panel-toggle {
+    flex-basis: 100%;
+  }
+  .cash-report-numbers {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .cash-daily-chart li {
+    grid-template-columns: minmax(0, 1fr) 100px;
+    gap: 6px 12px;
+  }
+  .cash-daily-chart meter {
+    grid-row: 2;
+  }
+  .cash-daily-chart li > small {
+    grid-row: 2;
+  }
+  .cash-products li {
+    grid-template-columns: minmax(0, 1fr) 40px 105px;
+    gap: 8px;
+  }
+  .cash-sales-panel .accounting-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .cash-sales-panel .accounting-inspection,
+  .cash-report-content {
+    padding: 16px;
+  }
+  .cash-handoff-dialog {
+    padding: 20px;
+  }
+  .cash-handoff-dialog footer {
+    flex-direction: column-reverse;
+  }
+  .cash-handoff-dialog footer button {
+    width: 100%;
+  }
+}
+
+/* Title row ("cash by days" + day count) is hidden visually; refresh stays. */
+.cash-ledger-title {
+  display: none !important;
+}
+.cash-ledger-heading {
+  justify-content: flex-end;
+}
+/* Date + time-zone line under the page header is hidden visually only. */
+.accounting-period-summary-hidden {
+  display: none !important;
+}

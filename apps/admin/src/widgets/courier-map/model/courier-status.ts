@@ -1,3 +1,4 @@
+import { translateUiText as i18nText } from "../../../shared/i18n/text.ts";
 import type { DispatchCourier } from "@/src/entities/courier";
 
 type CourierStatusSource = {
@@ -99,11 +100,11 @@ export function courierWorkState(
 }
 
 export function courierWorkLabel(courier: CourierStatusSource) {
-  if (!courier.activeOrders.length) return "Свободен";
+  if (!courier.activeOrders.length) return i18nText("Свободен");
   if (courier.activeOrders.length === 1) {
-    return `В заказе #${courier.activeOrders[0].number}`;
+    return i18nText("В заказе #{p0}", { p0: courier.activeOrders[0].number });
   }
-  return `В заказах · ${courier.activeOrders.length}`;
+  return i18nText("В заказах · {p0}", { p0: courier.activeOrders.length });
 }
 
 export function courierOverviewCounts(

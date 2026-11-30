@@ -1,10 +1,16 @@
+import { useState } from "react";
 import {
   useFieldArray,
+  useWatch,
   type Control,
   type FieldErrors,
   type UseFormRegister,
+  type UseFormSetValue,
 } from "react-hook-form";
 import { FormFieldError } from "@/src/shared/forms";
+import { useI18n } from "@/src/shared/i18n";
+import { EditIcon, TrashIcon } from "@/src/shared/ui";
+import { parseDecimal } from "../model/distance-fee";
 import type {
   DeliverySettingsFormInput,
   DeliverySettingsFormValues,
@@ -20,6 +26,7 @@ type Props = {
   errors: FieldErrors<DeliverySettingsFormInput>;
   pending: boolean;
   onEdit: (index: number) => void;
+  setValue: UseFormSetValue<DeliverySettingsFormInput>;
 };
 
 export function DistancePriceTiers({
@@ -28,7 +35,13 @@ export function DistancePriceTiers({
   errors,
   pending,
   onEdit,
+  setValue,
 }: Props) {
+  const { translateMessage: i18nText } = useI18n();
+  const { t } = useI18n();
+  // Tiers whose night price was deliberately set apart from the day price.
+  const [split, setSplit] = useState<ReadonlySet<string>>(new Set());
+  const watched = useWatch({ control, name: "distancePriceTiers" });
   const { fields, append, remove } = useFieldArray({
     control,
     name: "distancePriceTiers",
@@ -41,33 +54,42 @@ export function DistancePriceTiers({
     >
       <div>
         <h3 id="delivery-distance-tiers-heading">
-          Цена за километр после заданного расстояния
+          {t("d.tiersTitle")}
         </h3>
-        <p>
-          До первого порога действуют цены выше. Каждая следующая цена
-          применяется только к километрам после её порога.
-        </p>
-        <p>
-          Например: первые 5 км по 5 TMT, после 5 км — по 4 TMT. Минимум 15 TMT
-          и округление применяются один раз к общей стоимости.
-        </p>
+        <p>{t("d.tiersIntro")}</p>
+        <p className="delivery-help">{t("d.tiersExample")}</p>
+        <p className="delivery-help">{t("d.tiersNote")}</p>
       </div>
       {fields.length === 0 && (
         <p data-testid="delivery-distance-tiers-empty">
-          Ступеней нет: одна цена за километр на всём расстоянии.
+          {t("d.tiersEmpty")}
         </p>
       )}
-      {fields.map((field, index) => (
+      {fields.map((field, index) => {
+        const day = watched?.[index]?.dayPricePerKilometer;
+        const night = watched?.[index]?.nightPricePerKilometer;
+        const samePrice =
+          String(day ?? "").trim().replace(",", ".") ===
+          String(night ?? "").trim().replace(",", ".");
+        const merged = samePrice && !split.has(field.id);
+        const dayName = `distancePriceTiers.${index}.dayPricePerKilometer` as const;
+        const nightName = `distancePriceTiers.${index}.nightPricePerKilometer` as const;
+        return (
         <fieldset
           key={field.id}
           className="delivery-distance-tier"
           data-testid={`delivery-distance-tier-${field.id}`}
           disabled={pending}
         >
-          <legend>Ступень {index + 1}</legend>
-          <div className="form-grid delivery-distance-tier-grid">
+          <legend>{t("d.tierN", { n: index + 1 })}</legend>
+          <p className="delivery-tier-summary" data-testid="delivery-tier-summary">
+            {tierSummary(watched?.[index], t, merged)}
+          </p>
+          <div
+            className={`form-grid delivery-distance-tier-grid${merged ? " is-merged" : ""}`}
+          >
             <label>
-              <span>После, км</span>
+              <span>{t("d.afterKm")}</span>
               <input
                 {...register(`distancePriceTiers.${index}.afterKilometers`)}
                 data-testid="delivery-tier-after-km"
@@ -79,16 +101,22 @@ export function DistancePriceTiers({
               />
               <FormFieldError
                 message={
-                  errors.distancePriceTiers?.[index]?.afterKilometers?.message
+                  i18nText(errors.distancePriceTiers?.[index]?.afterKilometers?.message)
                 }
               />
             </label>
             <label>
-              <span>Днём за 1 км, TMT</span>
+              <span>{merged ? t("d.tierPrice") : t("d.tierDay")}</span>
               <input
-                {...register(
-                  `distancePriceTiers.${index}.dayPricePerKilometer`,
-                )}
+                {...register(dayName, {
+                  onChange: merged
+                    ? (event) =>
+                        setValue(nightName, event.target.value, {
+                          shouldDirty: true,
+                          shouldValidate: false,
+                        })
+                    : undefined,
+                })}
                 data-testid="delivery-tier-day-price"
                 inputMode="decimal"
                 placeholder="4"
@@ -98,13 +126,14 @@ export function DistancePriceTiers({
               />
               <FormFieldError
                 message={
-                  errors.distancePriceTiers?.[index]?.dayPricePerKilometer
-                    ?.message
+                  i18nText(errors.distancePriceTiers?.[index]?.dayPricePerKilometer
+                    ?.message)
                 }
               />
             </label>
+            {!merged && (
             <label>
-              <span>Ночью за 1 км, TMT</span>
+              <span>{t("d.tierNight")}</span>
               <input
                 {...register(
                   `distancePriceTiers.${index}.nightPricePerKilometer`,
@@ -118,38 +147,63 @@ export function DistancePriceTiers({
               />
               <FormFieldError
                 message={
-                  errors.distancePriceTiers?.[index]?.nightPricePerKilometer
-                    ?.message
+                  i18nText(errors.distancePriceTiers?.[index]?.nightPricePerKilometer
+                    ?.message)
                 }
               />
             </label>
+            )}
+            <div className="delivery-tier-icons">
+              <button
+                type="button"
+                className="secondary-button row-icon-button"
+                data-testid="delivery-tier-edit"
+                aria-label={t("d.tierEditN", { n: index + 1 })}
+                title={t("d.tierEdit")}
+                onClick={() => onEdit(index)}
+              >
+                <EditIcon />
+              </button>
+              <button
+                type="button"
+                className="secondary-button row-icon-button danger-button"
+                data-testid="delivery-tier-remove"
+                aria-label={t("d.tierRemoveN", { n: index + 1 })}
+                title={t("d.tierRemove")}
+                onClick={() => remove(index)}
+              >
+                <TrashIcon />
+              </button>
+            </div>
           </div>
           <div className="delivery-tier-actions">
             <button
               type="button"
-              className="secondary-button compact"
-              data-testid="delivery-tier-edit"
-              aria-label={`Редактировать ступень ${index + 1}`}
-              onClick={() => onEdit(index)}
+              className="text-button compact"
+              data-testid="delivery-tier-night-toggle"
+              onClick={() => {
+                if (merged) {
+                  setSplit((current) => new Set(current).add(field.id));
+                } else {
+                  setSplit((current) => {
+                    const next = new Set(current);
+                    next.delete(field.id);
+                    return next;
+                  });
+                  setValue(nightName, String(day ?? ""), { shouldDirty: true });
+                }
+              }}
             >
-              Редактировать
-            </button>
-            <button
-              type="button"
-              className="secondary-button compact danger-button"
-              data-testid="delivery-tier-remove"
-              aria-label={`Удалить ступень ${index + 1}`}
-              onClick={() => remove(index)}
-            >
-              Удалить ступень
+              {merged ? t("d.tierSplit") : t("d.tierMerge")}
             </button>
           </div>
         </fieldset>
-      ))}
+        );
+      })}
       <FormFieldError
         message={
-          errors.distancePriceTiers?.root?.message ??
-          errors.distancePriceTiers?.message
+          i18nText(errors.distancePriceTiers?.root?.message ??
+          errors.distancePriceTiers?.message)
         }
       />
       <button
@@ -165,11 +219,34 @@ export function DistancePriceTiers({
           })
         }
       >
-        Добавить ступень
+        {t("d.tierAdd")}
       </button>
       <p className="delivery-pricing-hint">
-        После редактирования или удаления ступеней нажмите «Сохранить тарифы».
+        {t("d.tiersSaveHint")}
       </p>
     </section>
   );
+}
+
+function tierSummary(
+  tier:
+    | {
+        afterKilometers?: unknown;
+        dayPricePerKilometer?: unknown;
+        nightPricePerKilometer?: unknown;
+      }
+    | undefined,
+  t: ReturnType<typeof useI18n>["t"],
+  merged: boolean,
+) {
+  const after = parseDecimal(tier?.afterKilometers);
+  const day = parseDecimal(tier?.dayPricePerKilometer);
+  const night = parseDecimal(tier?.nightPricePerKilometer);
+  if (after === null || day === null || night === null) return "…";
+  if (merged) return t("d.tierSummaryOne", { km: after, price: day.toFixed(2) });
+  return t("d.tierSummary", {
+    km: after,
+    day: day.toFixed(2),
+    night: night.toFixed(2),
+  });
 }

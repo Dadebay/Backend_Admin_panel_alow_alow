@@ -1,3 +1,4 @@
+import { useI18n } from "@/src/shared/i18n";
 import { useCallback, type Ref } from "react";
 import { useSearchParams } from "react-router";
 import { useForm } from "react-hook-form";
@@ -55,6 +56,7 @@ export function AccountingInspection({
   shiftsError?: Error | null;
   onRetryShifts: () => void;
 }) {
+  const { translateMessage: i18nText } = useI18n();
   const [params, setParams] = useSearchParams();
   const update = useCallback(
     (values: Record<string, string | null>) =>
@@ -142,21 +144,21 @@ export function AccountingInspection({
             {
               (
                 {
-                  orders: "Заказы",
-                  overview: "Графики за период",
-                  audit: "Кто что сделал",
-                  in: "Принято с прошлого дня",
-                  out: "Перешло на следующий день",
+                  orders: i18nText("Заказы"),
+                  overview: i18nText("Графики за период"),
+                  audit: i18nText("Кто что сделал"),
+                  in: i18nText("Принято с прошлого дня"),
+                  out: i18nText("Перешло на следующий день"),
                 } as Record<string, string>
               )[tab]
             }
           </h2>
           <p>
             {tab === "orders"
-              ? "Нажмите номер заказа: состав, курьер, участники и история"
+              ? i18nText("Нажмите номер заказа: состав, курьер, участники и история")
               : tab === "audit"
-                ? "Номер заказа, сотрудник и результат каждого действия"
-                : "За выбранные даты или один день"}
+                ? i18nText("Номер заказа, сотрудник и результат каждого действия")
+                : i18nText("За выбранные даты или один день")}
           </p>
         </div>
         <button
@@ -170,74 +172,48 @@ export function AccountingInspection({
             if (tab === "in" || tab === "out") void carryover.refetch();
           }}
         >
-          Обновить
-        </button>
+          {i18nText("Обновить")}</button>
       </header>
       {shiftsError && (
         <div className="inline-alert" role="alert">
-          Не удалось загрузить дни.{" "}
+          {i18nText("Не удалось загрузить дни.")}{" "}
           <button
             type="button"
             data-testid="inspection-shifts-retry"
             onClick={onRetryShifts}
           >
-            Повторить
-          </button>
+            {i18nText("Повторить")}</button>
         </div>
       )}
-      <label className="inspection-shift-label">
-        Период проверки
-        <select
-          data-testid="inspection-shift"
-          value={shiftKey}
-          onChange={(event) =>
-            update({
-              shift: event.target.value,
-              inspectionPage: null,
-              order: null,
-            })
-          }
-        >
-          <option value="">
-            Весь выбранный период: {fromDate} — {toDate}
-          </option>
-          {[...shifts].reverse().map((shift) => (
-            <option key={shift.shiftKey} value={shift.shiftKey}>
-              {shift.shiftKey.slice(0, 10)} · {inspectionTime(shift.periodStart)} —{" "}
-              {inspectionTime(shift.periodEnd)}
-            </option>
-          ))}
-        </select>
-      </label>
       {selected && (
         <div className="inspection-shift-summary">
-          <strong>За {selected.shiftKey.slice(0, 10)}</strong>
+          <strong>{i18nText("За")}{selected.shiftKey.slice(0, 10)}</strong>
           <span>
-            Деньги за еду по системе: {inspectionMoney(selected.expectedAmount)}
+            {i18nText("Деньги за еду по системе:")}{inspectionMoney(selected.expectedAmount)}
           </span>
           <span>
-            Ещё не передано бухгалтеру:{" "}
+            {i18nText("Ещё не передано бухгалтеру:")}{" "}
             {inspectionMoney(selected.availableAmount)}
           </span>
           {selected.handoff && (
             <>
               <span>
-                Заявлено при сдаче:{" "}
+                {i18nText("Заявлено при сдаче:")}{" "}
                 {inspectionMoney(selected.handoff.declaredAmount)}
               </span>
               <span>
-                Расхождение:{" "}
+                {i18nText("Расхождение:")}{" "}
                 {inspectionMoney(
                   selected.handoff.declaredAmount -
                     selected.handoff.expectedAmount,
                 )}
               </span>
               <span>
-                Комментарий при сдаче: {selected.handoff.note || "Нет"}
+                {i18nText("Комментарий при сдаче:")}{selected.handoff.note || i18nText("Нет")}
               </span>
               <span>
-                Проверка бухгалтера:{" "}
-                {selected.handoff.confirmationNote || "Без комментария"}
+                {i18nText("Проверка бухгалтера:")}{" "}
+                {selected.handoff.confirmationNote || i18nText("Без комментария")}
               </span>
             </>
           )}
@@ -283,22 +259,20 @@ export function AccountingInspection({
             )}
           >
             <label className="inspection-number-filter">
-              Номер заказа
-              <input
-                placeholder="Например, 52"
+              {i18nText("Номер заказа")}<input
+                placeholder={i18nText("Например, 52")}
                 inputMode="numeric"
                 data-testid="inspection-order-number"
                 {...form.register("number")}
               />
-              <FormFieldError message={form.formState.errors.number?.message} />
+              <FormFieldError message={i18nText(form.formState.errors.number?.message)} />
             </label>
             <button
               className="secondary-button"
               data-testid="inspection-order-find"
               type="submit"
             >
-              Найти
-            </button>
+              {i18nText("Найти")}</button>
             {params.get("orderNumber") && (
               <button
                 type="button"
@@ -308,23 +282,21 @@ export function AccountingInspection({
                   update({ orderNumber: null, inspectionPage: null })
                 }
               >
-                Сбросить поиск
-              </button>
+                {i18nText("Сбросить поиск")}</button>
             )}
             <details className="inspection-order-filters">
               <summary data-testid="inspection-order-filters">
                 {params.get("orderBasis") === "cashReturned"
-                  ? "По возврату денег"
-                  : "По дате создания"}
-                {status
+                  ? i18nText("По возврату денег")
+                  : i18nText("По дате создания")}
+                {i18nText(status
                   ? ` · ${statusLabels[status as OrderStatus]}`
-                  : " · Все статусы"}
+                  : i18nText(" · Все статусы"))}
               </summary>
               <div className="inspection-filter-options">
                 {" "}
                 <label className="inspection-shift-label">
-                  Какие заказы показать
-                  <select
+                  {i18nText("Какие заказы показать")}<select
                     data-testid="inspection-order-basis"
                     value={params.get("orderBasis") ?? "created"}
                     onChange={(event) =>
@@ -334,15 +306,13 @@ export function AccountingInspection({
                       })
                     }
                   >
-                    <option value="created">Созданные в этом периоде</option>
+                    <option value="created">{i18nText("Созданные в этом периоде")}</option>
                     <option value="cashReturned">
-                      Деньги возвращены в этот период
-                    </option>
+                      {i18nText("Деньги возвращены в этот период")}</option>
                   </select>
                 </label>
                 <label>
-                  Статус
-                  <select
+                  {i18nText("Статус")}<select
                     value={status ?? ""}
                     data-testid="inspection-order-status"
                     onChange={(event) =>
@@ -352,10 +322,10 @@ export function AccountingInspection({
                       })
                     }
                   >
-                    <option value="">Все статусы</option>
+                    <option value="">{i18nText("Все статусы")}</option>
                     {orderStatuses.map((value) => (
                       <option key={value} value={value}>
-                        {statusLabels[value]}
+                        {i18nText(statusLabels[value])}
                       </option>
                     ))}
                   </select>
@@ -388,28 +358,25 @@ export function AccountingInspection({
             <div data-testid="inspection-carryover">
               <p>
                 {carryover.data.isProvisional
-                  ? "Предварительно, период ещё не закончился. Текущий срез"
+                  ? i18nText("Предварительно, период ещё не закончился. Текущий срез")
                   : tab === "in"
-                    ? "Незавершённые заказы на начало периода"
-                    : "Незавершённые заказы на конец периода"}
-                : {inspectionTime(carryover.data.boundary)}. Всего:{" "}
+                    ? i18nText("Незавершённые заказы на начало периода")
+                    : i18nText("Незавершённые заказы на конец периода")}
+                : {inspectionTime(carryover.data.boundary)}{i18nText(". Всего:")}{" "}
                 <strong>{carryover.data.total}</strong>.
               </p>
               <p className="muted-text">
-                Готовка, сборка, доставка и доставленные заказы без возврата
-                денег. Один заказ может переходить через несколько дней;
-                передача не создаёт повторное начисление.
-              </p>
+                {i18nText("Готовка, сборка, доставка и доставленные заказы без возврата денег. Один заказ может переходить через несколько дней; передача не создаёт повторное начисление.")}</p>
               {carryover.data.items.map((order) => (
                 <article className="inspection-event" key={order.id}>
                   <div className="inspection-event-heading">
                     <div>
                       <strong>
-                        №{order.number} · {statusLabels[order.statusAtBoundary]}
+                        №{order.number} · {i18nText(statusLabels[order.statusAtBoundary])}
                       </strong>
                       <small>
-                        Создан: {inspectionTime(order.createdAt)} · Сейчас:{" "}
-                        {statusLabels[order.status]}
+                        {i18nText("Создан:")}{inspectionTime(order.createdAt)} {i18nText("· Сейчас:")}{" "}
+                        {i18nText(statusLabels[order.status])}
                       </small>
                     </div>
                     <button
@@ -418,27 +385,22 @@ export function AccountingInspection({
                       data-testid={`inspection-carry-order-${order.id}`}
                       onClick={() => openOrder(order.id)}
                     >
-                      История заказа
-                    </button>
+                      {i18nText("История заказа")}</button>
                   </div>
                   {order.historicalSnapshotAvailable ? (
                     <details>
                       <summary>
-                        Состав, адрес и суммы на момент передачи
-                      </summary>
+                        {i18nText("Состав, адрес и суммы на момент передачи")}</summary>
                       <EvidenceValue value={order.snapshot} />
                     </details>
                   ) : (
                     <p className="inline-alert">
-                      Для старого изменения не сохранён полный снимок состава.
-                      Статус восстановлен по истории; актуальные сведения
-                      доступны в заказе.
-                    </p>
+                      {i18nText("Для старого изменения не сохранён полный снимок состава. Статус восстановлен по истории; актуальные сведения доступны в заказе.")}</p>
                   )}
                 </article>
               ))}
               {!carryover.data.items.length && (
-                <p className="async-state">Переходящих заказов нет.</p>
+                <p className="async-state">{i18nText("Переходящих заказов нет.")}</p>
               )}
               <InspectionPagination
                 {...carryover.data}
@@ -453,8 +415,7 @@ export function AccountingInspection({
         <>
           <div className="inspection-filters">
             <label>
-              Действие
-              <select
+              {i18nText("Действие")}<select
                 data-testid="inspection-audit-action"
                 value={params.get("auditAction") ?? ""}
                 onChange={(event) =>
@@ -464,17 +425,16 @@ export function AccountingInspection({
                   })
                 }
               >
-                <option value="">Все действия</option>
+                <option value="">{i18nText("Все действия")}</option>
                 {Object.entries(auditActionLabels).map(([value, label]) => (
                   <option value={value} key={value}>
-                    {label}
+                    {i18nText(label)}
                   </option>
                 ))}
               </select>
             </label>
             <label>
-              Раздел
-              <select
+              {i18nText("Раздел")}<select
                 data-testid="inspection-audit-entity"
                 value={params.get("auditEntity") ?? ""}
                 onChange={(event) =>
@@ -484,7 +444,7 @@ export function AccountingInspection({
                   })
                 }
               >
-                <option value="">Все разделы</option>
+                <option value="">{i18nText("Все разделы")}</option>
                 {[
                   "Order",
                   "Product",
@@ -503,18 +463,18 @@ export function AccountingInspection({
                     {
                       (
                         {
-                          Order: "Заказы",
-                          Product: "Блюда",
-                          Category: "Категории",
-                          Cafe: "Кафе",
-                          CashHandoff: "Сдача денег",
-                          AccountingSettings: "Настройки учёта (архив)",
-                          User: "Сотрудники",
-                          Branch: "Филиалы",
-                          PromoCode: "Промокоды",
-                          Banner: "Баннеры",
-                          ReceiptPrintTask: "Печать",
-                          OperationsRequest: "Отклонённые запросы",
+                          Order: i18nText("Заказы"),
+                          Product: i18nText("Блюда"),
+                          Category: i18nText("Категории"),
+                          Cafe: i18nText("Кафе"),
+                          CashHandoff: i18nText("Сдача денег"),
+                          AccountingSettings: i18nText("Настройки учёта (архив)"),
+                          User: i18nText("Сотрудники"),
+                          Branch: i18nText("Филиалы"),
+                          PromoCode: i18nText("Промокоды"),
+                          Banner: i18nText("Баннеры"),
+                          ReceiptPrintTask: i18nText("Печать"),
+                          OperationsRequest: i18nText("Отклонённые запросы"),
                         } as Record<string, string>
                       )[value]
                     }
@@ -531,8 +491,7 @@ export function AccountingInspection({
                   update({ auditActor: null, inspectionPage: null })
                 }
               >
-                Показать всех сотрудников
-              </button>
+                {i18nText("Показать всех сотрудников")}</button>
             )}
           </div>
 

@@ -1,3 +1,4 @@
+import { useI18n } from "@/src/shared/i18n";
 import { useEffect, useState } from "react";
 import { useFieldArray, useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -32,6 +33,7 @@ function RecipeEditor({
   onBack: () => void;
   onDirtyChange: (dirty: boolean) => void;
 }) {
+  const { translateMessage: i18nText } = useI18n();
   const { saveRecipe } = useInventoryActions();
   const form = useForm<RecipeFormInput, unknown, RecipeFormValues>({
     resolver: zodResolver(recipeFormSchema),
@@ -85,7 +87,7 @@ function RecipeEditor({
   function back() {
     if (
       !form.formState.isDirty ||
-      window.confirm("Изменения рецептуры не сохранены. Выйти без сохранения?")
+      window.confirm(i18nText("Изменения рецептуры не сохранены. Выйти без сохранения?"))
     )
       onBack();
   }
@@ -103,38 +105,36 @@ function RecipeEditor({
           data-testid="inventory-recipe-back"
           onClick={back}
         >
-          ← Все блюда
-        </button>
+          {i18nText("← Все блюда")}</button>
         <div className="recipe-editor-title">
           <div>
-            <span className="inventory-kicker">СОСТАВ БЛЮДА</span>
+            <span className="inventory-kicker">{i18nText("СОСТАВ БЛЮДА")}</span>
             <h3>{name}</h3>
           </div>
           <span className="inventory-badge">
             {form.formState.isDirty
-              ? "Есть изменения"
+              ? i18nText("Есть изменения")
               : recipe?.isActive
-                ? "Настроено"
-                : "Новая рецептура"}
+                ? i18nText("Настроено")
+                : i18nText("Новая рецептура")}
           </span>
         </div>
         <label className="recipe-yield">
-          Этого рецепта хватает на
-          <div className="inventory-input-unit">
+          {i18nText("Этого рецепта хватает на")}<div className="inventory-input-unit">
             <input
               inputMode="decimal"
               data-testid="inventory-recipe-yield"
               {...form.register("yieldQuantity")}
             />
-            <span>порций</span>
+            <span>{i18nText("порций")}</span>
           </div>
           <FormFieldError
-            message={form.formState.errors.yieldQuantity?.message}
+            message={i18nText(form.formState.errors.yieldQuantity?.message)}
           />
         </label>
         <div className="recipe-lines-head">
-          <h4>Ингредиенты на весь рецепт</h4>
-          <p>Например: 200 г риса на 2 порции = 100 г на одну.</p>
+          <h4>{i18nText("Ингредиенты на весь рецепт")}</h4>
+          <p>{i18nText("Например: 200 г риса на 2 порции = 100 г на одну.")}</p>
         </div>
         <div className="recipe-lines">
           {lines.fields.map((line, index) => {
@@ -145,12 +145,12 @@ function RecipeEditor({
             return (
               <div className="recipe-line" key={line.id}>
                 <label>
-                  <span>Ингредиент</span>
+                  <span>{i18nText("Ингредиент")}</span>
                   <select
                     data-testid={`inventory-recipe-ingredient-${line.id}`}
                     {...form.register(`ingredients.${index}.ingredientId`)}
                   >
-                    <option value="">Выберите…</option>
+                    <option value="">{i18nText("Выберите…")}</option>
                     {ingredients
                       .filter(
                         (item) => item.isActive || item.id === ingredientId,
@@ -158,23 +158,22 @@ function RecipeEditor({
                       .map((item) => (
                         <option value={item.id} key={item.id}>
                           {item.name}
-                          {item.isActive ? "" : " — выключен"}
+                          {item.isActive ? "" : i18nText(" — выключен")}
                         </option>
                       ))}
                   </select>
                   <FormFieldError
                     message={
-                      form.formState.errors.ingredients?.[index]?.ingredientId
-                        ?.message
+                      i18nText(form.formState.errors.ingredients?.[index]?.ingredientId
+                        ?.message)
                     }
                   />
                 </label>
                 <label>
                   <span>
-                    Количество
-                    {ingredient
+                    {i18nText("Количество")}{i18nText(ingredient
                       ? `, ${inventoryUnitLabels[ingredient.unit]}`
-                      : ""}
+                      : "")}
                   </span>
                   <input
                     inputMode="decimal"
@@ -184,15 +183,15 @@ function RecipeEditor({
                   />
                   <FormFieldError
                     message={
-                      form.formState.errors.ingredients?.[index]?.quantity
-                        ?.message
+                      i18nText(form.formState.errors.ingredients?.[index]?.quantity
+                        ?.message)
                     }
                   />
                 </label>
                 <button
                   type="button"
                   className="inventory-icon-button"
-                  aria-label={`Удалить ${ingredient?.name ?? "строку"}`}
+                  aria-label={i18nText("Удалить {p0}", { p0: ingredient?.name ?? "строку" })}
                   data-testid={`inventory-recipe-remove-${line.id}`}
                   onClick={() => lines.remove(index)}
                 >
@@ -204,8 +203,8 @@ function RecipeEditor({
         </div>
         <FormFieldError
           message={
-            form.formState.errors.ingredients?.message ??
-            form.formState.errors.ingredients?.root?.message
+            i18nText(form.formState.errors.ingredients?.message ??
+            form.formState.errors.ingredients?.root?.message)
           }
         />
         <button
@@ -215,11 +214,10 @@ function RecipeEditor({
           disabled={lines.fields.length >= 100}
           onClick={() => lines.append({ ingredientId: "", quantity: "" })}
         >
-          + Добавить ингредиент
-        </button>
+          {i18nText("+ Добавить ингредиент")}</button>
         <div className="recipe-cost" data-testid="inventory-recipe-cost">
           <div>
-            <span>Себестоимость порции</span>
+            <span>{i18nText("Себестоимость порции")}</span>
             <strong>
               {estimate !== null && valid.success
                 ? (estimate / valid.data.yieldQuantity).toFixed(2)
@@ -228,39 +226,36 @@ function RecipeEditor({
             </strong>
           </div>
           <div>
-            <span>Весь рецепт</span>
+            <span>{i18nText("Весь рецепт")}</span>
             <b>{estimate !== null ? estimate.toFixed(2) : "—"} TMT</b>
           </div>
           <p>
             {estimate === null
-              ? "Укажите состав и количество порций для расчёта."
-              : "По текущим закупочным ценам ингредиентов, без доставки и наценки."}
+              ? i18nText("Укажите состав и количество порций для расчёта.")
+              : i18nText("По текущим закупочным ценам ингредиентов, без доставки и наценки.")}
           </p>
         </div>
         <p className="inventory-hint">
-          После сохранения ингредиенты будут списываться при заказе. Один рецепт
-          действует для всех вариантов блюда.
-        </p>
+          {i18nText("После сохранения ингредиенты будут списываться при заказе. Один рецепт действует для всех вариантов блюда.")}</p>
         {saveRecipe.error && (
           <p className="error-text" role="alert">
-            {saveRecipe.error.message}
+            {i18nText(saveRecipe.error.message)}
           </p>
         )}
         {saveRecipe.data && !form.formState.isDirty && (
           <p className="inventory-notice" role="status">
-            Рецептура сохранена. Себестоимость порции:{" "}
+            {i18nText("Рецептура сохранена. Себестоимость порции:")}{" "}
             {(
               saveRecipe.data.estimatedCost / saveRecipe.data.yieldQuantity
             ).toFixed(2)}{" "}
-            TMT.
-          </p>
+            {i18nText("TMT.")}</p>
         )}
         <button
           type="submit"
           className="primary-button recipe-save"
           data-testid="inventory-recipe-save"
         >
-          {saveRecipe.isPending ? "Сохраняем…" : "Сохранить рецептуру"}
+          {saveRecipe.isPending ? i18nText("Сохраняем…") : i18nText("Сохранить рецептуру")}
         </button>
       </fieldset>
     </form>
@@ -273,6 +268,7 @@ export function RecipeInventoryConfigurator({
   onAddIngredient: () => void;
   onDirtyChange: (dirty: boolean) => void;
 }) {
+  const { translateMessage: i18nText } = useI18n();
   const products = useAdminProducts();
   const ingredients = useInventoryIngredients();
   const recipes = useInventoryRecipes();
@@ -298,18 +294,17 @@ export function RecipeInventoryConfigurator({
     <section data-testid="recipe-inventory-configurator">
       <div className="inventory-view-head">
         <div>
-          <h2>Рецептуры блюд</h2>
-          <p>Состав, расход ингредиентов и себестоимость одной порции.</p>
+          <h2>{i18nText("Рецептуры блюд")}</h2>
+          <p>{i18nText("Состав, расход ингредиентов и себестоимость одной порции.")}</p>
         </div>
-        <span className="inventory-counter">{configured} настроено</span>
+        <span className="inventory-counter">{configured} {i18nText("настроено")}</span>
       </div>
       {loading ? (
         <div className="inventory-skeleton" role="status">
-          Загружаем рецептуры…
-        </div>
+          {i18nText("Загружаем рецептуры…")}</div>
       ) : error ? (
         <div className="inventory-empty" role="alert">
-          <p>{error.message}</p>
+          <p>{i18nText(error.message)}</p>
           <button
             className="secondary-button"
             data-testid="inventory-config-retry"
@@ -319,23 +314,20 @@ export function RecipeInventoryConfigurator({
               void recipes.refetch();
             }}
           >
-            Повторить
-          </button>
+            {i18nText("Повторить")}</button>
         </div>
       ) : !ingredients.data?.some((item) => item.isActive) ? (
         <div className="inventory-empty">
-          <span className="inventory-kicker">СНАЧАЛА ИНГРЕДИЕНТЫ</span>
-          <h3>Из чего готовит кухня?</h3>
+          <span className="inventory-kicker">{i18nText("СНАЧАЛА ИНГРЕДИЕНТЫ")}</span>
+          <h3>{i18nText("Из чего готовит кухня?")}</h3>
           <p>
-            Добавьте ингредиенты и закупочные цены. Затем свяжите их с блюдами.
-          </p>
+            {i18nText("Добавьте ингредиенты и закупочные цены. Затем свяжите их с блюдами.")}</p>
           <button
             className="primary-button"
             data-testid="inventory-recipe-create-ingredient"
             onClick={onAddIngredient}
           >
-            Добавить ингредиент
-          </button>
+            {i18nText("Добавить ингредиент")}</button>
         </div>
       ) : (
         <div
@@ -343,10 +335,10 @@ export function RecipeInventoryConfigurator({
         >
           <aside className="recipe-products">
             <label className="inventory-search">
-              <span className="sr-only">Найти блюдо</span>
+              <span className="sr-only">{i18nText("Найти блюдо")}</span>
               <input
                 type="search"
-                placeholder="Найти блюдо…"
+                placeholder={i18nText("Найти блюдо…")}
                 data-testid="inventory-recipe-search"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
@@ -368,7 +360,7 @@ export function RecipeInventoryConfigurator({
                       if (
                         dirty &&
                         !window.confirm(
-                          "Изменения рецептуры не сохранены. Перейти к другому блюду?",
+                          i18nText("Изменения рецептуры не сохранены. Перейти к другому блюду?"),
                         )
                       )
                         return;
@@ -379,8 +371,8 @@ export function RecipeInventoryConfigurator({
                     <strong>{product.name}</strong>
                     <span>
                       {recipe
-                        ? `${(recipe.estimatedCost / recipe.yieldQuantity).toFixed(2)} TMT / порция`
-                        : "Нужно настроить"}
+                        ? i18nText("{p0} TMT / порция", { p0: (recipe.estimatedCost / recipe.yieldQuantity).toFixed(2) })
+                        : i18nText("Нужно настроить")}
                     </span>
                     <i aria-hidden="true">{recipe ? "✓" : "+"}</i>
                   </button>
@@ -389,8 +381,8 @@ export function RecipeInventoryConfigurator({
               {!available?.length && (
                 <p className="inventory-hint">
                   {search
-                    ? "Блюда не найдены."
-                    : "Сначала добавьте блюда в меню."}
+                    ? i18nText("Блюда не найдены.")
+                    : i18nText("Сначала добавьте блюда в меню.")}
                 </p>
               )}
             </div>
@@ -413,12 +405,10 @@ export function RecipeInventoryConfigurator({
           ) : (
             <div className="recipe-placeholder">
               <span aria-hidden="true">≡</span>
-              <h3>Выберите блюдо</h3>
+              <h3>{i18nText("Выберите блюдо")}</h3>
               <p>
-                Укажите состав и количество порций.
-                <br />
-                Себестоимость появится сразу.
-              </p>
+                {i18nText("Укажите состав и количество порций.")}<br />
+                {i18nText("Себестоимость появится сразу.")}</p>
             </div>
           )}
         </div>

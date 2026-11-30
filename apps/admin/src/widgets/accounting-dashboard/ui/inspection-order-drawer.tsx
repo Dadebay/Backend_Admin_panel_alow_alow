@@ -1,3 +1,4 @@
+import { useI18n } from "@/src/shared/i18n";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import {
@@ -21,6 +22,7 @@ export function InspectionOrderDrawer({
   id: string;
   onClose: () => void;
 }) {
+  const { translateMessage: i18nText } = useI18n();
   const dialog = useRef<HTMLDialogElement>(null);
   const [tab, setTab] = useState<"detail" | "history">("detail");
   const [page, setPage] = useState(1);
@@ -46,9 +48,9 @@ export function InspectionOrderDrawer({
     >
       <header className="inspection-drawer-header">
         <div>
-          <span className="inspection-eyebrow">Карточка заказа</span>
+          <span className="inspection-eyebrow">{i18nText("Карточка заказа")}</span>
           <h2 id="inspection-order-title">
-            {order ? `Заказ №${order.number}` : "Загрузка заказа…"}
+            {order ? i18nText("Заказ №{p0}", { p0: order.number }) : i18nText("Загрузка заказа…")}
           </h2>
         </div>
         <button
@@ -57,10 +59,9 @@ export function InspectionOrderDrawer({
           className="secondary-button"
           data-testid="inspection-order-close"
           onClick={onClose}
-          aria-label="Закрыть заказ"
+          aria-label={i18nText("Закрыть заказ")}
         >
-          Закрыть ✕
-        </button>
+          {i18nText("Закрыть ✕")}</button>
       </header>
       <div className="inspection-detail-tabs">
         <button
@@ -69,16 +70,14 @@ export function InspectionOrderDrawer({
           data-testid="inspection-detail-tab"
           onClick={() => setTab("detail")}
         >
-          Заказ и участники
-        </button>
+          {i18nText("Заказ и участники")}</button>
         <button
           type="button"
           aria-pressed={tab === "history"}
           data-testid="inspection-history-tab"
           onClick={() => setTab("history")}
         >
-          История действий
-        </button>
+          {i18nText("История действий")}</button>
       </div>
       <div className="inspection-drawer-content">
         <AsyncPanel
@@ -92,61 +91,61 @@ export function InspectionOrderDrawer({
                 <span
                   className={`inspection-status status-${order.status.toLowerCase()}`}
                 >
-                  {statusLabels[order.status]}
+                  {i18nText(statusLabels[order.status])}
                 </span>
                 <span>{inspectionTime(order.createdAt)}</span>
                 <span>
                   {order.source === "STAFF_PHONE"
-                    ? "По телефону"
-                    : "Из приложения"}
+                    ? i18nText("По телефону")
+                    : i18nText("Из приложения")}
                 </span>
               </div>
               {order.cancellationReason && (
                 <div className="inspection-notice">
-                  <strong>Причина отмены</strong>
+                  <strong>{i18nText("Причина отмены")}</strong>
                   <p>{order.cancellationReason}</p>
                 </div>
               )}
               <section className="inspection-detail-section">
-                <h3>Кто участвовал</h3>
+                <h3>{i18nText("Кто участвовал")}</h3>
                 <div
                   className="inspection-people"
                   data-testid="inspection-participants"
                 >
                   <article>
-                    <span>Курьер заказа</span>
+                    <span>{i18nText("Курьер заказа")}</span>
                     <strong>
                       {order.courier
                         ? personName(order.courier)
-                        : "Не назначен"}
+                        : i18nText("Не назначен")}
                     </strong>
                     <small>
                       {order.actualCourierUnknown
-                        ? "Назначен технически. Кто доставил фактически — неизвестно."
+                        ? i18nText("Назначен технически. Кто доставил фактически — неизвестно.")
                         : order.deliveredAt
-                          ? `Доставка отмечена ${inspectionTime(order.deliveredAt)}`
-                          : ["DELIVERED","CASH_RETURNED","RECONCILED"].includes(order.status) ? "Время доставки не сохранено" : "Доставка ещё не отмечена"}
+                          ? i18nText("Доставка отмечена {p0}", { p0: inspectionTime(order.deliveredAt) })
+                          : ["DELIVERED","CASH_RETURNED","RECONCILED"].includes(order.status) ? i18nText("Время доставки не сохранено") : i18nText("Доставка ещё не отмечена")}
                     </small>
                   </article>
                   <article>
-                    <span>Повар</span>
+                    <span>{i18nText("Повар")}</span>
                     <strong>
                       {order.cook
                         ? personName(order.cook)
-                        : "В заказе не указан"}
+                        : i18nText("В заказе не указан")}
                     </strong>
-                    <small>{order.branchName ?? "Кухня не указана"}</small>
+                    <small>{order.branchName ?? i18nText("Кухня не указана")}</small>
                   </article>
                   {order.participants?.map((person) => (
                     <article key={person.actor.id}>
-                      <span>{roleLabels[person.actor.role]}</span>
+                      <span>{i18nText(roleLabels[person.actor.role])}</span>
                       <strong>{personName(person.actor)}</strong>
                       <small>
                         {[
                           ...new Set(
                             person.actions.map((action) =>
                               action.startsWith("transition:")
-                                ? `Отметил: ${statusLabels[action.slice(11) as keyof typeof statusLabels] ?? "изменение статуса"}`
+                                ? i18nText("Отметил: {p0}", { p0: statusLabels[action.slice(11) as keyof typeof statusLabels] ?? "изменение статуса" })
                                 : actionLabel(action),
                             ),
                           ),
@@ -157,35 +156,35 @@ export function InspectionOrderDrawer({
                 </div>
               </section>
               <section className="inspection-detail-section">
-                <h3>Клиент и доставка</h3>
+                <h3>{i18nText("Клиент и доставка")}</h3>
                 <div className="inspection-address-card">
                   <strong>
-                    {order.customerName || "Имя клиента не заполнено"}
+                    {order.customerName || i18nText("Имя клиента не заполнено")}
                   </strong>
                   <a href={`tel:${order.customerPhone}`}>
                     {order.customerPhone}
                   </a>
                   <p>{order.address}</p>
-                  <span>{order.deliveryEtrapName ?? "Район не указан"}</span>
+                  <span>{order.deliveryEtrapName ?? i18nText("Район не указан")}</span>
                   <p>
                     {[
-                      order.entrance && `Подъезд ${order.entrance}`,
-                      order.floor && `Этаж ${order.floor}`,
-                      order.apartment && `Квартира ${order.apartment}`,
+                      order.entrance && i18nText("Подъезд {p0}", { p0: order.entrance }),
+                      order.floor && i18nText("Этаж {p0}", { p0: order.floor }),
+                      order.apartment && i18nText("Квартира {p0}", { p0: order.apartment }),
                     ]
                       .filter(Boolean)
                       .join(" · ")}
                   </p>
                   {order.customerNote && (
                     <p>
-                      <strong>Пожелание клиента:</strong> {order.customerNote}
+                      <strong>{i18nText("Пожелание клиента:")}</strong> {order.customerNote}
                     </p>
                   )}
                 </div>
               </section>
               <section className="inspection-detail-section">
                 <h3>
-                  Состав заказа <small>{order.items.length} поз.</small>
+                  {i18nText("Состав заказа")}<small>{order.items.length} {i18nText("поз.")}</small>
                 </h3>
                 <ul className="inspection-item-list">
                   {order.items.map((item) => (
@@ -194,9 +193,7 @@ export function InspectionOrderDrawer({
                         <strong>{item.productName}</strong>
                         {item.variantName && <span>{item.variantName}</span>}
                         <small>
-                          {item.quantity} × {inspectionMoney(item.unitPrice)} ·
-                          готовка {item.preparationMinutes} мин.
-                        </small>
+                          {item.quantity} × {inspectionMoney(item.unitPrice)} {i18nText("· готовка")}{" "}{item.preparationMinutes} {i18nText("мин.")}</small>
                       </div>
                       <b>{inspectionMoney(item.lineTotal)}</b>
                     </li>
@@ -204,7 +201,7 @@ export function InspectionOrderDrawer({
                 </ul>
                 {!!order.gifts?.length && (
                   <>
-                    <h4>Подарки</h4>
+                    <h4>{i18nText("Подарки")}</h4>
                     <ul className="inspection-item-list">
                       {order.gifts.map((gift) => (
                         <li key={gift.id}>
@@ -216,23 +213,23 @@ export function InspectionOrderDrawer({
                 )}
                 <dl className="inspection-totals">
                   <div>
-                    <dt>Еда до скидки</dt>
+                    <dt>{i18nText("Еда до скидки")}</dt>
                     <dd>{inspectionMoney(order.subtotal)}</dd>
                   </div>
                   <div>
-                    <dt>Скидка</dt>
+                    <dt>{i18nText("Скидка")}</dt>
                     <dd>−{inspectionMoney(order.discount)}</dd>
                   </div>
                   <div className="inspection-food-total">
-                    <dt>За еду</dt>
+                    <dt>{i18nText("За еду")}</dt>
                     <dd>{inspectionMoney(order.foodAmount)}</dd>
                   </div>
                   <div>
-                    <dt>Доставка отдельно</dt>
+                    <dt>{i18nText("Доставка отдельно")}</dt>
                     <dd>{inspectionMoney(order.deliveryFee)}</dd>
                   </div>
                   <div>
-                    <dt>Всего с клиента</dt>
+                    <dt>{i18nText("Всего с клиента")}</dt>
                     <dd>{inspectionMoney(order.total)}</dd>
                   </div>
                 </dl>
@@ -241,37 +238,36 @@ export function InspectionOrderDrawer({
                 className="inspection-detail-section"
                 data-testid="inspection-cash-detail"
               >
-                <h3>Деньги по заказу</h3>
+                <h3>{i18nText("Деньги по заказу")}</h3>
                 {order.settlement ? (
                   <>
                     <div className="inspection-notice">
                       <strong>
                         {order.settlement.status === "RECONCILED"
-                          ? "Деньги сверены"
+                          ? i18nText("Деньги сверены")
                           : order.settlement.status === "CONFIRMED"
-                            ? "Деньги возвращены"
-                            : "Возврат денег записан"}{" "}
+                            ? i18nText("Деньги возвращены")
+                            : i18nText("Возврат денег записан")}{" "}
                         · {inspectionMoney(order.settlement.amount)}
                       </strong>
                       {!order.settlement.operatorTakenAt &&
                         order.settlement.status === "RECONCILED" && (
                           <p>
-                            Сдано ранее. Точная дата приёма денег не сохранена.
-                          </p>
+                            {i18nText("Сдано ранее. Точная дата приёма денег не сохранена.")}</p>
                         )}
                     </div>
                     <dl className="inspection-totals">
                       <div>
-                        <dt>Принял деньги</dt>
+                        <dt>{i18nText("Принял деньги")}</dt>
                         <dd>{personName(order.settlement.operator)}</dd>
                       </div>
                       <div>
-                        <dt>Сверил</dt>
+                        <dt>{i18nText("Сверил")}</dt>
                         <dd>{personName(order.settlement.accountant)}</dd>
                       </div>
                       {order.settlement.operatorTakenAt && (
                         <div>
-                          <dt>Приём денег</dt>
+                          <dt>{i18nText("Приём денег")}</dt>
                           <dd>
                             {inspectionTime(order.settlement.operatorTakenAt)}
                           </dd>
@@ -279,7 +275,7 @@ export function InspectionOrderDrawer({
                       )}
                       {order.settlement.reconciledAt && (
                         <div>
-                          <dt>Отметка о сверке</dt>
+                          <dt>{i18nText("Отметка о сверке")}</dt>
                           <dd>
                             {inspectionTime(order.settlement.reconciledAt)}
                           </dd>
@@ -288,7 +284,7 @@ export function InspectionOrderDrawer({
                     </dl>
                   </>
                 ) : (
-                  <p className="muted-text">Возврат денег ещё не записан.</p>
+                  <p className="muted-text">{i18nText("Возврат денег ещё не записан.")}</p>
                 )}
               </section>
               <button
@@ -297,23 +293,22 @@ export function InspectionOrderDrawer({
                 data-testid="inspection-view-history"
                 onClick={() => setTab("history")}
               >
-                Кто и что менял в заказе →
-              </button>
+                {i18nText("Кто и что менял в заказе →")}</button>
             </>
           )}
           {order && tab === "history" && (
             <>
               <section className="inspection-detail-section">
-                <h3>Этапы заказа</h3>
+                <h3>{i18nText("Этапы заказа")}</h3>
                 {!order.transitions.length && (
-                  <p className="muted-text">Изменений статуса ещё нет.</p>
+                  <p className="muted-text">{i18nText("Изменений статуса ещё нет.")}</p>
                 )}
                 <ol className="inspection-timeline">
                   {order.transitions.map((event) => (
                     <li key={event.id}>
                       <strong>
-                        {statusLabels[event.fromStatus]} →{" "}
-                        {statusLabels[event.toStatus]}
+                        {i18nText(statusLabels[event.fromStatus])} →{" "}
+                        {i18nText(statusLabels[event.toStatus])}
                       </strong>
                       <span>
                         {personName(event.actor)} ·{" "}
@@ -325,7 +320,7 @@ export function InspectionOrderDrawer({
                 </ol>
               </section>
               <section className="inspection-detail-section">
-                <h3>Все действия и изменения</h3>
+                <h3>{i18nText("Все действия и изменения")}</h3>
                 <AsyncPanel
                   pending={history.isPending}
                   error={history.error}

@@ -90,6 +90,7 @@ describe("durable receipt queue", () => {
     app = module.createNestApplication();
     configureApp(app);
     await app.init();
+    await app.listen(0, "127.0.0.1");
     prisma = app.get(PrismaService);
     originalPrintSettings = await prisma.receiptPrintSettings.findUnique({
       where: { id: "default" },

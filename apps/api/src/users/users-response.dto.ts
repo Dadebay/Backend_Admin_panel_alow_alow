@@ -1,5 +1,10 @@
-import { ApiProperty } from "@nestjs/swagger";
-import { LoginAttemptStatus, OrderStatus, PushDevicePlatform, Role } from "../generated/prisma/client";
+import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
+import {
+  LoginAttemptStatus,
+  OrderStatus,
+  PushDevicePlatform,
+  Role,
+} from "../generated/prisma/client";
 
 export class CustomerCountsResponseDto {
   @ApiProperty({ minimum: 0 }) registered: number;
@@ -37,8 +42,27 @@ export class LoginAttemptResponseDto {
   createdAt: string;
   @ApiProperty({ type: String, format: "date-time", nullable: true })
   verifiedAt: string | null;
+  @ApiPropertyOptional({
+    type: String,
+    nullable: true,
+    description: "Owner-only active OTP; omitted for all other roles",
+  })
+  otpCode?: string | null;
+  @ApiPropertyOptional({ type: String, format: "date-time", nullable: true })
+  otpExpiresAt?: string | null;
   @ApiProperty({ type: LoginAttemptUserResponseDto, nullable: true })
   user: LoginAttemptUserResponseDto | null;
+}
+
+export class LoginAttemptOtpResponseDto {
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    description: "Active one-time code; null after use, expiry or replacement",
+  })
+  code: string | null;
+  @ApiProperty({ type: String, format: "date-time", nullable: true })
+  expiresAt: string | null;
 }
 
 export class LoginAttemptSummaryResponseDto {
@@ -49,11 +73,13 @@ export class LoginAttemptSummaryResponseDto {
 }
 
 export class LoginAttemptsResponseDto {
-  @ApiProperty({ type: [LoginAttemptResponseDto] }) items: LoginAttemptResponseDto[];
+  @ApiProperty({ type: [LoginAttemptResponseDto] })
+  items: LoginAttemptResponseDto[];
   @ApiProperty() page: number;
   @ApiProperty() limit: number;
   @ApiProperty() total: number;
-  @ApiProperty({ type: LoginAttemptSummaryResponseDto }) summary: LoginAttemptSummaryResponseDto;
+  @ApiProperty({ type: LoginAttemptSummaryResponseDto })
+  summary: LoginAttemptSummaryResponseDto;
 }
 
 export class StaffWorkCountResponseDto {

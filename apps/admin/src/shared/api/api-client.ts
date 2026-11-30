@@ -1,3 +1,5 @@
+import { translateUiText } from "../i18n/text.ts";
+
 export class ApiError extends Error {
   constructor(
     message: string,
@@ -48,7 +50,7 @@ export async function apiRequest<T>(
       ? body.message.join(", ")
       : body?.message;
     throw new ApiError(
-      message ?? `API request failed with ${response.status}`,
+      message ?? translateUiText("Не удалось выполнить запрос (HTTP {p0})", { p0: response.status }),
       response.status,
     );
   }
@@ -71,7 +73,7 @@ export async function openApiEventStream(
   });
   if (!response.ok || !response.body) {
     throw new ApiError(
-      `Live API stream failed with ${response.status}`,
+      translateUiText("Не удалось выполнить запрос (HTTP {p0})", { p0: response.status }),
       response.status,
     );
   }

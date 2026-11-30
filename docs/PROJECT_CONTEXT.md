@@ -2309,7 +2309,9 @@ preparation already started cannot be postponed. Existing roles, transitions,
 inventory reservations and 15-minute customer cancellation remain unchanged.
 Customer history/tracking displays one selected hour and expired choices use
 server time plus monotonic elapsed time. Details: `docs/SCHEDULED_DELIVERY.md`.
-This amendment is a source change; its production rollout is separate.
+The backend amendment is live in production as `e22097c` since 2026-11-30
+16:59:36 Asia/Ashgabat. Updated admin presentation remains local source; the
+customer debug app is installed on the connected Android against production.
 
 ## Preparation timing, receipt copies and ordering hours — 2026-09-24
 

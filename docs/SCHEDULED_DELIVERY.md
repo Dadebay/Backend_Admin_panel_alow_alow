@@ -3,10 +3,12 @@
 Accepted 2026-11-29; amended at the owner's request on 2026-11-30: scheduled
 receipts print immediately, and customers/staff select separate hours such as
 17:00 and 18:00 instead of 17:00–18:00. Preparation and delivery guards remain.
-The amendment is local source work and has not been deployed. The previously
-released backend (`619d184`) still waits for preparation; the release record
-is `BACKEND_PRODUCTION_RELEASE_2026-11-30.md`. Historical QA below describes
-that previous policy and is superseded by this amendment.
+The amended backend is live as `e22097c` since 2026-11-30 16:59:36 Asia/Ashgabat.
+The Android debug app is installed against production; the admin presentation
+change remains local source. The earlier `619d184` backend waited for preparation;
+its historical release record is `BACKEND_PRODUCTION_RELEASE_2026-11-30.md`.
+The new verification record is `SCHEDULED_IMMEDIATE_RECEIPTS_QA_2026-11-30.md`.
+Historical QA below describes the superseded printing policy.
 
 ## Policy and API
 

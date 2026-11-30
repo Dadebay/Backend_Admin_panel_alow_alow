@@ -5,7 +5,7 @@ infrastructure. It records names, responsibilities and recovery procedures,
 never secret values. Update it in the same commit whenever a host, public URL,
 port, service, volume, GitHub setting, registry or deployment branch changes.
 
-Last audited: 2026-11-30 (backend release; topology unchanged).
+Last audited: 2026-11-30 16:59 Asia/Ashgabat (scheduled receipt API release; topology unchanged).
 
 ## Current answer: production only
 
@@ -442,3 +442,29 @@ with a fresher pre-switch dump in `Son-Veriler_Backend-Gecisi-Oncesi`.
 Both dumps passed isolated restore checks; every current S3 object is covered.
 This one-time private backup does not establish automated encrypted retention
 or external monitoring. Details: `BACKEND_PRODUCTION_RELEASE_2026-11-30.md`.
+
+## Current API amendment — 2026-11-30 16:59
+
+At 16:59:36 Asia/Ashgabat the owner-authorized backend-only release promoted
+`alowalow-local-api:sha-e22097cf45a81f84b05600c7f87861e92cce58b3`.
+Scheduled main/kitchen receipts are now immediately eligible; API clients can
+select one exact delivery hour through the additive `scheduledDeliveryAt` field.
+The migration reference remains `619d184`; admin remains `2dd0cc5` with the exact
+same container. PostgreSQL/Redis/storage/maps/routing/geocoding and runtime env
+hashes, ports, networks and volumes are preserved. No migration or seed ran.
+
+The documented authenticated workstation archive fallback transferred the
+225,043,069-byte Linux amd64 image archive, checked its SHA-256 and loaded-image
+fingerprint, and replaced only API with `--no-deps`. The VDS built no code.
+Health, live Swagger contracts, valid HTTPS ingress and authenticated exact/legacy
+quotes passed. No synthetic production order was created. Previously delivered
+scheduled task identities/attempts remained unchanged.
+
+`.release.previous.env` retains API `619d184` / admin `2dd0cc5`. A new consistent
+9,823,864-byte PostgreSQL dump passed a full archive read; the previous API image
+archive was also checksum-verified. Protected execution records are under
+`/opt/alowalow/production/maintenance/scheduled-immediate-20261130-e22097c` and
+ignored `work/scheduled-immediate-release-20261130/`. The fresh dump and release
+metadata are also retained in the existing Desktop recovery folder under
+`Planli-Cek_2026-11-30_16-59`. See
+`SCHEDULED_IMMEDIATE_RECEIPTS_QA_2026-11-30.md` for proof and limitations.

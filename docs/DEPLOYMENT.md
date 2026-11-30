@@ -525,3 +525,35 @@ their delivery times enforced. Keep additive columns; do not restore a database
 over new live orders to reverse code. See
 `BACKEND_PRODUCTION_RELEASE_2026-11-30.md` and the Desktop `GERI-YUKLEME.md`
 for exact references, verified snapshots and evidence locations.
+
+## Immediate scheduled receipts — 2026-11-30 16:59
+
+The owner separately authorized publishing this backend amendment. An isolated
+`codex/scheduled-immediate-production-20261130` worktree based on the released
+backend excluded the unrelated pending rating change and all admin changes.
+API lint/build, generated contract and 516 tests/coverage passed; both dependency
+audits report zero findings. The immutable Linux amd64 API image is `e22097c`.
+
+The existing domestic-workstation archive fallback was used with the same
+revision/checksum/fingerprint, exclusive lock, backup, health and rollback
+controls. Only the API image was promoted; migration/admin references and all
+non-API containers remain unchanged. No schema change, migration, seed or
+synthetic production order was executed. The fresh PostgreSQL archive passed a
+full read, the previous image archive checksum was verified, and the immediately
+preceding manifest is retained as `.release.previous.env`.
+
+At 16:59:36 Asia/Ashgabat, valid TLS ingress, API health and the live exact-time/
+legacy Swagger contract passed. A saved authorized phone session then verified
+five offered exact hours, equivalent exact/legacy quotes and mixed-payload
+rejection through the actual production API, with no order creation. Existing
+delivered task IDs/attempts remained unchanged. Physical paper output remains
+for the owner's real-order test; automated HTTP tests prove immediate eligibility
+and protected queue replay behavior.
+
+Rollback to `619d184` preserves the existing schema/order instants and delivered
+journals, but restores delayed eligibility for old pending future tasks. Updated
+clients can use the legacy pair after fetching old-server slots; a cached new
+slot can require a refresh. Never reset delivered/uncertain task identities or
+restore the database over newer orders to roll back this code release. The old
+API archive, fresh dump and per-release evidence remain in the protected
+maintenance/Desktop folders recorded in `INFRASTRUCTURE.md`.

@@ -525,3 +525,30 @@ their delivery times enforced. Keep additive columns; do not restore a database
 over new live orders to reverse code. See
 `BACKEND_PRODUCTION_RELEASE_2026-11-30.md` and the Desktop `GERI-YUKLEME.md`
 for exact references, verified snapshots and evidence locations.
+
+## Admin-only rollout record — 2026-11-30
+
+At the owner's subsequent request, the updated operations admin was published
+at 14:15 Asia/Ashgabat as
+`alowalow-local-admin:sha-2dd0cc5d017a5a9d44c703691cbf4f28a5a65931`.
+The existing documented workstation archive fallback was used because hosted
+runner deployment remains blocked at the domestic SSH boundary. An isolated
+source snapshot, passing admin quality gates, immutable Linux amd64 image,
+archive checksum, loaded-image fingerprint and all 68 static-file hashes
+preceded the switch. Only `admin` was replaced with Compose `--no-deps`.
+
+The API and migration references remain `619d184`; all non-admin container IDs
+and the runtime env hash are unchanged. No migration, database write, seed,
+backend restart or mobile installation was performed. Public HTTPS index/asset
+checks, SPA routes and API/admin health passed before the release manifest was
+promoted. `.release.previous.env` retains the previous working API `619d184` /
+admin `c55c6c6` combination. The deployment guard can restore only admin without
+touching backend or data.
+
+Recovery artifacts are under
+`/opt/alowalow/production/maintenance/admin-release-20261130-2dd0cc5`.
+Use the saved previous release with the same Compose files and
+`up -d --no-deps --no-build --pull never --wait admin` for an administrator-only
+rollback; verify health and public assets before promoting that manifest.
+No `main` push or full-stack deployment was used. Details and observed QA limits:
+`ADMIN_PRODUCTION_RELEASE_2026-11-30.md`.

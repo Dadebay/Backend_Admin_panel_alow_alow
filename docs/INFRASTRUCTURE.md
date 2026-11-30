@@ -5,7 +5,7 @@ infrastructure. It records names, responsibilities and recovery procedures,
 never secret values. Update it in the same commit whenever a host, public URL,
 port, service, volume, GitHub setting, registry or deployment branch changes.
 
-Last audited: 2026-11-30 (backend release; topology unchanged).
+Last audited: 2026-11-30 14:15 Asia/Ashgabat (admin release; topology unchanged).
 
 ## Current answer: production only
 
@@ -423,12 +423,12 @@ left running for the user's interactive demonstration. Stop only this demo's
 Node process, its native database/Redis and the `alowalow-routing` Compose
 project when the user finishes; do not stop workstation printing.
 
-## Current backend-only release — 2026-11-30
+## Backend-only release — 2026-11-30 12:28
 
 Re-audited at 12:28 Asia/Ashgabat. The API and migration image references are
 `alowalow-local-api:sha-619d184ce7ced635cef77f51c33c78cbec7a8cee` and
 `alowalow-local-migration:sha-619d184ce7ced635cef77f51c33c78cbec7a8cee`.
-The admin is still
+At that switch the admin remained
 `alowalow-local-admin:sha-c55c6c6f608f17d8c35239551ffd809bf5a82e8d`
 and its container was not replaced. The documented authenticated workstation
 archive fallback was used for this authorized backend-only release.
@@ -442,3 +442,27 @@ with a fresher pre-switch dump in `Son-Veriler_Backend-Gecisi-Oncesi`.
 Both dumps passed isolated restore checks; every current S3 object is covered.
 This one-time private backup does not establish automated encrypted retention
 or external monitoring. Details: `BACKEND_PRODUCTION_RELEASE_2026-11-30.md`.
+
+## Current admin release — 2026-11-30 14:15
+
+The owner subsequently authorized publishing the current operations admin.
+Its image is now
+`alowalow-local-admin:sha-2dd0cc5d017a5a9d44c703691cbf4f28a5a65931`.
+The API/migration release references remain `619d184`; every non-admin
+container ID, runtime env hash, port, network and persistent volume was
+preserved. No migration or production-data mutation was performed.
+
+The documented authenticated workstation archive fallback built the immutable
+Linux amd64 static Nginx image from an isolated source snapshot. Only admin
+was replaced with Compose `--no-deps`; no application build ran on the VDS.
+The tested image fingerprint and all 68 static-file hashes matched after
+transfer. Public HTTPS serves the new index and its three entry assets; API
+health and the admin health check passed before release-manifest promotion.
+
+`.release.previous.env` retains the immediately preceding API `619d184` /
+admin `c55c6c6` combination. The previous admin image, original/previous
+release manifests and deployment result are retained under
+`/opt/alowalow/production/maintenance/admin-release-20261130-2dd0cc5`.
+Release references and verification metadata were also copied into the existing
+private Desktop backup's `Admin-Guncellemesi_2026-11-30_14-15` folder.
+See `ADMIN_PRODUCTION_RELEASE_2026-11-30.md` for verification and rollback.

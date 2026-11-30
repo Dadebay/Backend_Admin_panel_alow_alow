@@ -1015,7 +1015,15 @@ heights; visual density must not be reduced to the previous pale compact map.
 - The assigned courier, `ADMIN`, or `SUPER_ADMIN` confirms
   `DELIVERED → CASH_RETURNED`; the accountant then reconciles the order as
   part of a submitted daily cash packet.
-- Customer may submit one rating/comment after delivery.
+- Customer may submit one integer 1–5 rating and optional comment after delivery
+  (`DELIVERED`, `CASH_RETURNED`, or `RECONCILED`). A duplicate or changed rating
+  returns `409`; another customer's order and undelivered/cancelled orders are
+  rejected. Eligibility and insertion share a PostgreSQL order-row lock so a
+  concurrent cancellation cannot admit a new rating after it commits. The
+  Flutter client displays saved stars only after server confirmation, retains
+  that immutable value across polling, and reconciles a retry's `409` by reading
+  the existing server rating. The 2026-11-30 fixes are local and await release;
+  proof and limits: `ORDER_RATING_QA_2026-11-30.md`.
 
 ## Catalog and marketing
 
@@ -2880,3 +2888,19 @@ The admin remains at `c55c6c6`; its new local planned-order UI, translations and
 other pending edits were deliberately not published. Backend timing guards apply
 to old clients too. Recovery copies, exact image references and verification
 limits are recorded in `BACKEND_PRODUCTION_RELEASE_2026-11-30.md`.
+
+## Admin production release — 2026-11-30
+
+The owner then authorized publishing the updated admin. Code revision
+`2dd0cc5` was deployed at 14:15 Asia/Ashgabat, including the accepted white
+operations surfaces, RU/TK/TR localization, same-day delivery windows,
+delivery-fee correction, owner analytics/login journal and simplified daily
+cash/notification workspaces. Its independent dependency tree now has exact
+security fixes for Zod, Vite, TypeScript ESLint and the minimatch override;
+full and production-only audits report zero findings.
+
+Only the static Nginx admin image changed. The backend remains `619d184`,
+runtime settings and every non-admin container were preserved, and no database
+or mobile release occurred. The local rating API/Flutter corrections remain
+unpublished. Source snapshot, checks, measured performance, recovery references
+and verification limits are documented in `ADMIN_PRODUCTION_RELEASE_2026-11-30.md`.

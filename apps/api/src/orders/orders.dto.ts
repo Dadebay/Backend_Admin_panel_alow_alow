@@ -62,6 +62,12 @@ export class RequestedOrderGiftDto {
 }
 
 export class DeliveryWindowSelectionDto {
+  @ApiPropertyOptional({ format: "date-time", description: "An offered same-day delivery time, for example 17:00 Asia/Ashgabat. Send this alone; the legacy window pair remains accepted for installed clients." })
+  @IsOptional()
+  @IsDateString({ strict: true })
+  @Matches(/T.*(?:Z|[+-]\d{2}:\d{2})$/)
+  scheduledDeliveryAt?: string;
+
   @ApiPropertyOptional({ format: "date-time", description: "Start of an offered same-day delivery window. Omit both times for immediate delivery." })
   @IsOptional()
   @IsDateString({ strict: true })

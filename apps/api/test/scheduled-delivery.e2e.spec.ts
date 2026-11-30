@@ -9,7 +9,8 @@ import { AppModule } from "../src/app.module";
 import { configureApp } from "../src/bootstrap";
 import { Role } from "../src/generated/prisma/client";
 import { PrismaService } from "../src/prisma/prisma.service";
-import type { OrderResponseDto, DeliverySlotsResponseDto, OrderListResponseDto } from "../src/orders/orders-response.dto";
+import type { OrderResponseDto, DeliverySlotsResponseDto, OrderListResponseDto, ReceiptPrintPlanResponseDto } from "../src/orders/orders-response.dto";
+import { ReceiptQueueService } from "../src/orders/receipt-queue.service";
 
 const orderBody = (response: { body: unknown }) => response.body as OrderResponseDto;
 
@@ -64,25 +65,26 @@ describe("scheduled customer and phone orders", () => {
     for (const role of Object.values(Role)) {
       const result = await post("orders/delivery-slots", { items }, role).expect(200);
       expect(result.body).toMatchObject({ timezone: "Asia/Ashgabat", slotMinutes: 60, preparationLeadMinutes: 50 });
-      expect((result.body as DeliverySlotsResponseDto).slots).toContainEqual({ ...window, preparationStartsAt: "2026-11-29T12:10:00.000Z" });
+      expect((result.body as DeliverySlotsResponseDto).slots).toContainEqual({ scheduledDeliveryAt: window.deliveryWindowStartAt, ...window, preparationStartsAt: "2026-11-29T12:10:00.000Z" });
     }
   });
-  it("stores a morning booking for evening even before opening, exposes it to admin, and delays every print task", async () => {
+  it("prints an evening booking immediately while preserving preparation and delivery guards", async () => {
     const result = await post("orders", payload()).expect(201);
-    expect(result.body).toMatchObject({ ...window, status: "COOKING", isPreparationPending: true, preparationStartsAt: "2026-11-29T12:10:00.000Z" });
+    expect(result.body).toMatchObject({ scheduledDeliveryAt: window.deliveryWindowStartAt, ...window, status: "COOKING", isPreparationPending: true, preparationStartsAt: "2026-11-29T12:10:00.000Z" });
     const admin = await request(server).get(`/api/v1/orders/${orderBody(result).id}`).set("Authorization", `Bearer ${tokens.get(Role.ADMIN)}`).expect(200);
     expect(orderBody(admin).deliveryWindowStartAt).toBe(window.deliveryWindowStartAt);
     const kitchenBefore = await request(server).get("/api/v1/orders?status=COOKING&search=LOCAL%20SCHEDULE%20TEST").set("Authorization", `Bearer ${tokens.get(Role.COOK)}`).expect(200);
     expect((kitchenBefore.body as OrderListResponseDto).items.some((order) => order.id === orderBody(result).id)).toBe(false);
     const tasks = await prisma.receiptPrintTask.findMany({ where: { orderId: orderBody(result).id }, orderBy: { nextAttemptAt: "asc" } });
-    expect(tasks.length).toBeGreaterThanOrEqual(2);
-    expect(tasks.every((task) => task.nextAttemptAt >= new Date("2026-11-29T12:10:00Z"))).toBe(true);
-    expect(tasks.some((task) => task.nextAttemptAt.toISOString() === "2026-11-29T12:25:00.000Z")).toBe(true);
-    expect(await prisma.receiptPrintTask.count({ where: { orderId: orderBody(result).id, status: "PENDING", nextAttemptAt: { lte: new Date() } } })).toBe(0);
+    expect(tasks.length).toBeGreaterThanOrEqual(1);
+    expect(tasks.flatMap((task) => (task.plan as unknown as ReceiptPrintPlanResponseDto).jobs.flatMap((job) => job.items))).toHaveLength(2);
+    expect(tasks.every((task) => task.nextAttemptAt <= new Date())).toBe(true);
+    expect(await prisma.receiptPrintTask.count({ where: { orderId: orderBody(result).id, status: "PENDING", nextAttemptAt: { lte: new Date() } } })).toBe(tasks.length);
     const packing = { version: orderBody(result).version, checkedItemIds: orderBody(result).items.map((item: { id: string }) => item.id), checkedGiftIds: [] };
     await patch(`orders/${orderBody(result).id}/confirm-packing`, packing, Role.ADMIN).expect(409);
     await patch(`orders/${orderBody(result).id}/confirm-packing`, packing, Role.CUSTOMER).expect(403);
-    await post(`receipt-print-tasks/orders/${orderBody(result).id}/reprint`, { idempotencyKey: randomUUID() }, Role.ADMIN).expect(409);
+    await post(`receipt-print-tasks/orders/${orderBody(result).id}/reprint`, { idempotencyKey: randomUUID() }, Role.ADMIN).expect(201);
+    await post(`receipt-print-tasks/orders/${orderBody(result).id}/reprint`, { idempotencyKey: randomUUID() }, Role.CUSTOMER).expect(403);
     vi.setSystemTime(new Date("2026-11-29T12:10:00Z"));
     const kitchenDue = await request(server).get("/api/v1/orders?status=COOKING&search=LOCAL%20SCHEDULE%20TEST").set("Authorization", `Bearer ${tokens.get(Role.COOK)}`).expect(200);
     expect((kitchenDue.body as OrderListResponseDto).items.some((order) => order.id === orderBody(result).id)).toBe(true);
@@ -104,18 +106,74 @@ describe("scheduled customer and phone orders", () => {
       expect(order).toMatchObject({ source: "STAFF_PHONE", isPreparationPending: true, ...window });
     }
   });
-  it("reschedules waiting receipts on item edits and refuses an edit that needs preparation in the past", async () => {
+  it("keeps edited receipts immediately due and refuses an edit that needs preparation in the past", async () => {
     const created = orderBody(await post("orders", payload()).expect(201));
-    const originalTasks = await prisma.receiptPrintTask.findMany({ where: { orderId: created.id } });
     const edited = orderBody(await patch(`orders/${created.id}/admin-edit`, { items: [items[1]], address: payload().address, latitude: payload().latitude, longitude: payload().longitude, deliveryEtrapId: etrapId, version: created.version }, Role.ADMIN).expect(200));
     expect(edited.preparationStartsAt).toBe("2026-11-29T12:25:00.000Z");
-    expect(await prisma.receiptPrintTask.count({ where: { id: { in: originalTasks.map((task) => task.id) }, status: "CANCELLED" } })).toBe(originalTasks.length);
     const waiting = await prisma.receiptPrintTask.findMany({ where: { orderId: created.id, status: "PENDING" } });
     expect(waiting.length).toBeGreaterThan(0);
-    expect(waiting.every((task) => task.nextAttemptAt >= new Date(edited.preparationStartsAt!))).toBe(true);
+    expect(waiting.every((task) => task.nextAttemptAt <= new Date())).toBe(true);
+    expect(waiting.flatMap((task) => (task.plan as unknown as ReceiptPrintPlanResponseDto).jobs.flatMap((job) => job.items.map((item) => item.id)))).toEqual([edited.items[0]!.id]);
     vi.setSystemTime(new Date("2026-11-29T12:20:00Z"));
     await patch(`orders/${created.id}/admin-edit`, { items, address: payload().address, latitude: payload().latitude, longitude: payload().longitude, deliveryEtrapId: etrapId, version: edited.version }, Role.ADMIN).expect(409);
     expect((await prisma.order.findUniqueOrThrow({ where: { id: created.id } })).version).toBe(edited.version);
+  });
+  it("accepts a single delivery time in quote, customer and assisted creation, and rejects mixed representations", async () => {
+    const deliveryWindowStartAt = window.deliveryWindowStartAt;
+    const exact = { ...payload(), deliveryWindowStartAt: undefined, deliveryWindowEndAt: undefined, scheduledDeliveryAt: deliveryWindowStartAt };
+    await post("orders/quote", { items, scheduledDeliveryAt: deliveryWindowStartAt }).expect(200);
+    const order = orderBody(await post("orders", exact).expect(201));
+    expect(order).toMatchObject({ scheduledDeliveryAt: deliveryWindowStartAt, ...window });
+    const assisted = orderBody(await post("orders/assisted", { ...exact, customerPhone }, Role.OPERATOR).expect(201));
+    expect(assisted.scheduledDeliveryAt).toBe(deliveryWindowStartAt);
+    await post("orders", { ...payload(), scheduledDeliveryAt: deliveryWindowStartAt }).expect(400);
+    for (const scheduledDeliveryAt of ["2026-11-29T03:00:00Z", "2026-11-30T13:00:00Z", "2026-11-29T13:15:00Z"]) {
+      await post("orders", { ...exact, scheduledDeliveryAt }).expect(409);
+      await post("orders/quote", { items, scheduledDeliveryAt }).expect(409);
+    }
+    await post("orders", { ...exact, scheduledDeliveryAt: "bad-date" }).expect(400);
+    const retryBody = { ...exact, idempotencyKey: randomUUID() };
+    const first = orderBody(await post("orders", retryBody).expect(201));
+    expect(orderBody(await post("orders", retryBody).expect(201)).id).toBe(first.id);
+    await post("orders", { ...retryBody, scheduledDeliveryAt: "2026-11-29T14:00:00Z" }).expect(409);
+  });
+  it("reconciles already printed scheduled dishes before preparation without duplicating unchanged portions", async () => {
+    const created = orderBody(await post("orders", payload()).expect(201));
+    await prisma.receiptPrintTask.updateMany({ where: { orderId: created.id }, data: { status: "DELIVERED", attempts: 1, deliveredAt: new Date() } });
+    const edit = (version: number, quantity: number) => patch(`orders/${created.id}/admin-edit`, { items: [{ ...items[1], quantity }], address: payload().address, latitude: payload().latitude, longitude: payload().longitude, deliveryEtrapId: etrapId, version }, Role.ADMIN);
+    const edited = orderBody(await edit(created.version, 1).expect(200));
+    const corrections = await prisma.receiptPrintTask.findMany({ where: { orderId: created.id, status: "PENDING" } });
+    expect(corrections).toHaveLength(1);
+    expect(corrections[0]!.documentType).toBe("CANCELLATION");
+    const removedId = created.items.find((item) => item.productId === items[0]!.productId)!.id;
+    expect((corrections[0]!.plan as unknown as ReceiptPrintPlanResponseDto).jobs.flatMap((job) => job.items.map((item) => item.id))).toEqual([removedId]);
+    await edit(edited.version, 2).expect(200);
+    const additions = await prisma.receiptPrintTask.findMany({ where: { orderId: created.id, status: "PENDING", documentType: "ORDER" } });
+    expect(additions).toHaveLength(1);
+    expect(additions[0]!.nextAttemptAt <= new Date()).toBe(true);
+    expect((additions[0]!.plan as unknown as ReceiptPrintPlanResponseDto).jobs.flatMap((job) => job.items.map((item) => ({ id: item.id, quantity: item.quantity })))).toEqual([{ id: edited.items[0]!.id, quantity: 1 }]);
+  });
+  it("claims legacy waiting scheduled tasks now without replaying delivered or uncertain work or bypassing retry backoff", async () => {
+    const order = orderBody(await post("orders", payload()).expect(201));
+    // Other cases share only the isolated test database, not this queue proof.
+    await prisma.receiptPrintTask.updateMany({ where: { orderId: { not: order.id }, status: { in: ["PENDING", "PROCESSING"] } }, data: { status: "CANCELLED" } });
+    await prisma.receiptPrintTask.updateMany({ where: { orderId: order.id }, data: { nextAttemptAt: new Date(order.preparationStartsAt!) } });
+    const tasks = await prisma.receiptPrintTask.findMany({ where: { orderId: order.id } });
+    const frozen = [];
+    for (const status of ["PENDING", "UNCERTAIN", "DELIVERED"] as const) {
+      frozen.push(await prisma.receiptPrintTask.create({ data: { orderId: order.id, eventKey: `LOCAL_FROZEN:${randomUUID()}`, documentType: "ORDER", status, attempts: 1, plan: tasks[0]!.plan!, nextAttemptAt: new Date(order.preparationStartsAt!) } }));
+    }
+    const queue = app.get(ReceiptQueueService), station = randomUUID();
+    const claimed = [];
+    for (let i = 0; i < tasks.length; i++) {
+      const task = (await queue.claimAgent(station)).task!;
+      expect(task).toBeTruthy();
+      claimed.push(task.id);
+      await queue.acknowledgeAgent(station, task.id, { claimToken: task.claimToken, outcome: "DELIVERED" });
+    }
+    expect(new Set(claimed)).toEqual(new Set(tasks.map((task) => task.id)));
+    expect((await queue.claimAgent(station)).task).toBeNull();
+    for (const task of frozen) expect(await prisma.receiptPrintTask.findUniqueOrThrow({ where: { id: task.id } })).toMatchObject({ status: task.status, attempts: 1, nextAttemptAt: task.nextAttemptAt });
   });
   it("does not postpone preparation again after cooking has started", async () => {
     const created = orderBody(await post("orders", payload()).expect(201));

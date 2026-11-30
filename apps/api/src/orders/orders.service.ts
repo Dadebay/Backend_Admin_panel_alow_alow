@@ -167,6 +167,7 @@ type OrderWithDetails = Prisma.OrderGetPayload<{
 function withItemImages<T extends OrderWithDetails>(order: T) {
   return {
     ...order,
+    scheduledDeliveryAt: order.deliveryWindowStartAt,
     isPreparationPending: preparationIsPending(order),
     isDeliveryWindowPending: Boolean(order.deliveryWindowStartAt && order.deliveryWindowStartAt > new Date()),
     items: order.items.map(
@@ -265,8 +266,8 @@ export class OrdersService {
     return Math.max(0, ...items.map(({ product }) => product.preparationMinutes));
   }
 
-  private async requestedDeliveryWindow(tx: Prisma.TransactionClient, dto: Pick<CreateOrderDto, "deliveryWindowStartAt" | "deliveryWindowEndAt">, now: Date, preparationMinutes: number) {
-    if (!dto.deliveryWindowStartAt && !dto.deliveryWindowEndAt) return null;
+  private async requestedDeliveryWindow(tx: Prisma.TransactionClient, dto: Pick<CreateOrderDto, "scheduledDeliveryAt" | "deliveryWindowStartAt" | "deliveryWindowEndAt">, now: Date, preparationMinutes: number) {
+    if (!dto.scheduledDeliveryAt && !dto.deliveryWindowStartAt && !dto.deliveryWindowEndAt) return null;
     const hours = await tx.orderingHoursSettings.findUnique({ where: { id: "default" } });
     return resolveDeliveryWindow(dto, now, preparationMinutes, hours);
   }
@@ -493,6 +494,7 @@ export class OrdersService {
           where: { id: orderId },
           select: {
             createdAt: true,
+            deliveryWindowStartAt: true,
             preparationStartsAt: true,
             items: { select: { id: true, preparationMinutes: true } },
           },
@@ -502,11 +504,11 @@ export class OrdersService {
       order?.items.map((item) => [item.id, item.preparationMinutes]) ?? [],
     );
     const maxPreparation = Math.max(0, ...preparation.values());
-    const preparationBaseAt = order?.preparationStartsAt ?? order?.createdAt;
+    const preparationBaseAt = order?.createdAt;
     const jobsByDelay = new Map<number, typeof plan.jobs>();
     for (const job of plan.jobs) {
       for (const item of job.items) {
-        const delay = delayed
+        const delay = delayed && !order?.deliveryWindowStartAt
           ? maxPreparation - (preparation.get(item.id) ?? 0)
           : 0;
         const jobs = jobsByDelay.get(delay) ?? [];
@@ -874,7 +876,7 @@ export class OrdersService {
       throw new ForbiddenException(
         "Gift redemption requires the customer's own session",
       );
-    if (source === OrderSource.CUSTOMER_APP && !dto.deliveryWindowStartAt && !dto.deliveryWindowEndAt)
+    if (source === OrderSource.CUSTOMER_APP && !dto.scheduledDeliveryAt && !dto.deliveryWindowStartAt && !dto.deliveryWindowEndAt)
       await this.orderingHours.assertOpen(tx);
     const createdAt = new Date();
     const { resolvedItems, subtotal } = await this.resolveOrderItems(
@@ -1956,10 +1958,7 @@ export class OrdersService {
       });
 
 
-      if (wasPreparationPending) {
-        await tx.receiptPrintTask.updateMany({ where: { orderId: id, documentType: "ORDER", status: { in: ["PENDING", "FAILED"] } }, data: { status: "CANCELLED", lastError: "SCHEDULED_ORDER_EDITED" } });
-        await this.enqueueReceipt(tx, id, `ORDER_CREATED:${id}:EDIT:${result.version}`);
-      } else if (itemsChanged)
+      if (itemsChanged)
         await reconcileReceiptsAfterItemEdit(
           tx,
           user,
@@ -1968,6 +1967,7 @@ export class OrdersService {
           order.items,
           result.items,
           await this.receiptPrintPlan(id, tx),
+          Boolean(order.deliveryWindowStartAt),
         );
       if (itemsChanged || order.branchId !== result.branchId) {
         await this.inventory.allocateOrder(tx, user, result, true);

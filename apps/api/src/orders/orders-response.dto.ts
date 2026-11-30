@@ -472,6 +472,7 @@ export class OrderTransitionResponseDto {
 }
 
 export class DeliverySlotResponseDto {
+  @ApiPropertyOptional({ format: "date-time", description: "The offered exact delivery time. Legacy window fields are retained for installed clients." }) scheduledDeliveryAt?: string;
   @ApiProperty({ format: "date-time" }) deliveryWindowStartAt: string;
   @ApiProperty({ format: "date-time" }) deliveryWindowEndAt: string;
   @ApiProperty({ format: "date-time" }) preparationStartsAt: string;
@@ -486,6 +487,9 @@ export class DeliverySlotsResponseDto {
 }
 
 export class OrderResponseDto {
+  @ApiPropertyOptional({ type: String, format: "date-time", nullable: true, description: "Selected delivery time; null for ASAP orders." })
+  scheduledDeliveryAt?: string | null;
+
   @ApiPropertyOptional({ type: String, format: "date-time", nullable: true })
   deliveryWindowStartAt?: string | null;
 
@@ -495,7 +499,7 @@ export class OrderResponseDto {
   @ApiPropertyOptional({ type: String, format: "date-time", nullable: true })
   preparationStartsAt?: string | null;
 
-  @ApiPropertyOptional({ description: "Server-clock verdict; planned orders cannot be packed or printed before preparation starts." })
+  @ApiPropertyOptional({ description: "Server-clock verdict; planned orders cannot be packed before preparation starts. Receipts print immediately." })
   isPreparationPending?: boolean;
 
   @ApiPropertyOptional({ description: "Server-computed: delivery cannot be completed before the selected window starts" })

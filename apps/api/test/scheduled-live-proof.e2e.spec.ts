@@ -5,7 +5,7 @@ import { Test } from "@nestjs/testing";
 import { spawn, type ChildProcess } from "node:child_process";
 import { randomInt, randomUUID } from "node:crypto";
 import { createWriteStream } from "node:fs";
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { mkdir, writeFile } from "node:fs/promises";
 import { createServer, type Server } from "node:net";
 import { networkInterfaces } from "node:os";
 import { resolve } from "node:path";
@@ -39,7 +39,7 @@ describe.skipIf(process.env.SCHEDULED_LIVE_QA_ENABLED !== "1")("scheduled delive
     for (const stream of streams) stream.end();
   });
 
-  it("shows a planned booking and sends ESC/POS only after its preparation deadline", async () => {
+  it("prints a planned exact-time booking immediately through the real agent", async () => {
     expect(new URL(process.env.DATABASE_URL!).pathname).toBe("/alofood_test");
     expect(new URL(process.env.REDIS_URL!).pathname).toBe("/15");
     expect(folder).toBeTruthy();
@@ -95,7 +95,7 @@ describe.skipIf(process.env.SCHEDULED_LIVE_QA_ENABLED !== "1")("scheduled delive
     expect(prepMinutes).toBeGreaterThanOrEqual(0);
     expect(prepMinutes).toBeLessThanOrEqual(1440);
     await prisma.product.update({ where: { id: product.id }, data: { preparationMinutes: prepMinutes } });
-    const order = await call<OrderResponseDto>("/orders", customerToken, { items, address: "LOCAL SCHEDULED PRINT TEST", latitude: 37.9601, longitude: 58.3261, deliveryWindowStartAt: window.deliveryWindowStartAt, deliveryWindowEndAt: window.deliveryWindowEndAt, idempotencyKey: randomUUID() });
+    const order = await call<OrderResponseDto>("/orders", customerToken, { items, address: "LOCAL SCHEDULED PRINT TEST", latitude: 37.9601, longitude: 58.3261, scheduledDeliveryAt: window.scheduledDeliveryAt, idempotencyKey: randomUUID() });
     expect(order.isPreparationPending).toBe(true);
     expect(Date.parse(order.preparationStartsAt!)).toBe(prepareAtMs);
     const tasks = await prisma.receiptPrintTask.findMany({ where: { orderId: order.id } });
@@ -104,7 +104,7 @@ describe.skipIf(process.env.SCHEDULED_LIVE_QA_ENABLED !== "1")("scheduled delive
       const plan = task.plan as unknown as ReceiptPrintPlanResponseDto;
       return count + (plan.mainJob ? 1 : 0) + plan.jobs.length;
     }, 0)).toBe(3);
-    expect(tasks.every((task) => task.status === "PENDING" && task.nextAttemptAt.getTime() === prepareAtMs)).toBe(true);
+    expect(tasks.every((task) => task.status === "PENDING" && task.nextAttemptAt.getTime() <= Date.now())).toBe(true);
     await save("fixture.json", { apiBase: "http://127.0.0.1:4019", order, session: { accessToken: adminToken, refreshToken: "unused-local-qa", expiresInSeconds: 172800, accessExpiresAt: Date.now() + 172800000, user: { id: admin.id, phone: admin.phone, role: admin.role, firstName: admin.firstName, lastName: null } } });
     await save("progress.json", { phase: "planned", number: order.number, preparationStartsAt: order.preparationStartsAt, deliveryWindowStartAt: order.deliveryWindowStartAt, deliveryWindowEndAt: order.deliveryWindowEndAt });
     const agentLog = createWriteStream(resolve(folder, "agent-console.log"), { mode: 0o600 }); streams.push(agentLog);
@@ -113,16 +113,7 @@ describe.skipIf(process.env.SCHEDULED_LIVE_QA_ENABLED !== "1")("scheduled delive
     const browserLog = createWriteStream(resolve(folder, "browser.log"), { mode: 0o600 }); streams.push(browserLog);
     browser = spawn(resolve("../admin/node_modules/.bin/playwright"), ["test", "--config", resolve(folder, "playwright.config.ts"), "scheduled-print-real-api.spec.ts"], { cwd: resolve("../admin"), env: { ...process.env, SCHEDULED_PRINT_QA_FIXTURE: resolve(folder, "fixture.json") }, stdio: ["ignore", "pipe", "pipe"] });
     browser.stdout?.pipe(browserLog); browser.stderr?.pipe(browserLog);
-    while (Date.now() < prepareAtMs - 1000) {
-      expect(agent.exitCode).toBeNull();
-      expect(received).toHaveLength(0);
-      expect(await prisma.receiptPrintTask.count({ where: { orderId: order.id, attempts: { gt: 0 } } })).toBe(0);
-      await pause(Math.min(1000, prepareAtMs - Date.now()));
-    }
-    expect(claims.length).toBeGreaterThanOrEqual(2);
-    expect(JSON.parse(await readFile(resolve(folder, "browser-before.json"), "utf8")) as unknown).toMatchObject({ planned: true });
-    await save("progress.json", { phase: "deadline-approaching", number: order.number, preparationStartsAt: order.preparationStartsAt, earlyPrinterConnections: received.length, earlyClaimPolls: claims.length });
-    const deadline = prepareAtMs + 90_000;
+    const deadline = Date.now() + 90_000;
     let delivered = 0;
     while (Date.now() < deadline) {
       delivered = await prisma.receiptPrintTask.count({ where: { orderId: order.id, status: "DELIVERED" } });
@@ -133,11 +124,11 @@ describe.skipIf(process.env.SCHEDULED_LIVE_QA_ENABLED !== "1")("scheduled delive
     expect(delivered).toBe(2);
     expect(browser.exitCode).toBe(0);
     expect(received).toHaveLength(3);
-    expect(received.every((item) => Date.parse(item.at) >= prepareAtMs && item.bytes > 500 && item.raster && item.cut)).toBe(true);
+    expect(received.every((item) => Date.parse(item.at) < prepareAtMs && item.bytes > 500 && item.raster && item.cut)).toBe(true);
     const after = await call<OrderResponseDto>(`/orders/${order.id}`, adminToken);
-    expect(after.isPreparationPending).toBe(false);
+    expect(after.isPreparationPending).toBe(true);
     const completed = await prisma.receiptPrintTask.findMany({ where: { orderId: order.id }, orderBy: { sequence: "asc" } });
-    await save("report.json", { passed: true, realClock: true, physicalPrinter: false, database: "alofood_test", orderNumber: order.number, deliveryWindowStartAt: order.deliveryWindowStartAt, deliveryWindowEndAt: order.deliveryWindowEndAt, preparationStartsAt: order.preparationStartsAt, firstBytesAt: received[0].at, lateByMs: Date.parse(received[0].at) - prepareAtMs, before: { earlyPrints: 0, agentPolls: claims.filter((time) => time < prepareAtMs).length, plannedInAdmin: true }, after: { plannedInAdmin: false, receipts: completed.map((task) => ({ status: task.status, attempts: task.attempts, deliveredAt: task.deliveredAt })), printerConnections: received } });
+    await save("report.json", { passed: true, realClock: true, physicalPrinter: false, database: "alofood_test", orderNumber: order.number, scheduledDeliveryAt: order.scheduledDeliveryAt, preparationStartsAt: order.preparationStartsAt, firstBytesAt: received[0].at, printLatencyMs: Date.parse(received[0].at) - Date.parse(order.createdAt), stillPlanned: true, receipts: completed.map((task) => ({ status: task.status, attempts: task.attempts, deliveredAt: task.deliveredAt })), printerConnections: received });
     await save("progress.json", { phase: "passed", number: order.number, receiptsDelivered: delivered });
   }, 420_000);
 });

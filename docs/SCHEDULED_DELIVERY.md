@@ -1,30 +1,32 @@
 # Same-day scheduled delivery
 
-Accepted 2026-11-29: the customer selects one-hour windows today; operations see
-bookings immediately, and preparation plus receipt printing starts when due.
-The backend and additive migration were published with owner authorization on
-2026-11-30 (code revision `619d184`). The existing production admin remains at
-`c55c6c6` by request; its new planned labels are still local. Mobile clients can
-use the live scheduling API. Backend preparation/delivery guards also protect
-older clients. See `BACKEND_PRODUCTION_RELEASE_2026-11-30.md`.
+Accepted 2026-11-29; amended at the owner's request on 2026-11-30: scheduled
+receipts print immediately, and customers/staff select separate hours such as
+17:00 and 18:00 instead of 17:00–18:00. Preparation and delivery guards remain.
+The amendment is local source work and has not been deployed. The previously
+released backend (`619d184`) still waits for preparation; the release record
+is `BACKEND_PRODUCTION_RELEASE_2026-11-30.md`. Historical QA below describes
+that previous policy and is superseded by this amendment.
 
 ## Policy and API
 
 - `POST /orders/delivery-slots` accepts the basket's `items`, requires an active
   authenticated account, and returns `serverTime`, `timezone: Asia/Ashgabat`,
   `slotMinutes: 60`, `preparationLeadMinutes`, and `slots`.
-- Windows start on the hour, end one hour later, and belong to the current
-  Ashgabat day. Each complete window must fit the configured ordering hours;
-  overnight and unrestricted settings work too. Capacity quotas are not added.
+- Options are separate exact hours on the current Ashgabat day. Each advertises
+  `scheduledDeliveryAt`; legacy start/end fields remain for installed clients.
+  Existing hourly availability and complete-hour ordering bounds are retained;
+  overnight and unrestricted settings work too. No capacity quotas are added.
 - Lead time is the basket's longest product preparation time plus a 30-minute
   delivery buffer. A slot disappears once its preparation deadline arrives.
   Clients measure elapsed time from the server response, independently of the
   browser or phone clock. No slots means an explicit empty state.
-- Quote, customer creation and assisted creation accept optional paired
-  `deliveryWindowStartAt` / `deliveryWindowEndAt` ISO instants with timezone.
-  Omitting both preserves ASAP behavior for older clients. The server rejects
-  unpaired, past, next-day, arbitrary, closed-hour and insufficient-lead-time
-  windows. A booking may be made before opening if its window is valid.
+- Quote, customer creation and assisted creation accept one optional
+  `scheduledDeliveryAt` ISO instant with timezone. The legacy start/end pair
+  is also accepted, mutually exclusive with the new field. Omitting timing
+  preserves ASAP behavior. Mixed, unpaired, past, next-day, arbitrary,
+  closed-hour and insufficient-lead choices fail. Bookings before opening
+  remain allowed for valid later hours.
 - Delivery and night pricing use the selected start instant. Promotions remain
   evaluated at creation, using the actual customer's existing eligibility.
   The staff time-selection preview requests delivery pricing without applying
@@ -42,21 +44,24 @@ The existing `COOKING` status and transition matrix are preserved. Nullable
 24-hour Ashgabat delivery time and preparation time. Cook queues exclude the
 booking until preparation is due.
 
-Preparation starts without another status or scheduler. Durable receipt tasks
-use `nextAttemptAt = preparationStartsAt`; shorter dishes retain the existing
-preparation-time difference. Main copies wait until preparation too. Packing,
-manual ORDER printing, and task retries are rejected before preparation.
-Completion/delivery/cash transitions are rejected before the delivery window.
-Cancellation receipts keep their existing behavior.
+Preparation starts without another status or scheduler. All scheduled main
+copies and kitchen tasks are immediately due at creation; ASAP per-dish delays
+remain unchanged. The claim path also releases never-attempted pending scheduled
+ORDER tasks whose old `nextAttemptAt` is in the future. Attempts, retry backoff,
+station ownership, uncertain outcomes and delivered identities remain protected.
+Authorized manual printing/retry is available before preparation. Packing stays
+guarded until preparation; completion/delivery/cash transitions wait for the
+selected delivery instant. Cancellation receipts retain their existing behavior.
 
 An administrator's item edit before preparation recalculates the deadline,
-cancels unprinted pending/failed ORDER tasks and queues corrected snapshots in
-the same transaction. An edit requiring preparation in the past conflicts.
+uses the normal receipt reconciliation in the same transaction. It preserves
+already printed portions and queues only necessary corrections immediately;
+untouched pending lines are retained rather than reprinting the entire order. An edit requiring preparation in the past conflicts.
 Address-only edits keep the deadline. Once preparation has begun, edits cannot
 postpone it again. All existing authorization, versions, inventory reservations,
 audits and the customer's 15-minute cancellation rule remain applicable.
 
-## Local verification
+## Original local verification (prior policy)
 
 - Migration `20261129180000_scheduled_delivery` applied to the imported local
   PostgreSQL snapshot and the isolated test database. Existing rows stay ASAP.
@@ -84,7 +89,14 @@ QA defines; do not include QA session defines in a normal APK.
 
 ## Compatibility and rollback
 
-The migration is additive: nullable columns, an all-or-none consistency check,
+The 2026-11-30 amendment needs no migration. Exact time is the existing stored
+start instant, also exposed as `scheduledDeliveryAt`. Updated clients send the
+new field only when slots advertise it and otherwise use the legacy pair. Both
+client generations work against the amended server. Rolling back that server
+restores delayed printing for remaining pending tasks; already delivered tasks
+must never be reset/replayed. The print agent requires no update.
+
+The original migration is additive: nullable columns, an all-or-none consistency check,
 and a `(status, preparationStartsAt)` index. No existing order is rewritten;
 no print-agent protocol change or new dependency is required by the API/admin.
 The Flutter SDK integration-test dependency is development-only.
@@ -96,7 +108,7 @@ without timing guards, finish or cancel pending scheduled bookings through the
 current API; an old API cannot enforce their timing. Do not drop populated
 columns or reset a database as a rollback shortcut.
 
-## Recorded checks and performance
+## Historical recorded checks and performance (prior policy)
 
 Final checks: API lint/build/OpenAPI generation and **512 tests** pass; coverage
 is 92.50% statements, 81.89% branches, 93.66% functions and 93.62% lines. Admin
@@ -137,7 +149,7 @@ dependency or lockfile was changed. Audit gates therefore remain non-green;
 these findings were not silently treated as a passed gate or fixed through
 unrelated dependency upgrades in this feature.
 
-## Real-clock print-agent proof — 2026-11-30
+## Historical real-clock print-agent proof — 2026-11-30 (prior policy)
 
 A separate acceptance run used a future booking, the real Go worker and a local
 TCP printer emulator. Before 07:23 Ashgabat there were 69 idle claim polls and no

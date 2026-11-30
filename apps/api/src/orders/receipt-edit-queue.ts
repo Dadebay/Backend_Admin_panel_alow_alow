@@ -32,6 +32,7 @@ export async function reconcileReceiptsAfterItemEdit(
   previousItems: EditableReceiptItem[],
   currentItems: EditableReceiptItem[],
   currentPlan: ReceiptPrintPlanResponseDto,
+  scheduledDelivery = false,
 ) {
   const previousByKey = new Map(
     previousItems.map((item) => [receiptLineKey(item), item]),
@@ -225,7 +226,9 @@ export async function reconcileReceiptsAfterItemEdit(
       ? currentById.get(firstItemId)?.preparationMinutes
       : undefined;
     const updatedDue =
-      resetSchedule &&
+      scheduledDelivery
+        ? editedAt
+        : resetSchedule &&
       (task.eventKey.startsWith("ORDER_CREATED:") ||
         task.eventKey.startsWith("ORDER_EDITED:")) &&
       preparation !== undefined
@@ -361,7 +364,9 @@ export async function reconcileReceiptsAfterItemEdit(
   for (const job of currentPlan.jobs) {
     for (const item of job.items) {
       if (!reissueIds.has(item.id)) continue;
-      const delay = maxPreparation - (preparationById.get(item.id) ?? 0);
+      const delay = scheduledDelivery
+        ? 0
+        : maxPreparation - (preparationById.get(item.id) ?? 0);
       const jobs = jobsByDelay.get(delay) ?? [];
       const group = jobs.find(
         (candidate) =>

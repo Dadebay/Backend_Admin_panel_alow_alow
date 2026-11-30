@@ -16,10 +16,10 @@ export function deliverySlots(
   now: Date,
   preparationMinutes: number,
   hours: DeliveryHours | null,
-): DeliveryWindow[] {
+): (DeliveryWindow & { scheduledDeliveryAt: Date })[] {
   const day = localDateForInstant(now);
   const lead = (Math.max(0, preparationMinutes) + DELIVERY_DISPATCH_BUFFER_MINUTES) * MINUTE_MS;
-  const slots: DeliveryWindow[] = [];
+  const slots: (DeliveryWindow & { scheduledDeliveryAt: Date })[] = [];
   for (let minute = 0; minute + DELIVERY_SLOT_MINUTES <= 1440; minute += DELIVERY_SLOT_MINUTES) {
     const start = localDateTime(day, minute);
     const end = localDateTime(day, minute + DELIVERY_SLOT_MINUTES);
@@ -33,28 +33,36 @@ export function deliverySlots(
         : minute >= opens || minute + DELIVERY_SLOT_MINUTES <= closes);
       if (!fits) continue;
     }
-    slots.push({ deliveryWindowStartAt: start, deliveryWindowEndAt: end, preparationStartsAt });
+    // Keep the old pair for installed clients; the selected delivery instant
+    // is the start, not a promise of a one-hour delivery interval.
+    slots.push({ scheduledDeliveryAt: start, deliveryWindowStartAt: start, deliveryWindowEndAt: end, preparationStartsAt });
   }
   return slots;
 }
 
 export function resolveDeliveryWindow(
-  input: { deliveryWindowStartAt?: string | null; deliveryWindowEndAt?: string | null },
+  input: { scheduledDeliveryAt?: string | null; deliveryWindowStartAt?: string | null; deliveryWindowEndAt?: string | null },
   now: Date,
   preparationMinutes: number,
   hours: DeliveryHours | null,
 ): DeliveryWindow | null {
-  if (!input.deliveryWindowStartAt && !input.deliveryWindowEndAt) return null;
-  if (!input.deliveryWindowStartAt || !input.deliveryWindowEndAt) {
+  const exact = input.scheduledDeliveryAt;
+  if (exact && (input.deliveryWindowStartAt || input.deliveryWindowEndAt)) {
+    throw new BadRequestException("Choose one delivery time representation");
+  }
+  if (!exact && !input.deliveryWindowStartAt && !input.deliveryWindowEndAt) return null;
+  if (!exact && (!input.deliveryWindowStartAt || !input.deliveryWindowEndAt)) {
     throw new BadRequestException("Both delivery window times are required");
   }
-  const start = new Date(input.deliveryWindowStartAt).getTime();
-  const end = new Date(input.deliveryWindowEndAt).getTime();
+  const start = new Date(exact ?? input.deliveryWindowStartAt!).getTime();
+  const end = exact ? null : new Date(input.deliveryWindowEndAt!).getTime();
   const match = deliverySlots(now, preparationMinutes, hours).find(
-    (slot) => slot.deliveryWindowStartAt.getTime() === start && slot.deliveryWindowEndAt.getTime() === end,
+    (slot) => slot.scheduledDeliveryAt.getTime() === start && (end === null || slot.deliveryWindowEndAt.getTime() === end),
   );
   if (!match) throw new ConflictException("The delivery window is no longer available; choose another time today");
-  return match;
+  // Existing nullable columns already persist the exact instant. Retaining
+  // their shape avoids a second persisted clock and a destructive migration.
+  return { deliveryWindowStartAt: match.deliveryWindowStartAt, deliveryWindowEndAt: match.deliveryWindowEndAt, preparationStartsAt: match.preparationStartsAt };
 }
 
 export function preparationIsPending(

@@ -24,6 +24,14 @@ async function mockWorkspace(page: Page, locale = "tk") {
   return { orderReads: () => orderReads };
 }
 
+async function changeLanguage(page: Page, locale: string) {
+  const toggle = page.getByTestId("admin-navigation-toggle");
+  const drawer = await toggle.isVisible();
+  if (drawer) await toggle.click();
+  await page.getByTestId(`language-${locale}`).click();
+  if (drawer) await page.getByTestId("admin-navigation-close").click();
+}
+
 async function expectNoRussianUi(page: Page) {
   await expect.poll(async () => (await page.locator("body").innerText()).match(/[А-Яа-яЁё][А-Яа-яЁё\s,.…:«»—–-]*/gu) ?? []).toEqual([]);
   const attributes = await page.locator("[placeholder], [title], [aria-label]").evaluateAll((elements) => elements.flatMap((el) => [el.getAttribute("placeholder"), el.getAttribute("title"), el.getAttribute("aria-label")]).filter(Boolean));
@@ -42,7 +50,7 @@ test("orders switch all labels and filters without clearing the search draft", a
   const readsBeforeSwitch = requests.orderReads();
   await page.getByTestId("orders-search-input").fill("Aman 123");
   const switchStarted = Date.now();
-  await page.getByTestId("language-tr").click();
+  await changeLanguage(page, "tr");
   await expect(page.getByTestId("orders-header")).toContainText("Siparişler");
   await expect(page).toHaveTitle("A7-tagam — teslimat yönetimi");
   await expect(page.getByTestId("orders-search-input")).toHaveValue("Aman 123");
@@ -51,10 +59,10 @@ test("orders switch all labels and filters without clearing the search draft", a
   await expectNoRussianUi(page);
   await page.getByTestId("orders-view-table").click();
   await expectNoRussianUi(page);
-  await page.getByTestId("language-ru").click();
+  await changeLanguage(page, "ru");
   await expect(page.getByTestId("orders-header")).toContainText("Заказы");
   await expect(page).toHaveTitle("A7-tagam — управление доставкой");
-  await page.getByTestId("language-tk").click();
+  await changeLanguage(page, "tk");
   await expectNoRussianUi(page);
   await page.reload();
   await expect(page.getByTestId("orders-header")).toContainText("Sargytlar");

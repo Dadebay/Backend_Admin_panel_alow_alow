@@ -2404,6 +2404,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/accounting/drink-sales": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read drink units and revenue for a period (categories flagged isDrink); cancelled orders excluded, basis is order creation time in Asia/Ashgabat */
+        get: operations["DrinkSalesController_report_v1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/app/version": {
         parameters: {
             query?: never;
@@ -2858,6 +2875,10 @@ export interface components {
             /** @example 192.168.1.51 */
             receiptPrinterIp: string | null;
             receiptPrinter: components["schemas"]["ReceiptPrinterResponseDto"] | null;
+            /** @enum {string} */
+            receiptMode: "GROUPED" | "SEPARATE" | "NONE";
+            /** @description Counted in the drink sales report (Продажи напитков) */
+            isDrink: boolean;
             products: components["schemas"]["CatalogAdminProductResponseDto"][];
         };
         CatalogAdminCategoryListItemResponseDto: {
@@ -2880,6 +2901,10 @@ export interface components {
             /** @example 192.168.1.51 */
             receiptPrinterIp: string | null;
             receiptPrinter: components["schemas"]["ReceiptPrinterResponseDto"] | null;
+            /** @enum {string} */
+            receiptMode: "GROUPED" | "SEPARATE" | "NONE";
+            /** @description Counted in the drink sales report (Продажи напитков) */
+            isDrink: boolean;
             productCount: number;
         };
         CreateCafeDto: {
@@ -2932,6 +2957,13 @@ export interface components {
              * @description Registered default kitchen printer; takes precedence over the legacy receiptPrinterIp field
              */
             receiptPrinterId?: string | null;
+            /**
+             * @description Defaults to GROUPED. Kitchen receipt behaviour for this category's dishes: GROUPED shares a receipt with other dishes of the same printer, SEPARATE prints its own receipt, NONE prints no kitchen receipt. A dish-level printer override takes precedence over this mode.
+             * @enum {string}
+             */
+            receiptMode?: "GROUPED" | "SEPARATE" | "NONE";
+            /** @description Defaults to false. Mark the category as drinks so its dishes appear in the drink sales report */
+            isDrink?: boolean;
             /** @default 0 */
             sortOrder: number;
             /** @default true */
@@ -2957,6 +2989,10 @@ export interface components {
             /** @example 192.168.1.51 */
             receiptPrinterIp: string | null;
             receiptPrinter: components["schemas"]["ReceiptPrinterResponseDto"] | null;
+            /** @enum {string} */
+            receiptMode: "GROUPED" | "SEPARATE" | "NONE";
+            /** @description Counted in the drink sales report (Продажи напитков) */
+            isDrink: boolean;
         };
         UpdateCategoryDto: {
             /**
@@ -2978,6 +3014,13 @@ export interface components {
              * @description Registered default kitchen printer; takes precedence over the legacy receiptPrinterIp field
              */
             receiptPrinterId?: string | null;
+            /**
+             * @description Defaults to GROUPED. Kitchen receipt behaviour for this category's dishes: GROUPED shares a receipt with other dishes of the same printer, SEPARATE prints its own receipt, NONE prints no kitchen receipt. A dish-level printer override takes precedence over this mode.
+             * @enum {string}
+             */
+            receiptMode?: "GROUPED" | "SEPARATE" | "NONE";
+            /** @description Defaults to false. Mark the category as drinks so its dishes appear in the drink sales report */
+            isDrink?: boolean;
             /** @default 0 */
             sortOrder: number;
             /** @default true */
@@ -3386,7 +3429,22 @@ export interface components {
             lastName: string | null;
             phone: string;
         };
+        OrderItemReceiptCopyResponseDto: {
+            /** @enum {string} */
+            copyType: "MAIN" | "KITCHEN";
+            /** @enum {string} */
+            status: "SENT" | "FAILED" | "UNCERTAIN" | "NOT_ATTEMPTED" | "SKIPPED_ON_MAIN";
+        };
+        OrderItemReceiptPrintResponseDto: {
+            /** @description At least one copy sent to the printer; does not confirm paper output */
+            printed: boolean;
+            /** Format: date-time */
+            printedAt: string | null;
+            copies: components["schemas"]["OrderItemReceiptCopyResponseDto"][];
+        };
         OrderItemResponseDto: {
+            /** @description Null when no item-level agent report exists; older APIs may omit this field */
+            receiptPrint?: components["schemas"]["OrderItemReceiptPrintResponseDto"] | null;
             /** Format: uuid */
             id: string;
             /** Format: uuid */
@@ -3801,6 +3859,11 @@ export interface components {
         ReceiptPrintMetadataResponseDto: {
             /** Format: date-time */
             createdAt: string;
+            /**
+             * Format: date-time
+             * @description Selected delivery instant for display on the receipt; null for ASAP orders. Older queued plans may omit this field. It does not delay printing.
+             */
+            scheduledDeliveryAt?: string | null;
             businessPhone: string | null;
             branchName: string | null;
             customerName: string | null;
@@ -3830,6 +3893,11 @@ export interface components {
             printerPort: number;
             /** @enum {string} */
             transport: "RAW_TCP" | "JSPEED_HTTP";
+            /**
+             * @description Only on kitchen receipts of SEPARATE categories. Several jobs may share one printer endpoint; print one receipt per job. Absent for grouped/legacy jobs.
+             * @example category:00000000-0000-4000-8000-000000000001
+             */
+            groupKey?: string;
             items: components["schemas"]["ReceiptPrintItemResponseDto"][];
         };
         ReceiptPrintPlanResponseDto: {
@@ -4019,9 +4087,41 @@ export interface components {
             /** Format: uuid */
             claimToken: string;
         };
+        ReceiptCopyOutcomeDto: {
+            /** @description Optional groupKey from the frozen plan */
+            groupKey?: string;
+            index: number;
+            /** @enum {string} */
+            copyType: "MAIN" | "KITCHEN";
+            /** Format: ipv4 */
+            printerIp: string;
+            printerPort: number;
+            /** @enum {string} */
+            status: "SENT" | "FAILED" | "UNCERTAIN" | "NOT_ATTEMPTED" | "SKIPPED_ON_MAIN";
+        };
+        ReceiptItemCopyOutcomeDto: {
+            /** @description Optional groupKey from the frozen plan; copy index and item ID remain authoritative */
+            groupKey?: string;
+            copyIndex: number;
+            /** @enum {string} */
+            copyType: "MAIN" | "KITCHEN";
+            /** @enum {string} */
+            status: "SENT" | "FAILED" | "UNCERTAIN" | "NOT_ATTEMPTED" | "SKIPPED_ON_MAIN";
+        };
+        ReceiptItemOutcomeDto: {
+            /** Format: uuid */
+            itemId: string;
+            /** @description Agent hint only; server derives delivery from SENT copies */
+            printed: boolean;
+            copies: components["schemas"]["ReceiptItemCopyOutcomeDto"][];
+        };
         ReceiptAgentOutcomeDto: {
             /** Format: uuid */
             claimToken: string;
+            /** Format: date-time */
+            reportedAt?: string;
+            copies?: components["schemas"]["ReceiptCopyOutcomeDto"][];
+            items?: components["schemas"]["ReceiptItemOutcomeDto"][];
             /** @enum {string} */
             outcome: "DELIVERED" | "RETRY" | "UNCERTAIN" | "FAILED";
             /** @enum {string} */
@@ -4608,10 +4708,10 @@ export interface components {
         AdminRolePageAccessResponseDto: {
             /** @enum {string} */
             role: "CUSTOMER" | "OPERATOR" | "COOK" | "COURIER" | "ACCOUNTANT" | "ADMIN" | "SUPER_ADMIN";
-            allowedPages: ("LOGIN_ATTEMPTS" | "ORDERS" | "MEAL_CONFIG" | "ACCOUNTING" | "COURIER_MAP" | "COURIER_WORKSPACE" | "BRANCHES" | "DELIVERY" | "CATALOG" | "MARKETING" | "NOTIFICATIONS" | "STAFF" | "CONTACTS" | "APP_VERSIONS")[];
-            availablePages: ("LOGIN_ATTEMPTS" | "ORDERS" | "MEAL_CONFIG" | "ACCOUNTING" | "COURIER_MAP" | "COURIER_WORKSPACE" | "BRANCHES" | "DELIVERY" | "CATALOG" | "MARKETING" | "NOTIFICATIONS" | "STAFF" | "CONTACTS" | "APP_VERSIONS")[];
+            allowedPages: ("LOGIN_ATTEMPTS" | "ORDERS" | "MEAL_CONFIG" | "ACCOUNTING" | "COURIER_MAP" | "COURIER_WORKSPACE" | "BRANCHES" | "DELIVERY" | "CATALOG" | "MARKETING" | "NOTIFICATIONS" | "STAFF" | "CONTACTS" | "APP_VERSIONS" | "DRINK_SALES")[];
+            availablePages: ("LOGIN_ATTEMPTS" | "ORDERS" | "MEAL_CONFIG" | "ACCOUNTING" | "COURIER_MAP" | "COURIER_WORKSPACE" | "BRANCHES" | "DELIVERY" | "CATALOG" | "MARKETING" | "NOTIFICATIONS" | "STAFF" | "CONTACTS" | "APP_VERSIONS" | "DRINK_SALES")[];
             /** @description Pages granted beyond the role's safe defaults */
-            expandedPages: ("LOGIN_ATTEMPTS" | "ORDERS" | "MEAL_CONFIG" | "ACCOUNTING" | "COURIER_MAP" | "COURIER_WORKSPACE" | "BRANCHES" | "DELIVERY" | "CATALOG" | "MARKETING" | "NOTIFICATIONS" | "STAFF" | "CONTACTS" | "APP_VERSIONS")[];
+            expandedPages: ("LOGIN_ATTEMPTS" | "ORDERS" | "MEAL_CONFIG" | "ACCOUNTING" | "COURIER_MAP" | "COURIER_WORKSPACE" | "BRANCHES" | "DELIVERY" | "CATALOG" | "MARKETING" | "NOTIFICATIONS" | "STAFF" | "CONTACTS" | "APP_VERSIONS" | "DRINK_SALES")[];
             editable: boolean;
             version: number;
         };
@@ -4619,7 +4719,7 @@ export interface components {
             roles: components["schemas"]["AdminRolePageAccessResponseDto"][];
         };
         UpdateAdminPageAccessDto: {
-            allowedPages: ("LOGIN_ATTEMPTS" | "ORDERS" | "MEAL_CONFIG" | "ACCOUNTING" | "COURIER_MAP" | "COURIER_WORKSPACE" | "BRANCHES" | "DELIVERY" | "CATALOG" | "MARKETING" | "NOTIFICATIONS" | "STAFF" | "CONTACTS" | "APP_VERSIONS")[];
+            allowedPages: ("LOGIN_ATTEMPTS" | "ORDERS" | "MEAL_CONFIG" | "ACCOUNTING" | "COURIER_MAP" | "COURIER_WORKSPACE" | "BRANCHES" | "DELIVERY" | "CATALOG" | "MARKETING" | "NOTIFICATIONS" | "STAFF" | "CONTACTS" | "APP_VERSIONS" | "DRINK_SALES")[];
             /** @description Current access-policy version */
             version: number;
         };
@@ -5727,6 +5827,43 @@ export interface components {
             total: number;
             page: number;
             limit: number;
+        };
+        DrinkSalesTotalsDto: {
+            /** @description Drink units sold */
+            quantity: number;
+            /** @description Sum of drink line totals (before order-level discounts) */
+            amount: number;
+            /** @description Non-cancelled orders that contain a drink */
+            orders: number;
+        };
+        DrinkSalesProductDto: {
+            /** Format: uuid */
+            productId: string;
+            name: string;
+            categoryName: string;
+            quantity: number;
+            amount: number;
+        };
+        DrinkSalesDayDto: {
+            /** @example 2026-12-01 */
+            date: string;
+            quantity: number;
+            amount: number;
+        };
+        DrinkSalesResponseDto: {
+            /** @example 2026-12-01 */
+            fromDate: string;
+            /** @example 2026-12-01 */
+            toDate: string;
+            /** @example 00:00 */
+            fromTime: string;
+            /** @example 24:00 */
+            toTime: string;
+            /** Format: uuid */
+            branchId: string | null;
+            totals: components["schemas"]["DrinkSalesTotalsDto"];
+            products: components["schemas"]["DrinkSalesProductDto"][];
+            days: components["schemas"]["DrinkSalesDayDto"][];
         };
         PublicAppVersionResponseDto: {
             /** @example 1.4.0 */
@@ -9764,6 +9901,35 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["InspectionAuditPageDto"];
+                };
+            };
+        };
+    };
+    DrinkSalesController_report_v1: {
+        parameters: {
+            query?: {
+                /** @description First Asia/Ashgabat calendar day; defaults to today */
+                fromDate?: string;
+                /** @description Last Asia/Ashgabat calendar day (inclusive); defaults to today */
+                toDate?: string;
+                /** @description Start time on fromDate (Asia/Ashgabat, HH:mm); defaults to 00:00 */
+                fromTime?: string;
+                /** @description Exclusive end time on toDate (Asia/Ashgabat, HH:mm); defaults to the end of toDate */
+                toTime?: string;
+                branchId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DrinkSalesResponseDto"];
                 };
             };
         };

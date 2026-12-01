@@ -10,6 +10,7 @@ import { parsePhoneNumberFromString } from "libphonenumber-js";
 import {
   AddressLocationStatus,
   CashSettlementStatus,
+  CategoryReceiptMode,
   OrderSource,
   OrderStatus,
   Prisma,
@@ -77,10 +78,13 @@ import {
 } from "./orders-response.dto";
 import { reconcileReceiptsAfterItemEdit } from "./receipt-edit-queue";
 import { outstandingKitchenJobs } from "./receipt-kitchen-history";
+import { receiptItemPrintView } from "./receipt-item-results";
 import {
   buildReceiptPrintMetadata,
   buildReceiptPrintPlan,
   expandMainReceiptCopies,
+  kitchenJobKey,
+  resolveReceiptRoute,
 } from "./receipt-print-plan";
 
 type ReceiptPrinterRouteSource = {
@@ -118,9 +122,18 @@ function routeSnapshot(source: ReceiptPrinterRouteSource) {
 }
 
 function productRouteSnapshot(
-  product: ReceiptPrinterRouteSource & { category: ReceiptPrinterRouteSource },
+  product: ReceiptPrinterRouteSource & {
+    category: ReceiptPrinterRouteSource & {
+      id: string;
+      receiptMode: CategoryReceiptMode;
+    };
+  },
 ) {
-  return routeSnapshot(product) ?? routeSnapshot(product.category);
+  return resolveReceiptRoute(routeSnapshot(product), {
+    id: product.category.id,
+    receiptMode: product.category.receiptMode,
+    route: routeSnapshot(product.category),
+  });
 }
 
 const detailInclude = {
@@ -182,6 +195,7 @@ function withItemImages<T extends OrderWithDetails>(order: T) {
         variantName,
         preparationMinutes,
         loyaltyPoints,
+        receiptPrint,
         unitPrice,
         quantity,
         lineTotal,
@@ -194,6 +208,7 @@ function withItemImages<T extends OrderWithDetails>(order: T) {
         variantName,
         preparationMinutes,
         loyaltyPoints,
+        receiptPrint: receiptItemPrintView(receiptPrint),
         unitPrice,
         quantity,
         lineTotal,
@@ -513,10 +528,7 @@ export class OrdersService {
           : 0;
         const jobs = jobsByDelay.get(delay) ?? [];
         const group = jobs.find(
-          (candidate) =>
-            candidate.printerIp === job.printerIp &&
-            candidate.printerPort === job.printerPort &&
-            candidate.transport === job.transport,
+          (candidate) => kitchenJobKey(candidate) === kitchenJobKey(job),
         );
         if (group) group.items.push(item);
         else jobs.push({ ...job, items: [item] });
@@ -1008,9 +1020,11 @@ export class OrdersService {
               variantName: variant?.name,
               preparationMinutes: product.preparationMinutes,
               loyaltyPoints: product.loyaltyPoints.mul(quantity),
-              receiptPrinterIp: receiptRoute?.receiptPrinterIp,
-              receiptPrinterPort: receiptRoute?.receiptPrinterPort,
-              receiptPrinterTransport: receiptRoute?.receiptPrinterTransport,
+              receiptPrinterIp: receiptRoute.receiptPrinterIp,
+              receiptPrinterPort: receiptRoute.receiptPrinterPort,
+              receiptPrinterTransport: receiptRoute.receiptPrinterTransport,
+              receiptMode: receiptRoute.receiptMode,
+              receiptGroupKey: receiptRoute.receiptGroupKey,
               unitPrice,
               quantity,
               lineTotal: Number(unitPrice) * quantity,
@@ -1201,6 +1215,7 @@ export class OrdersService {
           total: true,
           deliveryEtrapName: true,
           createdAt: true,
+          deliveryWindowStartAt: true,
           branchName: true,
           address: true,
           addressLocationStatus: true,
@@ -1220,6 +1235,8 @@ export class OrdersService {
               receiptPrinterIp: true,
               receiptPrinterPort: true,
               receiptPrinterTransport: true,
+              receiptMode: true,
+              receiptGroupKey: true,
               unitPrice: true,
               quantity: true,
             },
@@ -1899,10 +1916,11 @@ export class OrdersService {
             variantName: variant?.name,
             preparationMinutes: product.preparationMinutes,
             loyaltyPoints: product.loyaltyPoints.mul(quantity),
-            receiptPrinterIp: receiptRoute?.receiptPrinterIp ?? null,
-            receiptPrinterPort: receiptRoute?.receiptPrinterPort ?? null,
-            receiptPrinterTransport:
-              receiptRoute?.receiptPrinterTransport ?? null,
+            receiptPrinterIp: receiptRoute.receiptPrinterIp,
+            receiptPrinterPort: receiptRoute.receiptPrinterPort,
+            receiptPrinterTransport: receiptRoute.receiptPrinterTransport,
+            receiptMode: receiptRoute.receiptMode,
+            receiptGroupKey: receiptRoute.receiptGroupKey,
             unitPrice,
             quantity,
             lineTotal: Number(unitPrice) * quantity,

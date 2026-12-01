@@ -1,0 +1,312 @@
+.drink-sales {
+  display: grid;
+  gap: 18px;
+  align-content: start;
+}
+.drink-sales-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px 24px;
+}
+.drink-sales-title {
+  min-width: 0;
+  flex: 1 1 180px;
+}
+.drink-sales-title h1 {
+  margin: 0;
+  font-size: 28px;
+  line-height: 1.15;
+  letter-spacing: -0.03em;
+  color: var(--brand-navy);
+}
+.drink-sales-title p {
+  margin: 6px 0 0;
+  color: var(--muted);
+  font-size: 14px;
+}
+.drink-sales-actions {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px 12px;
+  margin-left: auto;
+  max-width: 100%;
+}
+.drink-sales-presets {
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--surface) 94%, var(--brand-navy));
+}
+.drink-sales-presets button {
+  min-height: 38px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--brand-navy);
+  font-size: 14px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+.drink-sales-presets button:hover {
+  color: var(--brand-orange);
+}
+.drink-sales-presets button[aria-pressed="true"] {
+  background: var(--brand-navy);
+  color: var(--brand-cream);
+}
+.drink-sales-custom {
+  position: relative;
+}
+.drink-sales-custom summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 42px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  color: var(--brand-navy);
+  font-size: 14px;
+  font-weight: 650;
+  cursor: pointer;
+  list-style: none;
+}
+.drink-sales-custom summary::-webkit-details-marker {
+  display: none;
+}
+.drink-sales-custom summary svg {
+  width: 18px;
+  height: 18px;
+}
+.drink-sales-custom[open] summary,
+.drink-sales-custom summary:hover {
+  border-color: var(--brand-orange);
+  color: var(--brand-orange);
+}
+.drink-sales-form {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 8px);
+  z-index: 5;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(130px, 1fr));
+  gap: 10px;
+  width: min(340px, calc(100vw - 32px));
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+.drink-sales-form label {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.drink-sales-form label span {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+.drink-sales-form input {
+  min-width: 0;
+  min-height: 42px;
+  padding: 8px 12px;
+  border: 1px solid var(--field-border);
+  border-radius: 10px;
+  background: var(--field-surface);
+  color: var(--brand-navy);
+  font-size: 14px;
+}
+.drink-sales-form input:focus {
+  outline: 0;
+  border-color: var(--brand-orange);
+  box-shadow: 0 0 0 3px var(--field-focus-ring);
+}
+.drink-sales-form button,
+.drink-sales-form-error {
+  grid-column: 1 / -1;
+}
+.drink-sales-form-error {
+  margin: 0;
+  color: var(--brand-orange);
+  font-size: 13px;
+}
+.drink-sales-scope {
+  margin: -6px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+.drink-sales-kpis {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+.drink-sales-kpis article {
+  display: grid;
+  gap: 4px;
+  padding: 16px 18px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+}
+.drink-sales-kpis article:first-child {
+  border-color: color-mix(in srgb, var(--brand-orange) 48%, var(--brand-cream));
+  box-shadow: inset 4px 0 0 var(--brand-orange);
+}
+.drink-sales-kpis span,
+.drink-sales-kpis small {
+  color: var(--muted);
+  font-size: 12px;
+}
+.drink-sales-kpis strong {
+  color: var(--brand-navy);
+  font-size: 28px;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+.drink-sales-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(260px, 1fr);
+  gap: 14px;
+  align-items: start;
+}
+.drink-sales-table h2,
+.drink-sales-days h2 {
+  margin: 0 0 12px;
+  font-size: 16px;
+  color: var(--brand-navy);
+}
+.drink-sales-table-scroll {
+  overflow-x: auto;
+}
+.drink-sales-table table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: auto;
+}
+.drink-sales-table th:first-child {
+  width: auto;
+}
+.drink-sales-table :is(th, td) {
+  padding: 10px 8px;
+  border-bottom: 1px solid var(--table-row-line);
+  text-align: left;
+  font-size: 14px;
+  color: var(--brand-navy);
+}
+.drink-sales-table thead th {
+  color: var(--muted);
+  font-size: 11px;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+.drink-sales-table tbody th {
+  height: auto;
+  text-transform: none;
+  letter-spacing: normal;
+  overflow-wrap: anywhere;
+  font-weight: 600;
+}
+.drink-sales-table tbody th :is(strong, small) {
+  display: block;
+}
+.drink-sales-table tbody th small {
+  margin-top: 2px;
+  color: var(--muted);
+  font-weight: 400;
+  font-size: 12px;
+}
+.drink-sales-table .num {
+  width: 1%;
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.drink-sales-table tfoot :is(th, td) {
+  border-bottom: 0;
+  font-weight: 750;
+}
+.drink-sales-bars {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  max-height: 420px;
+  overflow-y: auto;
+}
+.drink-sales-bars li {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr) 40px;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  color: var(--brand-navy);
+}
+.drink-sales-bar-date {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.drink-sales-bar-track {
+  height: 12px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--brand-navy) 8%, var(--surface));
+  overflow: hidden;
+}
+.drink-sales-bar-track span {
+  display: block;
+  height: 100%;
+  border-radius: 6px;
+  background: linear-gradient(
+    90deg,
+    var(--brand-orange),
+    color-mix(in srgb, var(--brand-orange) 62%, var(--surface))
+  );
+}
+.drink-sales-bars b {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 960px) {
+  .drink-sales-actions {
+    flex: 1 1 100%;
+    justify-content: flex-start;
+  }
+  .drink-sales-form {
+    right: auto;
+    left: 0;
+  }
+  .drink-sales-grid {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 760px) {
+  .drink-sales-title h1 {
+    font-size: 22px;
+  }
+  .drink-sales-title p {
+    display: none;
+  }
+  .drink-sales-presets {
+    width: 100%;
+  }
+  .drink-sales-presets button {
+    flex: 1;
+    padding: 0 8px;
+  }
+  .drink-sales-kpis {
+    grid-template-columns: 1fr;
+  }
+}

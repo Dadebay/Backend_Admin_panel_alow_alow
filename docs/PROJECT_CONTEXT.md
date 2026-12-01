@@ -609,6 +609,20 @@ and revenue analytics. `ADMIN` is denied the financial report endpoint and
 sees only the daily amount they must submit. The UI is lazy-loaded and changes
 from multiple summary columns/two day columns to one column on a phone.
 
+### Drink sales report
+
+`/drink-sales` ("Продажи напитков", `AdminPage.DRINK_SALES`) is available to
+`OPERATOR` (default page), `ADMIN` and `SUPER_ADMIN` through
+`GET /accounting/drink-sales` (`fromDate`, `toDate`, optional `fromTime`,
+`toTime`, `branchId`). Drinks are identified by the admin-controlled
+`Category.isDrink` flag (default false; checkbox "Напиток" in the catalog's
+category rows), never by name. Basis: orders created in the Asia/Ashgabat
+interval (same as `/accounting/sales`), every status except `CANCELLED`;
+revenue is the sum of item `lineTotal` before order-level discounts and
+excludes delivery. The response has totals, per-product rows and zero-filled
+per-day rows. A second migration appends the page to stored role access rows
+for `OPERATOR` and `ADMIN`; per-user overrides are untouched.
+
 On 2026-11-29 the owner requested a simpler `/accounting?inspection=shifts`
 presentation. The daily cash view shows four financial totals and a compact
 day ledger. Day details retain discrepancy, actor, note and historical packet
@@ -2278,6 +2292,17 @@ controller and service belong to `orders`. See `RECEIPT_QUEUE.md` for protocol,
 tests, Windows/Mac releases, upgrade coordination and rollback. Production
 push/deployment was explicitly authorized by the user on 2026-09-04.
 
+## Item-level printer-send reporting — local implementation 2026-12-01
+
+The standalone agent outcome accepts optional validated copy/item evidence. Nullable
+`OrderItem.receiptPrint` stores compact evidence per main/kitchen copy type in
+the outcome transaction. SENT is monotonic and does not confirm paper output;
+partial results persist, old agents/orders remain unknown, foreign line IDs
+are ignored and cancellation receipts cannot alter ticks. Admin product lines
+show accessible send/partial/uncertain/failed states and Ashgabat time, refreshed
+through the existing order queries. See `docs/RECEIPT_ITEM_DELIVERY.md` for the
+contract, rollout/rollback and test boundaries. Production deployment is on hold.
+
 ## Same-day scheduled delivery — accepted 2026-11-29, amended 2026-11-30
 
 Customers and staff phone-order forms choose ASAP or one separate delivery hour
@@ -2290,6 +2315,12 @@ The existing pair remains in responses/storage for installed clients; its start
 is the sole selected instant. Updated clients use the new field when advertised
 and retain the legacy request shape with older servers. No second stored clock
 or database migration is introduced by this amendment.
+
+New receipt plans also expose the selected instant as the optional nullable
+`metadata.scheduledDeliveryAt`, serialized from the stored window start in UTC.
+ASAP plans return `null`; older frozen queued plans may omit it. This display
+field does not reschedule printing or rewrite/replay existing receipt tasks.
+Print clients display only the selected hour in Asia/Ashgabat time.
 
 Existing same-day hourly availability, ordering-hour bounds and preparation
 cutoffs remain. Lead time is the longest basket preparation plus 30 minutes.

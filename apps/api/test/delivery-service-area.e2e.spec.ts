@@ -385,7 +385,9 @@ describe("delivery service area HTTP enforcement", () => {
       await prisma.gift.findUniqueOrThrow({ where: { id: gift.id } }),
     ).toMatchObject({ stock: 1 });
     expect(
-      (await prisma.user.findUniqueOrThrow({ where: { id: customer().id } })).pointsBalance.toNumber(),
+      (
+        await prisma.user.findUniqueOrThrow({ where: { id: customer().id } })
+      ).pointsBalance.toNumber(),
     ).toBe(100);
     expect(
       await prisma.promoRedemption.count({ where: { promoCodeId: promo.id } }),

@@ -165,7 +165,7 @@ async function main() {
     { name: "Tiz tagamlar", slug: "tiz-tagamlar", sortOrder: 70 },
     { name: "Süýjülikler", slug: "suyjulikler", sortOrder: 80 },
     { name: "Ertirlik", slug: "ertirlik", sortOrder: 90 },
-    { name: "Içgiler", slug: "icgiler", sortOrder: 100 },
+    { name: "Içgiler", slug: "icgiler", sortOrder: 100, isDrink: true },
   ];
   const categoryIds = new Map<string, string>([
     ["burgers", burgers.id],

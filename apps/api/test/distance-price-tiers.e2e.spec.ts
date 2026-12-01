@@ -254,7 +254,10 @@ describe("configurable distance price tiers HTTP", () => {
       });
       expect(audit.metadata).toMatchObject({
         changedFields: ["distancePriceTiers"],
-        previous: { version: before.version, distancePriceTiers: before.distancePriceTiers },
+        previous: {
+          version: before.version,
+          distancePriceTiers: before.distancePriceTiers,
+        },
         current: { distancePriceTiers: tiers.slice(0, 1) },
       });
     }

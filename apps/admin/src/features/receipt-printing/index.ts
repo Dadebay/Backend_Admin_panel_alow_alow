@@ -10,3 +10,4 @@ export {
   type OrderPrintStatus,
 } from "./api/use-order-print-status";
 export { OrderPrintStatus as OrderPrintStatusBadge } from "./ui/order-print-status";
+export { ItemReceiptPrintStatus, ItemReceiptPrintSummary } from "./ui/item-receipt-print-status";

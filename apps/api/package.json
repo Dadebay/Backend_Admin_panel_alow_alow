@@ -15,6 +15,7 @@
     "lint": "eslint \"{src,test,prisma}/**/*.ts\"",
     "test": "vitest run --coverage",
     "test:quick": "vitest run",
+    "test:integration": "node scripts/run-integration-qa.mjs",
     "test:watch": "vitest",
     "prisma:generate": "prisma generate",
     "db:migrate": "prisma migrate dev",
@@ -68,6 +69,7 @@
     "vitest": "4.1.12"
   },
   "overrides": {
+    "cross-spawn": "7.1.2",
     "@fastify/busboy": "3.2.2",
     "@grpc/grpc-js": "1.14.5",
     "@prisma/dev": "0.24.17",

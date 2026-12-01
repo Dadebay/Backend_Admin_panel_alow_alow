@@ -2209,4 +2209,13 @@ export const sourceTr: Record<string, string> = {
   "Scheduled order preparation has not started yet": "Planlı siparişin hazırlık saati henüz gelmedi",
   "The scheduled delivery window has not started yet": "Planlanan teslimat aralığı henüz başlamadı",
   "Updated items cannot be prepared before the selected delivery window": "Güncellenen yemekler seçilen teslimat saatine kadar hazırlanamaz",
+  "Напиток": "İçecek",
+  "Считать продажи этой категории в отчёте «Продажи напитков»": "Bu kategorinin satışlarını «İçecek satışları» raporuna dahil et",
+  "Режим чека категории {p0}": "{p0} kategorisinin fiş modu",
+  "С остальными": "Diğerleriyle birlikte",
+  "Отдельным чеком": "Ayrı fişle",
+  "Не печатать": "Yazdırma",
+  "Блюда категории печатаются вместе с блюдами других категорий этого аппарата": "Kategorinin yemekleri bu cihazdaki diğer kategorilerle aynı fişte yazdırılır",
+  "Блюда категории печатаются на собственном чеке, даже если аппарат общий": "Cihaz ortak olsa bile kategorinin yemekleri kendi fişinde yazdırılır",
+  "Кухонный чек не печатается; в главном чеке блюда остаются": "Mutfak fişi yazdırılmaz; yemekler ana fişte kalır",
 };

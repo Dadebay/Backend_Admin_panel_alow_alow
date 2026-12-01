@@ -4,6 +4,8 @@ import { orderDeliveryFeeTr } from "./order-delivery-fee.ts";
 import { notificationsTr } from "./notifications.ts";
 import { catalogTr } from "./catalog.ts";
 import { analyticsTr } from "./analytics.ts";
+import { drinkSalesTr } from "./drink-sales.ts";
+import { receiptItemsTr } from "./receipt-items.ts";
 import type { MessageKey } from "./ru";
 
 export const tr = {
@@ -13,6 +15,8 @@ export const tr = {
   ...notificationsTr,
   ...catalogTr,
   ...analyticsTr,
+  ...drinkSalesTr,
+  ...receiptItemsTr,
   "lang.label": "Arayüz dili",
   "shell.pageTitle": "A7-tagam — teslimat yönetimi",
   "nav.login-attempts": "Giriş denemeleri",

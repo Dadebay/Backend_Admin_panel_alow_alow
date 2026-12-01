@@ -47,6 +47,7 @@ function NavIcon({ name }: { name: AdminNavIconName }) {
     contacts: <><path d="M4 14v-2a8 8 0 0 1 16 0v2M4 14h3v5H5a1 1 0 0 1-1-1zM20 14h-3v5h2a1 1 0 0 0 1-1zM17 19c0 2-2 3-5 3h-2" /></>,
     "login-attempts": <><path d="M12 3a9 9 0 1 0 9 9" /><path d="M12 7v5l3 2M15 3h6v6" /></>,
     accounting: <><rect x="3" y="5" width="18" height="14" rx="2" /><path d="M7 9h10M7 13h4M15 13h2M7 17h10" /></>,
+    "drink-sales": <><path d="M6 3h12l-1.4 16.2a2 2 0 0 1-2 1.8H9.4a2 2 0 0 1-2-1.8zM6.6 9h10.8M13 3l1.5-2" /></>,
     analytics: <><path d="M3 3v18h18M7 16v-4M12 16V7M17 16v-7" /></>,
     access: <><rect x="3" y="5" width="18" height="14" rx="2" /><path d="M8 10h8M8 14h5" /><circle cx="17" cy="14" r="2" /></>,
   };

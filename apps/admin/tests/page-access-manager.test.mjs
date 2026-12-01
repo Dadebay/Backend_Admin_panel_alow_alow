@@ -4,7 +4,7 @@ import test from "node:test";
 import { adminPageValues } from "../src/entities/admin-page-access/model/types.ts";
 
 test("page access registry covers every configurable backend page exactly once", () => {
-  assert.equal(adminPageValues.length, 14);
+  assert.equal(adminPageValues.length, 15);
   assert.equal(new Set(adminPageValues).size, adminPageValues.length);
   assert.deepEqual(adminPageValues, [
     "LOGIN_ATTEMPTS",
@@ -21,6 +21,7 @@ test("page access registry covers every configurable backend page exactly once",
     "STAFF",
     "CONTACTS",
     "APP_VERSIONS",
+    "DRINK_SALES",
   ]);
 });
 

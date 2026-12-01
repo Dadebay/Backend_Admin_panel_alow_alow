@@ -2209,4 +2209,13 @@ export const sourceTk: Record<string, string> = {
   "Scheduled order preparation has not started yet": "Planly sargydy taýýarlamagyň wagty entek gelmedi",
   "The scheduled delivery window has not started yet": "Bellenen eltip beriş wagty entek başlamady",
   "Updated items cannot be prepared before the selected delivery window": "Üýtgedilen tagamlary saýlanan eltip beriş wagtyna çenli taýýarlap bolmaýar",
+  "Напиток": "Içgi",
+  "Считать продажи этой категории в отчёте «Продажи напитков»": "Bu kategoriýanyň satuwlaryny «Içgi satuwlary» hasabatyna goş",
+  "Режим чека категории {p0}": "{p0} kategoriýasynyň çek tertibi",
+  "С остальными": "Beýlekiler bilen bilelikde",
+  "Отдельным чеком": "Aýratyn çek bilen",
+  "Не печатать": "Çap etme",
+  "Блюда категории печатаются вместе с блюдами других категорий этого аппарата": "Kategoriýanyň tagamlary şu printeriň beýleki kategoriýalarynyň tagamlary bilen bir çekde çap edilýär",
+  "Блюда категории печатаются на собственном чеке, даже если аппарат общий": "Kategoriýanyň tagamlary printer umumy bolsa-da aýratyn çekde çap edilýär",
+  "Кухонный чек не печатается; в главном чеке блюда остаются": "Aşhana çegi çap edilmeýär; esasy çekde tagamlar galýar",
 };

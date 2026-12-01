@@ -5306,13 +5306,14 @@ button:disabled {
 
 .category-printer-route-list {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(620px, 100%), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(760px, 100%), 1fr));
   gap: 10px;
 }
 
 .category-printer-route-row {
   display: grid;
-  grid-template-columns: minmax(120px, 1fr) minmax(150px, 240px) auto;
+  grid-template-columns:
+    minmax(110px, 1fr) minmax(140px, 220px) minmax(128px, 170px) auto auto;
   align-items: center;
   gap: 10px;
   padding: 12px;
@@ -5386,6 +5387,60 @@ button:disabled {
 
 .category-printer-route-row .form-field-error {
   margin-top: 5px;
+}
+
+.category-printer-route-row .category-drink-flag {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--brand-navy);
+  font-size: 13px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.category-printer-route-row .category-drink-flag input {
+  width: 18px;
+  min-height: 0;
+  height: 18px;
+  padding: 0;
+  accent-color: var(--brand-orange);
+}
+
+.category-receipt-mode select[data-mode="SEPARATE"] {
+  border-color: var(--brand-orange);
+}
+
+.category-receipt-mode select[data-mode="NONE"] {
+  color: var(--muted);
+  background: color-mix(in srgb, var(--surface) 92%, var(--brand-navy));
+}
+
+/* Tablet/phone: name and actions share the top line, selects sit side by side. */
+@media (max-width: 820px) {
+  .category-printer-route-row {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-areas:
+      "name actions"
+      "printer mode"
+      "drink drink";
+  }
+  .category-printer-route-row > .category-printer-route-name {
+    grid-area: name;
+  }
+  .category-printer-route-row > label:not(.category-receipt-mode):not(.category-drink-flag) {
+    grid-area: printer;
+  }
+  .category-printer-route-row > .category-receipt-mode {
+    grid-area: mode;
+  }
+  .category-printer-route-row > .category-drink-flag {
+    grid-area: drink;
+  }
+  .category-printer-route-row > .category-printer-route-actions,
+  .category-printer-route-row > .category-printer-route-readonly {
+    grid-area: actions;
+  }
 }
 
 .category-printer-route-actions {

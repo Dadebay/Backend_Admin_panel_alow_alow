@@ -21,6 +21,7 @@ const administratorViews = [
   "meal-config",
   "accounting",
   "map",
+  "drink-sales",
   "branches",
   "delivery",
   "catalog",
@@ -74,7 +75,7 @@ test("accountant navigation contains only shift accounting", () => {
 });
 
 test("operator and cook navigation matches their supported workspaces", () => {
-  assert.deepEqual(views("OPERATOR"), ["orders", "phone-order", "map"]);
+  assert.deepEqual(views("OPERATOR"), ["orders", "phone-order", "map", "drink-sales"]);
   assert.deepEqual(views("COOK"), ["orders"]);
 });
 

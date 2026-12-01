@@ -4,6 +4,8 @@ import { orderDeliveryFeeRu } from "./order-delivery-fee.ts";
 import { notificationsRu } from "./notifications.ts";
 import { catalogRu } from "./catalog.ts";
 import { analyticsRu } from "./analytics.ts";
+import { drinkSalesRu } from "./drink-sales.ts";
+import { receiptItemsRu } from "./receipt-items.ts";
 /**
  * Russian is the source dictionary: every key is declared here and the other
  * languages must provide every key. Completeness is checked by TypeScript and tests.
@@ -15,6 +17,8 @@ export const ru = {
   ...notificationsRu,
   ...catalogRu,
   ...analyticsRu,
+  ...drinkSalesRu,
+  ...receiptItemsRu,
   "lang.label": "Язык интерфейса",
   "shell.pageTitle": "A7-tagam — управление доставкой",
 

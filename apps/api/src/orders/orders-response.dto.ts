@@ -10,6 +10,7 @@ import {
   Role,
 } from "../generated/prisma/client";
 import { ReceiptDocumentType } from "./receipt-print-plan";
+import { RECEIPT_COPY_STATUSES, RECEIPT_COPY_TYPES } from "./receipt-item-results";
 
 export class OrderCustomerResponseDto {
   @ApiProperty({ format: "uuid" })
@@ -89,7 +90,29 @@ export class OrderCourierResponseDto extends OrderStaffResponseDto {
   phone: string;
 }
 
+export class OrderItemReceiptCopyResponseDto {
+  @ApiProperty({ enum: [...RECEIPT_COPY_TYPES] })
+  copyType: (typeof RECEIPT_COPY_TYPES)[number];
+
+  @ApiProperty({ enum: [...RECEIPT_COPY_STATUSES] })
+  status: (typeof RECEIPT_COPY_STATUSES)[number];
+}
+
+export class OrderItemReceiptPrintResponseDto {
+  @ApiProperty({ description: "At least one copy sent to the printer; does not confirm paper output" })
+  printed: boolean;
+
+  @ApiProperty({ type: String, format: "date-time", nullable: true })
+  printedAt: string | null;
+
+  @ApiProperty({ type: [OrderItemReceiptCopyResponseDto] })
+  copies: OrderItemReceiptCopyResponseDto[];
+}
+
 export class OrderItemResponseDto {
+  @ApiPropertyOptional({ type: () => OrderItemReceiptPrintResponseDto, nullable: true, description: "Null when no item-level agent report exists; older APIs may omit this field" })
+  receiptPrint?: OrderItemReceiptPrintResponseDto | null;
+
   @ApiProperty({ format: "uuid" })
   id: string;
 
@@ -263,6 +286,13 @@ export class ReceiptPrinterJobResponseDto {
   @ApiProperty({ enum: ReceiptPrinterTransport })
   transport: ReceiptPrinterTransport;
 
+  @ApiPropertyOptional({
+    example: "category:00000000-0000-4000-8000-000000000001",
+    description:
+      "Only on kitchen receipts of SEPARATE categories. Several jobs may share one printer endpoint; print one receipt per job. Absent for grouped/legacy jobs.",
+  })
+  groupKey?: string;
+
   @ApiProperty({ type: [ReceiptPrintItemResponseDto] })
   items: ReceiptPrintItemResponseDto[];
 }
@@ -287,6 +317,15 @@ export class ReceiptPrintSummaryResponseDto {
 export class ReceiptPrintMetadataResponseDto {
   @ApiProperty({ format: "date-time" })
   createdAt: string;
+
+  @ApiPropertyOptional({
+    type: String,
+    format: "date-time",
+    nullable: true,
+    description:
+      "Selected delivery instant for display on the receipt; null for ASAP orders. Older queued plans may omit this field. It does not delay printing.",
+  })
+  scheduledDeliveryAt?: string | null;
 
   @ApiProperty({ type: String, nullable: true })
   businessPhone: string | null;

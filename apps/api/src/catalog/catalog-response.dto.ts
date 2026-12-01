@@ -1,5 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
 import {
+  CategoryReceiptMode,
   ProductPricingType,
   ReceiptPrinterTransport,
 } from "../generated/prisma/client";
@@ -187,7 +188,12 @@ export class CatalogProductResponseDto {
   @ApiProperty({ minimum: 0 })
   preparationMinutes: number;
 
-  @ApiProperty({ minimum: 0.01, maximum: 100000, multipleOf: 0.01, example: 0.65 })
+  @ApiProperty({
+    minimum: 0.01,
+    maximum: 100000,
+    multipleOf: 0.01,
+    example: 0.65,
+  })
   loyaltyPoints: number;
 
   @ApiProperty({ enum: ProductPricingType })
@@ -270,6 +276,14 @@ export class CatalogAdminCategorySummaryResponseDto extends CatalogCategorySumma
 
   @ApiProperty({ type: ReceiptPrinterResponseDto, nullable: true })
   receiptPrinter: ReceiptPrinterResponseDto | null;
+
+  @ApiProperty({ enum: CategoryReceiptMode })
+  receiptMode: CategoryReceiptMode;
+
+  @ApiProperty({
+    description: "Counted in the drink sales report (Продажи напитков)",
+  })
+  isDrink: boolean;
 }
 
 export class CatalogAdminCategoryResponseDto extends CatalogAdminCategorySummaryResponseDto {

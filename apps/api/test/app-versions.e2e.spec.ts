@@ -237,7 +237,10 @@ describe("mobile app version policy HTTP", () => {
     const result = await request(server)
       .get("/api/v1/app/version?platform=ANDROID")
       .expect(200);
-    expect(result.body).toMatchObject({ minSupportedVersion: "1.0.0", releaseNotesRu: null });
+    expect(result.body).toMatchObject({
+      minSupportedVersion: "1.0.0",
+      releaseNotesRu: null,
+    });
   });
 
   it("rejects stale updates and concurrent creation without losing the committed policy or audit", async () => {
@@ -278,17 +281,15 @@ describe("mobile app version policy HTTP", () => {
       publishedConfirmed: true,
     });
     await expect(
-      app
-        .get(AppVersionsService)
-        .save(
-          {
-            id: "00000000-0000-4000-8000-000000000000",
-            role: Role.ADMIN,
-            phone: "+99361008499",
-          },
-          PushDevicePlatform.ANDROID,
-          { ...policy, version: 2, latestVersion: "3.0.0" },
-        ),
+      app.get(AppVersionsService).save(
+        {
+          id: "00000000-0000-4000-8000-000000000000",
+          role: Role.ADMIN,
+          phone: "+99361008499",
+        },
+        PushDevicePlatform.ANDROID,
+        { ...policy, version: 2, latestVersion: "3.0.0" },
+      ),
     ).rejects.toThrow();
     expect(
       (

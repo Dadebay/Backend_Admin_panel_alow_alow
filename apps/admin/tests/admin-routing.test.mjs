@@ -12,6 +12,7 @@ const expectedPaths = {
   orders: "/orders",
   "phone-order": "/orders/new",
   accounting: "/accounting",
+  "drink-sales": "/drink-sales",
   "meal-config": "/meal-config",
   map: "/couriers/map",
   branches: "/branches",

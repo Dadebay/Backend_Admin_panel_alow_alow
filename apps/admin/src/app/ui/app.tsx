@@ -98,6 +98,11 @@ const adminRouteComponents = {
       default: module.AccountingDashboard,
     })),
   ),
+  "drink-sales": lazy(() =>
+    import("@/src/widgets/drink-sales-report").then((module) => ({
+      default: module.DrinkSalesReport,
+    })),
+  ),
   analytics: lazy(() =>
     import("@/src/widgets/analytics-dashboard").then((module) => ({ default: module.AnalyticsDashboard })),
   ),

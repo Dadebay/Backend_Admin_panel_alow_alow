@@ -79,8 +79,16 @@ export const orderingHoursFormSchema = z
     message: "Время открытия и закрытия должны различаться",
   });
 
+export const categoryReceiptModes = ["GROUPED", "SEPARATE", "NONE"] as const;
+
 export const categoryReceiptRouteFormSchema = z.object({
   receiptPrinterId: z.union([z.literal(""), z.uuid("Выберите аппарат")]),
+  receiptMode: z.enum(categoryReceiptModes),
+  isDrink: z.boolean().optional(),
+});
+
+export const productReceiptRouteFormSchema = categoryReceiptRouteFormSchema.pick({
+  receiptPrinterId: true,
 });
 
 export const receiptPrinterFormSchema = z.object({
@@ -186,5 +194,8 @@ export type ReceiptPrintSettingsFormValues = z.infer<
 >;
 export type CategoryReceiptRouteFormValues = z.infer<
   typeof categoryReceiptRouteFormSchema
+>;
+export type ProductReceiptRouteFormValues = z.infer<
+  typeof productReceiptRouteFormSchema
 >;
 export type ReceiptPrinterFormValues = z.infer<typeof receiptPrinterFormSchema>;

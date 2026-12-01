@@ -3,6 +3,7 @@ import type { AuthUser } from "../common/auth.types";
 import type { ReceiptPrintPlanResponseDto } from "./orders-response.dto";
 import { outstandingKitchenJobs } from "./receipt-kitchen-history";
 import {
+  kitchenJobKey,
   partialReceiptCustomerNote,
   ReceiptDocumentType,
 } from "./receipt-print-plan";
@@ -369,10 +370,7 @@ export async function reconcileReceiptsAfterItemEdit(
         : maxPreparation - (preparationById.get(item.id) ?? 0);
       const jobs = jobsByDelay.get(delay) ?? [];
       const group = jobs.find(
-        (candidate) =>
-          candidate.printerIp === job.printerIp &&
-          candidate.printerPort === job.printerPort &&
-          candidate.transport === job.transport,
+        (candidate) => kitchenJobKey(candidate) === kitchenJobKey(job),
       );
       const remaining = { ...item, quantity: remainingQuantity(item.id) };
       if (group) group.items.push(remaining);

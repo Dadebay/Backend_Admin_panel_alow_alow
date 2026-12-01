@@ -106,9 +106,7 @@ describe("order workflow policy", () => {
             ].includes(status);
             const expectedCancellation =
               isActive &&
-              ((role === Role.CUSTOMER &&
-                isOwner &&
-                isWithinCustomerWindow) ||
+              ((role === Role.CUSTOMER && isOwner && isWithinCustomerWindow) ||
                 role === Role.ADMIN ||
                 role === Role.SUPER_ADMIN);
             expect(
@@ -126,7 +124,11 @@ describe("order workflow policy", () => {
       for (const role of Object.values(Role)) {
         expect(canEditOrderDeliveryFee(status, role)).toBe(
           [Role.OPERATOR, Role.ADMIN, Role.SUPER_ADMIN].includes(role) &&
-          [OrderStatus.COOKING, OrderStatus.READY, OrderStatus.ASSIGNED_TO_COURIER].includes(status),
+            [
+              OrderStatus.COOKING,
+              OrderStatus.READY,
+              OrderStatus.ASSIGNED_TO_COURIER,
+            ].includes(status),
         );
       }
     }

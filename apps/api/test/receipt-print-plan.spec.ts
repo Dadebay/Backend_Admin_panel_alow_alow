@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { OrderStatus } from "../src/generated/prisma/client";
+import { AddressLocationStatus, OrderStatus } from "../src/generated/prisma/client";
 import {
   buildReceiptPrintMetadata,
   buildReceiptPrintPlan,
@@ -15,7 +15,9 @@ describe("receipt print plan", () => {
     expect(note).toContain("Итог ниже — по всему заказу.");
     expect(note.startsWith("😀")).toBe(true);
     expect(partialReceiptCustomerNote(null)).toContain("ВЫБОРОЧНАЯ ПЕЧАТЬ");
-    expect(partialReceiptCustomerNote("Без лука")).toMatch(/^Без лука\nВЫБОРОЧНАЯ ПЕЧАТЬ/);
+    expect(partialReceiptCustomerNote("Без лука")).toMatch(
+      /^Без лука\nВЫБОРОЧНАЯ ПЕЧАТЬ/,
+    );
   });
   it("creates one legacy-compatible main job per task without repeating kitchen jobs", () => {
     const plan = {
@@ -39,20 +41,48 @@ describe("receipt print plan", () => {
     expect(expandMainReceiptCopies({ ...plan, mainCopies: 1 })).toHaveLength(1);
   });
   it("puts redeemed gifts on the main receipt without adding cash or kitchen jobs", () => {
-    const plan = buildReceiptPrintPlan({
-      id: "00000000-0000-4000-8000-000000000100",
-      number: 100,
-      status: OrderStatus.COOKING,
-      cancellationReason: null,
-      subtotal: 50,
-      discount: 0,
-      deliveryFee: 15,
-      total: 65,
-      deliveryEtrapName: null,
-      items: [{ id: "00000000-0000-4000-8000-000000000101", productName: "Манты", variantName: null, receiptPrinterIp: "192.168.0.10", receiptPrinterPort: 80, receiptPrinterTransport: "JSPEED_HTTP", unitPrice: 50, quantity: 1 }],
-      gifts: [{ id: "00000000-0000-4000-8000-000000000102", name: "Мишка", quantity: 1, totalPoints: 30 }],
-    }, { printerIp: "192.168.0.11", printerPort: 80, transport: "JSPEED_HTTP" });
-    expect(plan.mainJob?.items).toEqual(expect.arrayContaining([expect.objectContaining({ name: "Подарок: Мишка (30 баллов)", unitPrice: 0 })]));
+    const plan = buildReceiptPrintPlan(
+      {
+        id: "00000000-0000-4000-8000-000000000100",
+        number: 100,
+        status: OrderStatus.COOKING,
+        cancellationReason: null,
+        subtotal: 50,
+        discount: 0,
+        deliveryFee: 15,
+        total: 65,
+        deliveryEtrapName: null,
+        items: [
+          {
+            id: "00000000-0000-4000-8000-000000000101",
+            productName: "Манты",
+            variantName: null,
+            receiptPrinterIp: "192.168.0.10",
+            receiptPrinterPort: 80,
+            receiptPrinterTransport: "JSPEED_HTTP",
+            unitPrice: 50,
+            quantity: 1,
+          },
+        ],
+        gifts: [
+          {
+            id: "00000000-0000-4000-8000-000000000102",
+            name: "Мишка",
+            quantity: 1,
+            totalPoints: 30,
+          },
+        ],
+      },
+      { printerIp: "192.168.0.11", printerPort: 80, transport: "JSPEED_HTTP" },
+    );
+    expect(plan.mainJob?.items).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          name: "Подарок: Мишка (30 баллов)",
+          unitPrice: 0,
+        }),
+      ]),
+    );
     expect(plan.jobs).toHaveLength(1);
     expect(plan.jobs[0]?.items).toHaveLength(1);
     expect(plan.summary.total).toBe(65);
@@ -61,6 +91,7 @@ describe("receipt print plan", () => {
     const metadata = buildReceiptPrintMetadata(
       {
         createdAt: new Date("2026-09-03T10:18:00.000Z"),
+        deliveryWindowStartAt: null,
         branchName: "Merkez",
         customer: {
           phone: "+99365000101",
@@ -77,6 +108,7 @@ describe("receipt print plan", () => {
     );
     expect(metadata).toEqual({
       createdAt: "2026-09-03T10:18:00.000Z",
+      scheduledDeliveryAt: null,
       businessPhone: "+99365000999",
       branchName: "Merkez",
       customerName: "Mähri Çaryýewa",
@@ -89,6 +121,7 @@ describe("receipt print plan", () => {
       buildReceiptPrintMetadata(
         {
           createdAt: new Date(metadata.createdAt),
+          deliveryWindowStartAt: null,
           branchName: null,
           customer: { phone: "+99365000101", firstName: null, lastName: null },
           address: "Halturin 12",
@@ -104,6 +137,29 @@ describe("receipt print plan", () => {
       customerName: null,
       addressDetails: null,
       customerNote: null,
+    });
+  });
+
+  it("exports the selected delivery instant in UTC separately from creation time", () => {
+    const metadata = buildReceiptPrintMetadata(
+      {
+        createdAt: new Date("2026-12-01T12:07:30.240Z"),
+        deliveryWindowStartAt: new Date("2026-12-01T22:00:00+05:00"),
+        branchName: null,
+        customer: { phone: "+99365000101", firstName: null, lastName: null },
+        address: "Local fixture",
+        addressLocationStatus: AddressLocationStatus.MAP_CONFIRMED,
+        addressLandmark: null,
+        entrance: null,
+        floor: null,
+        apartment: null,
+        customerNote: null,
+      },
+      null,
+    );
+    expect(metadata).toMatchObject({
+      createdAt: "2026-12-01T12:07:30.240Z",
+      scheduledDeliveryAt: "2026-12-01T17:00:00.000Z",
     });
   });
 

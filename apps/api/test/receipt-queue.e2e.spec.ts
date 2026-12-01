@@ -702,127 +702,130 @@ describe("durable receipt queue", () => {
       ).toEqual([{ name: slow.name, quantity: 2 }]);
     });
   });
-  it.each([30, 520])("schedules a ten-minute dish beside a %i-minute dish", async (minutes) => {
-    const original = await prisma.product.findUniqueOrThrow({
-      where: { id: productId },
-    });
-    const longDish = await prisma.product.create({
-      data: {
-        categoryId: original.categoryId,
-        name: "Long cooking dish",
-        slug: `long-${randomUUID()}`,
-        description: "Thirty minutes",
-        price: 20,
-        preparationMinutes: minutes,
-      },
-    });
-    await prisma.product.update({
-      where: { id: productId },
-      data: { preparationMinutes: 10 },
-    });
-    try {
-      const order = await create(false, {
-        ...body(),
-        items: [
-          { productId, quantity: 1 },
-          { productId: longDish.id, quantity: 1 },
-        ],
+  it.each([30, 520])(
+    "schedules a ten-minute dish beside a %i-minute dish",
+    async (minutes) => {
+      const original = await prisma.product.findUniqueOrThrow({
+        where: { id: productId },
       });
-      const catalog = await request(server)
-        .get("/api/v1/catalog/products")
-        .expect(200);
-      expect(
-        (catalog.body as { id: string; preparationMinutes: number }[]).find(
-          (product) => product.id === productId,
-        )?.preparationMinutes,
-      ).toBe(10);
-      const orderResponse = await request(server)
-        .get(`/api/v1/orders/${order.id}`)
-        .set(auth(Role.CUSTOMER))
-        .expect(200);
-      expect(
-        (
-          orderResponse.body as { items: { preparationMinutes: number }[] }
-        ).items
-          .map((item) => item.preparationMinutes)
-          .sort((a, b) => a - b),
-      ).toEqual([10, minutes]);
-      const items = await prisma.orderItem.findMany({
-        where: { orderId: order.id },
+      const longDish = await prisma.product.create({
+        data: {
+          categoryId: original.categoryId,
+          name: "Long cooking dish",
+          slug: `long-${randomUUID()}`,
+          description: "Thirty minutes",
+          price: 20,
+          preparationMinutes: minutes,
+        },
       });
-      expect(
-        items.map((item) => item.preparationMinutes).sort((a, b) => a - b),
-      ).toEqual([10, minutes]);
-      const tasks = await prisma.receiptPrintTask.findMany({
-        where: { orderId: order.id },
-        orderBy: { sequence: "asc" },
-      });
-      expect(tasks).toHaveLength(2);
-      const immediate = tasks[0].plan as {
-        jobs: { items: { id: string }[] }[];
-      };
-      const delayed = tasks[1].plan as {
-        jobs: { items: { id: string }[] }[];
-        mainJob: unknown;
-        mainCopies: number;
-      };
-      expect(
-        immediate.jobs.flatMap((job) => job.items.map((item) => item.id)),
-      ).toEqual([items.find((item) => item.productId === longDish.id)!.id]);
-      expect(
-        delayed.jobs.flatMap((job) => job.items.map((item) => item.id)),
-      ).toEqual([items.find((item) => item.productId === productId)!.id]);
-      expect(delayed.mainJob).toBeNull();
-      expect(delayed.mainCopies).toBe(1);
-      expect(
-        tasks[1].nextAttemptAt.getTime() - tasks[0].createdAt.getTime(),
-      ).toBeGreaterThan((minutes - 11) * 60_000);
-      expect(
-        tasks[1].nextAttemptAt.getTime() - tasks[0].createdAt.getTime(),
-      ).toBeLessThan((minutes - 9) * 60_000);
-      await request(server)
-        .post(`${root}/${tasks[1].id}/retry`)
-        .set(auth())
-        .expect(409);
-      const claimed = (await claim())!;
-      expect(claimed.id).toBe(tasks[0].id);
-      await outcome(claimed, "DELIVERED").expect(201);
-      expect(await claim()).toBeNull();
-      await request(server)
-        .patch(`/api/v1/orders/${order.id}/cancel`)
-        .set(auth())
-        .send({ version: order.version, reason: "Stop delayed kitchen copy" })
-        .expect(200);
-      expect(
-        (
-          await prisma.receiptPrintTask.findUniqueOrThrow({
-            where: { id: tasks[1].id },
-          })
-        ).status,
-      ).toBe("CANCELLED");
       await prisma.product.update({
         where: { id: productId },
-        data: { preparationMinutes: minutes },
+        data: { preparationMinutes: 10 },
       });
-      const equalOrder = await create(false, {
-        ...body(),
-        items: [
-          { productId, quantity: 1 },
-          { productId: longDish.id, quantity: 1 },
-        ],
-      });
-      expect(
-        await prisma.receiptPrintTask.count({
-          where: { orderId: equalOrder.id },
-        }),
-      ).toBe(1);
-    } finally {
-      await prisma.product.update({
-        where: { id: productId },
-        data: { preparationMinutes: original.preparationMinutes },
-      });
-    }
-  });
+      try {
+        const order = await create(false, {
+          ...body(),
+          items: [
+            { productId, quantity: 1 },
+            { productId: longDish.id, quantity: 1 },
+          ],
+        });
+        const catalog = await request(server)
+          .get("/api/v1/catalog/products")
+          .expect(200);
+        expect(
+          (catalog.body as { id: string; preparationMinutes: number }[]).find(
+            (product) => product.id === productId,
+          )?.preparationMinutes,
+        ).toBe(10);
+        const orderResponse = await request(server)
+          .get(`/api/v1/orders/${order.id}`)
+          .set(auth(Role.CUSTOMER))
+          .expect(200);
+        expect(
+          (
+            orderResponse.body as { items: { preparationMinutes: number }[] }
+          ).items
+            .map((item) => item.preparationMinutes)
+            .sort((a, b) => a - b),
+        ).toEqual([10, minutes]);
+        const items = await prisma.orderItem.findMany({
+          where: { orderId: order.id },
+        });
+        expect(
+          items.map((item) => item.preparationMinutes).sort((a, b) => a - b),
+        ).toEqual([10, minutes]);
+        const tasks = await prisma.receiptPrintTask.findMany({
+          where: { orderId: order.id },
+          orderBy: { sequence: "asc" },
+        });
+        expect(tasks).toHaveLength(2);
+        const immediate = tasks[0].plan as {
+          jobs: { items: { id: string }[] }[];
+        };
+        const delayed = tasks[1].plan as {
+          jobs: { items: { id: string }[] }[];
+          mainJob: unknown;
+          mainCopies: number;
+        };
+        expect(
+          immediate.jobs.flatMap((job) => job.items.map((item) => item.id)),
+        ).toEqual([items.find((item) => item.productId === longDish.id)!.id]);
+        expect(
+          delayed.jobs.flatMap((job) => job.items.map((item) => item.id)),
+        ).toEqual([items.find((item) => item.productId === productId)!.id]);
+        expect(delayed.mainJob).toBeNull();
+        expect(delayed.mainCopies).toBe(1);
+        expect(
+          tasks[1].nextAttemptAt.getTime() - tasks[0].createdAt.getTime(),
+        ).toBeGreaterThan((minutes - 11) * 60_000);
+        expect(
+          tasks[1].nextAttemptAt.getTime() - tasks[0].createdAt.getTime(),
+        ).toBeLessThan((minutes - 9) * 60_000);
+        await request(server)
+          .post(`${root}/${tasks[1].id}/retry`)
+          .set(auth())
+          .expect(409);
+        const claimed = (await claim())!;
+        expect(claimed.id).toBe(tasks[0].id);
+        await outcome(claimed, "DELIVERED").expect(201);
+        expect(await claim()).toBeNull();
+        await request(server)
+          .patch(`/api/v1/orders/${order.id}/cancel`)
+          .set(auth())
+          .send({ version: order.version, reason: "Stop delayed kitchen copy" })
+          .expect(200);
+        expect(
+          (
+            await prisma.receiptPrintTask.findUniqueOrThrow({
+              where: { id: tasks[1].id },
+            })
+          ).status,
+        ).toBe("CANCELLED");
+        await prisma.product.update({
+          where: { id: productId },
+          data: { preparationMinutes: minutes },
+        });
+        const equalOrder = await create(false, {
+          ...body(),
+          items: [
+            { productId, quantity: 1 },
+            { productId: longDish.id, quantity: 1 },
+          ],
+        });
+        expect(
+          await prisma.receiptPrintTask.count({
+            where: { orderId: equalOrder.id },
+          }),
+        ).toBe(1);
+      } finally {
+        await prisma.product.update({
+          where: { id: productId },
+          data: { preparationMinutes: original.preparationMinutes },
+        });
+      }
+    },
+  );
 
   it("cancels the removed dish's delayed ticket when an administrator edits food", async () => {
     const original = await prisma.product.findUniqueOrThrow({
@@ -1172,7 +1175,10 @@ describe("durable receipt queue", () => {
           })
           .expect(200);
         const revised = await prisma.receiptPrintTask.findMany({
-          where: { orderId: order.id, eventKey: { startsWith: "ORDER_EDITED:" } },
+          where: {
+            orderId: order.id,
+            eventKey: { startsWith: "ORDER_EDITED:" },
+          },
         });
         expect(revised).toHaveLength(2);
         expect(
@@ -1637,59 +1643,163 @@ describe("durable receipt queue", () => {
       .expect(201);
   });
 
-  it.each([0, 1, 3])("manual mainCopies=%i controls paper copies without changing defaults", async (mainCopies) => {
-    await prisma.receiptPrintSettings.update({ where: { id: "default" }, data: { mainPrinterIp: "192.168.0.87", mainCopies: 2 } });
-    const order = await create();
-    const input = { idempotencyKey: randomUUID(), mainCopies };
-    const first = await request(server).post(`${root}/orders/${order.id}/reprint`).set(auth()).send(input).expect(201);
-    const retry = await request(server).post(`${root}/orders/${order.id}/reprint`).set(auth()).send(input).expect(201);
-    expect((retry.body as ReceiptTaskResponseDto).id).toBe((first.body as ReceiptTaskResponseDto).id);
-    await request(server).post(`${root}/orders/${order.id}/reprint`).set(auth()).send({ ...input, mainCopies: mainCopies === 0 ? 1 : 0 }).expect(409);
-    const tasks = await prisma.receiptPrintTask.findMany({ where: { orderId: order.id } });
-    expect(tasks.filter((task) => task.eventKey.startsWith("ORDER_CREATED:")).every((task) => task.status === "CANCELLED")).toBe(true);
-    const plans = tasks.filter((task) => task.eventKey.startsWith("MANUAL:")).map((task) => task.plan as { mainJob: unknown; jobs: unknown[] });
-    expect(plans.filter((plan) => plan.mainJob)).toHaveLength(mainCopies);
-    expect(plans.flatMap((plan) => plan.jobs)).toHaveLength(1);
-    expect((await prisma.receiptPrintSettings.findUniqueOrThrow({ where: { id: "default" } })).mainCopies).toBe(2);
-    let delivered = 0;
-    for (let task = await claim(); task; task = await claim()) {
-      expect(task.orderId).toBe(order.id);
-      if (mainCopies === 0) expect(task.plan.mainJob).toBeNull();
-      await outcome(task, "DELIVERED").expect(201);
-      delivered++;
-    }
-    expect(delivered).toBe(Math.max(1, mainCopies));
-  });
+  it.each([0, 1, 3])(
+    "manual mainCopies=%i controls paper copies without changing defaults",
+    async (mainCopies) => {
+      await prisma.receiptPrintSettings.update({
+        where: { id: "default" },
+        data: { mainPrinterIp: "192.168.0.87", mainCopies: 2 },
+      });
+      const order = await create();
+      const input = { idempotencyKey: randomUUID(), mainCopies };
+      const first = await request(server)
+        .post(`${root}/orders/${order.id}/reprint`)
+        .set(auth())
+        .send(input)
+        .expect(201);
+      const retry = await request(server)
+        .post(`${root}/orders/${order.id}/reprint`)
+        .set(auth())
+        .send(input)
+        .expect(201);
+      expect((retry.body as ReceiptTaskResponseDto).id).toBe(
+        (first.body as ReceiptTaskResponseDto).id,
+      );
+      await request(server)
+        .post(`${root}/orders/${order.id}/reprint`)
+        .set(auth())
+        .send({ ...input, mainCopies: mainCopies === 0 ? 1 : 0 })
+        .expect(409);
+      const tasks = await prisma.receiptPrintTask.findMany({
+        where: { orderId: order.id },
+      });
+      expect(
+        tasks
+          .filter((task) => task.eventKey.startsWith("ORDER_CREATED:"))
+          .every((task) => task.status === "CANCELLED"),
+      ).toBe(true);
+      const plans = tasks
+        .filter((task) => task.eventKey.startsWith("MANUAL:"))
+        .map((task) => task.plan as { mainJob: unknown; jobs: unknown[] });
+      expect(plans.filter((plan) => plan.mainJob)).toHaveLength(mainCopies);
+      expect(plans.flatMap((plan) => plan.jobs)).toHaveLength(1);
+      expect(
+        (
+          await prisma.receiptPrintSettings.findUniqueOrThrow({
+            where: { id: "default" },
+          })
+        ).mainCopies,
+      ).toBe(2);
+      let delivered = 0;
+      for (let task = await claim(); task; task = await claim()) {
+        expect(task.orderId).toBe(order.id);
+        if (mainCopies === 0) expect(task.plan.mainJob).toBeNull();
+        await outcome(task, "DELIVERED").expect(201);
+        delivered++;
+      }
+      expect(delivered).toBe(Math.max(1, mainCopies));
+    },
+  );
 
-  it.each([-1, 4, 1.5, null, "1"])("rejects invalid manual mainCopies %s before cancelling pending checks", async (mainCopies) => {
-    const order = await create();
-    await request(server).post(`${root}/orders/${order.id}/reprint`).set(auth()).send({ idempotencyKey: randomUUID(), mainCopies }).expect(400);
-    expect(await prisma.receiptPrintTask.count({ where: { orderId: order.id, status: "PENDING" } })).toBe(1);
-  });
+  it.each([-1, 4, 1.5, null, "1"])(
+    "rejects invalid manual mainCopies %s before cancelling pending checks",
+    async (mainCopies) => {
+      const order = await create();
+      await request(server)
+        .post(`${root}/orders/${order.id}/reprint`)
+        .set(auth())
+        .send({ idempotencyKey: randomUUID(), mainCopies })
+        .expect(400);
+      expect(
+        await prisma.receiptPrintTask.count({
+          where: { orderId: order.id, status: "PENDING" },
+        }),
+      ).toBe(1);
+    },
+  );
 
   it("restricts manual copy overrides and requires a configured main printer", async () => {
     const order = await create();
-    await request(server).post(`${root}/orders/${order.id}/reprint`).set(auth(Role.OPERATOR)).send({ idempotencyKey: randomUUID(), mainCopies: 0 }).expect(403);
-    await request(server).post(`${root}/orders/${order.id}/reprint`).set(auth()).send({ idempotencyKey: randomUUID(), mainCopies: 1 }).expect(409);
-    expect(await prisma.receiptPrintTask.count({ where: { orderId: order.id, status: "PENDING" } })).toBe(1);
+    await request(server)
+      .post(`${root}/orders/${order.id}/reprint`)
+      .set(auth(Role.OPERATOR))
+      .send({ idempotencyKey: randomUUID(), mainCopies: 0 })
+      .expect(403);
+    await request(server)
+      .post(`${root}/orders/${order.id}/reprint`)
+      .set(auth())
+      .send({ idempotencyKey: randomUUID(), mainCopies: 1 })
+      .expect(409);
+    expect(
+      await prisma.receiptPrintTask.count({
+        where: { orderId: order.id, status: "PENDING" },
+      }),
+    ).toBe(1);
   });
 
   it("does not cancel queued checks when main-only dishes have main printing disabled", async () => {
-    await prisma.receiptPrintSettings.update({ where: { id: "default" }, data: { mainPrinterIp: "192.168.0.87" } });
+    await prisma.receiptPrintSettings.update({
+      where: { id: "default" },
+      data: { mainPrinterIp: "192.168.0.87" },
+    });
     const order = await create();
-    const item = await prisma.orderItem.findFirstOrThrow({ where: { orderId: order.id } });
-    await request(server).post(`${root}/orders/${order.id}/reprint`).set(auth()).send({ idempotencyKey: randomUUID(), mainCopies: 0, itemRoutes: [{ itemId: item.id, printerId: null }] }).expect(400);
-    expect(await prisma.receiptPrintTask.count({ where: { orderId: order.id, status: "CANCELLED" } })).toBe(0);
-    expect(await prisma.receiptPrintTask.count({ where: { orderId: order.id, eventKey: { startsWith: "MANUAL:" } } })).toBe(0);
+    const item = await prisma.orderItem.findFirstOrThrow({
+      where: { orderId: order.id },
+    });
+    await request(server)
+      .post(`${root}/orders/${order.id}/reprint`)
+      .set(auth())
+      .send({
+        idempotencyKey: randomUUID(),
+        mainCopies: 0,
+        itemRoutes: [{ itemId: item.id, printerId: null }],
+      })
+      .expect(400);
+    expect(
+      await prisma.receiptPrintTask.count({
+        where: { orderId: order.id, status: "CANCELLED" },
+      }),
+    ).toBe(0);
+    expect(
+      await prisma.receiptPrintTask.count({
+        where: { orderId: order.id, eventKey: { startsWith: "MANUAL:" } },
+      }),
+    ).toBe(0);
   });
 
   it("rejects mainCopies=0 when a selected dish has no kitchen destination", async () => {
-    await prisma.receiptPrintSettings.update({ where: { id: "default" }, data: { mainPrinterIp: "192.168.0.87" } });
-    const product = await prisma.product.create({ data: { name: "Unassigned dish", slug: randomUUID(), description: "No printer", price: 10, category: { create: { name: "Unassigned", slug: randomUUID() } } } });
-    const order = await create(false, { ...body(), items: [{ productId: product.id, quantity: 1 }] });
-    await request(server).post(`${root}/orders/${order.id}/reprint`).set(auth()).send({ idempotencyKey: randomUUID(), mainCopies: 0 }).expect(400);
-    expect(await prisma.receiptPrintTask.count({ where: { orderId: order.id, status: "PENDING" } })).toBe(2);
-    expect(await prisma.receiptPrintTask.count({ where: { orderId: order.id, eventKey: { startsWith: "MANUAL:" } } })).toBe(0);
+    await prisma.receiptPrintSettings.update({
+      where: { id: "default" },
+      data: { mainPrinterIp: "192.168.0.87" },
+    });
+    const product = await prisma.product.create({
+      data: {
+        name: "Unassigned dish",
+        slug: randomUUID(),
+        description: "No printer",
+        price: 10,
+        category: { create: { name: "Unassigned", slug: randomUUID() } },
+      },
+    });
+    const order = await create(false, {
+      ...body(),
+      items: [{ productId: product.id, quantity: 1 }],
+    });
+    await request(server)
+      .post(`${root}/orders/${order.id}/reprint`)
+      .set(auth())
+      .send({ idempotencyKey: randomUUID(), mainCopies: 0 })
+      .expect(400);
+    expect(
+      await prisma.receiptPrintTask.count({
+        where: { orderId: order.id, status: "PENDING" },
+      }),
+    ).toBe(2);
+    expect(
+      await prisma.receiptPrintTask.count({
+        where: { orderId: order.id, eventKey: { startsWith: "MANUAL:" } },
+      }),
+    ).toBe(0);
   });
 
   it("manual routing cancels queued automatic checks and is idempotent", async () => {
@@ -2413,7 +2523,9 @@ describe("durable receipt queue", () => {
       Role.ACCOUNTANT,
     ]) {
       const response = await request(server).get(root).set(auth(role));
-      expect(response.status, `${role}: ${JSON.stringify(response.body)}`).toBe(403);
+      expect(response.status, `${role}: ${JSON.stringify(response.body)}`).toBe(
+        403,
+      );
       await request(server)
         .post(`${root}/claim`)
         .set(auth(role))
@@ -2452,5 +2564,99 @@ describe("durable receipt queue", () => {
         outcome: "DELIVERED",
       })
       .expect(404);
+  });
+
+  describe("category receipt modes", () => {
+    type Job = {
+      printerIp: string;
+      groupKey?: string;
+      items: { name: string; quantity: number }[];
+    };
+    const summary = (jobs: Job[]) =>
+      jobs.map((job) => [
+        job.groupKey ? "SEP" : "GRP",
+        job.items.map((item) => `${item.name}x${item.quantity}`),
+      ]);
+    it("prints SEPARATE categories on their own receipts, skips NONE and keeps edits per group", async () => {
+      const mk = async (
+        name: string,
+        mode: "GROUPED" | "SEPARATE" | "NONE",
+      ) => {
+        const category = await prisma.category.create({
+          data: {
+            name: `Mode ${name}`,
+            slug: `mode-${name}-${randomUUID()}`,
+            receiptPrinterIp: "192.168.0.86",
+            receiptMode: mode,
+          },
+        });
+        const product = await prisma.product.create({
+          data: {
+            categoryId: category.id,
+            name: name,
+            slug: `mode-${name}-${randomUUID()}`,
+            description: "Receipt mode test",
+            price: 10,
+          },
+        });
+        return product.id;
+      };
+      const garnir = await mk("Garnir", "SEPARATE");
+      const pizza = await mk("Pizza", "SEPARATE");
+      const salad = await mk("Salad", "GROUPED");
+      const cola = await mk("Cola", "NONE");
+      const order = await create(false, {
+        ...body(),
+        items: [garnir, pizza, salad, cola].map((id) => ({
+          productId: id,
+          quantity: 1,
+        })),
+      });
+      const task = (await claim())!;
+      const plan = task.plan as unknown as {
+        mainJob: { items: unknown[] } | null;
+        jobs: Job[];
+        unassignedItems: unknown[];
+      };
+      expect(plan.jobs.every((job) => job.printerIp === "192.168.0.86")).toBe(
+        true,
+      );
+      expect(summary(plan.jobs).sort()).toEqual(
+        [
+          ["SEP", ["Garnirx1"]],
+          ["SEP", ["Pizzax1"]],
+          ["GRP", ["Saladx1"]],
+        ].sort(),
+      );
+      expect(plan.unassignedItems).toEqual([]);
+      await outcome(task, "DELIVERED").expect(201);
+
+      // Admin edit: drop the separate Garnir, raise the separate Pizza to 2.
+      await request(server)
+        .patch(`/api/v1/orders/${order.id}/admin-edit`)
+        .set(auth(Role.ADMIN))
+        .send({
+          version: order.version,
+          items: [
+            { productId: pizza, quantity: 2 },
+            { productId: salad, quantity: 1 },
+            { productId: cola, quantity: 1 },
+          ],
+          deliveryEtrapId: 25,
+          address: "Queue test address",
+          latitude: 37.98,
+          longitude: 58.34,
+        })
+        .expect(200);
+      const tasks = await prisma.receiptPrintTask.findMany({
+        where: { orderId: order.id, eventKey: { startsWith: "ORDER_EDITED:" } },
+      });
+      const cancellation = tasks.find((t) => t.documentType === "CANCELLATION");
+      const added = tasks.find((t) => t.documentType === "ORDER");
+      const cancelJobs = (cancellation!.plan as { jobs: Job[] }).jobs;
+      expect(summary(cancelJobs)).toEqual([["SEP", ["Garnirx1"]]]);
+      const addedJobs = (added!.plan as { jobs: Job[] }).jobs;
+      expect(summary(addedJobs)).toEqual([["SEP", ["Pizzax1"]]]);
+    });
   });
 });

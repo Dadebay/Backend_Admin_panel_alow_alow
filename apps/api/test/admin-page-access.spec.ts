@@ -21,6 +21,7 @@ describe("admin page access policy", () => {
     expect(defaultAdminPages(Role.OPERATOR)).toEqual([
       AdminPage.ORDERS,
       AdminPage.COURIER_MAP,
+      AdminPage.DRINK_SALES,
     ]);
     expect(defaultAdminPages(Role.COOK)).toEqual([AdminPage.ORDERS]);
     expect(defaultAdminPages(Role.COURIER)).toEqual([

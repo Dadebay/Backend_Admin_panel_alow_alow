@@ -15,6 +15,7 @@ export type AdminView =
   | "app-versions"
   | "login-attempts"
   | "accounting"
+  | "drink-sales"
   | "analytics"
   | "access";
 
@@ -78,6 +79,14 @@ export const adminNavigation: AdminNavigationItem[] = [
     path: "/couriers/map",
     roles: ["OPERATOR", "ADMIN", "SUPER_ADMIN"],
     page: "COURIER_MAP",
+  },
+  {
+    id: "drink-sales",
+    label: "Продажи напитков",
+    icon: "drink-sales",
+    path: "/drink-sales",
+    roles: ["OPERATOR", "ADMIN", "SUPER_ADMIN"],
+    page: "DRINK_SALES",
   },
   {
     id: "branches",

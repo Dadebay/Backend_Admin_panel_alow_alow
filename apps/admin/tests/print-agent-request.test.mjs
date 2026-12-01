@@ -73,3 +73,13 @@ test("the browser bridge sends only the single main job supplied by the API", ()
   assert.deepEqual(payload.jobs.map(({ copyType }) => copyType), ["MAIN", "KITCHEN"]);
   assert.equal(payload.jobs[0].printerIp, main.printerIp);
 });
+
+test("separate-category receipts reach the strict local agent without the groupKey field", () => {
+  const request = buildPrintAgentRequest(
+    { ...plan, jobs: [{ ...kitchen, groupKey: "category:c1" }, kitchen] },
+    true,
+    "dispatch-2",
+  );
+  assert.equal(request.jobs.length, 3);
+  for (const job of request.jobs) assert.equal("groupKey" in job, false);
+});

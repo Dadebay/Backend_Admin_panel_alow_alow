@@ -12,6 +12,7 @@ import {
   type Order,
 } from "@/src/entities/order";
 import { AsyncPanel } from "@/src/shared/ui";
+import { ItemReceiptPrintStatus, ItemReceiptPrintSummary } from "@/src/features/receipt-printing";
 
 function formatDate(value: string) {
   return new Intl.DateTimeFormat(presentationLocale(), {
@@ -138,10 +139,11 @@ function OrderDetails({ order }: { order: Order }) {
             testId={`order-detail-items-payment-${order.id}`}
           />
         </div>
+        <ItemReceiptPrintSummary items={order.items} />
         <ul className="order-detail-items">
           {order.items.map((item) => (
             <li key={item.id}>
-              <span>{orderItemLabel(item)}</span>
+              <span>{orderItemLabel(item)}<ItemReceiptPrintStatus itemId={item.id} evidence={item.receiptPrint} /></span>
               <strong>× {item.quantity}</strong>
             </li>
           ))}

@@ -1115,6 +1115,8 @@ export function CatalogManager() {
                 body: buildCategoryPrinterUpdate(
                   category,
                   values.receiptPrinterId,
+                  values.receiptMode,
+                  values.isDrink,
                 ),
               });
             }}

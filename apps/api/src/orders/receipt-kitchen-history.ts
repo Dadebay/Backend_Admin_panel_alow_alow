@@ -1,6 +1,6 @@
 import type { Prisma } from "../generated/prisma/client";
 import type { ReceiptPrintPlanResponseDto } from "./orders-response.dto";
-import type { ReceiptPrinterJob } from "./receipt-print-plan";
+import { kitchenJobKey, type ReceiptPrinterJob } from "./receipt-print-plan";
 
 /** Transport-confirmed kitchen instructions, less cancellations already queued.
  * Main copies never prove that a kitchen copy was sent. Manual copies repeat an
@@ -51,7 +51,7 @@ export async function outstandingKitchenJobs(
       continue;
     const plan = task.plan as unknown as ReceiptPrintPlanResponseDto;
     for (const job of plan.jobs) {
-      const key = `${job.transport}:${job.printerIp}:${job.printerPort}`;
+      const key = kitchenJobKey(job);
       const group = groups.get(key) ?? { ...job, items: [] };
       for (const item of job.items) {
         const id = canonicalId(item.id);

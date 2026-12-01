@@ -21,6 +21,7 @@ import {
   ValidateNested,
 } from "class-validator";
 import {
+  CategoryReceiptMode,
   ProductPricingType,
   ReceiptPrinterTransport,
 } from "../generated/prisma/client";
@@ -177,6 +178,23 @@ export class CreateCategoryDto {
   @IsOptional()
   @IsUUID()
   receiptPrinterId?: string | null;
+
+  @ApiPropertyOptional({
+    enum: CategoryReceiptMode,
+    description:
+      "Defaults to GROUPED. Kitchen receipt behaviour for this category's dishes: GROUPED shares a receipt with other dishes of the same printer, SEPARATE prints its own receipt, NONE prints no kitchen receipt. A dish-level printer override takes precedence over this mode.",
+  })
+  @IsOptional()
+  @IsEnum(CategoryReceiptMode)
+  receiptMode?: CategoryReceiptMode;
+
+  @ApiPropertyOptional({
+    description:
+      "Defaults to false. Mark the category as drinks so its dishes appear in the drink sales report",
+  })
+  @IsOptional()
+  @IsBoolean()
+  isDrink?: boolean;
 
   @ApiPropertyOptional({ default: 0 })
   @IsOptional()
@@ -389,7 +407,14 @@ export class CreateProductDto {
   @Max(1440)
   preparationMinutes?: number;
 
-  @ApiPropertyOptional({ minimum: 0.01, maximum: 100000, multipleOf: 0.01, example: 0.65, description: "Points earned for each ordered unit after delivery, with up to two decimal places" })
+  @ApiPropertyOptional({
+    minimum: 0.01,
+    maximum: 100000,
+    multipleOf: 0.01,
+    example: 0.65,
+    description:
+      "Points earned for each ordered unit after delivery, with up to two decimal places",
+  })
   @IsOptional()
   @IsNumber({ maxDecimalPlaces: 2 })
   @Min(0.01)

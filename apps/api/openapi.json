@@ -6688,6 +6688,83 @@
         ]
       }
     },
+    "/api/v1/accounting/drink-sales": {
+      "get": {
+        "operationId": "DrinkSalesController_report_v1",
+        "parameters": [
+          {
+            "name": "fromDate",
+            "required": false,
+            "in": "query",
+            "description": "First Asia/Ashgabat calendar day; defaults to today",
+            "schema": {
+              "example": "2026-12-01",
+              "type": "string"
+            }
+          },
+          {
+            "name": "toDate",
+            "required": false,
+            "in": "query",
+            "description": "Last Asia/Ashgabat calendar day (inclusive); defaults to today",
+            "schema": {
+              "example": "2026-12-01",
+              "type": "string"
+            }
+          },
+          {
+            "name": "fromTime",
+            "required": false,
+            "in": "query",
+            "description": "Start time on fromDate (Asia/Ashgabat, HH:mm); defaults to 00:00",
+            "schema": {
+              "example": "10:00",
+              "type": "string"
+            }
+          },
+          {
+            "name": "toTime",
+            "required": false,
+            "in": "query",
+            "description": "Exclusive end time on toDate (Asia/Ashgabat, HH:mm); defaults to the end of toDate",
+            "schema": {
+              "example": "23:00",
+              "type": "string"
+            }
+          },
+          {
+            "name": "branchId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DrinkSalesResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Read drink units and revenue for a period (categories flagged isDrink); cancelled orders excluded, basis is order creation time in Asia/Ashgabat",
+        "tags": [
+          "accounting"
+        ]
+      }
+    },
     "/api/v1/app/version": {
       "get": {
         "description": "Only configured platforms return a policy. On 404 or any check failure mobile clients continue normally.",
@@ -8333,6 +8410,18 @@
               }
             ]
           },
+          "receiptMode": {
+            "type": "string",
+            "enum": [
+              "GROUPED",
+              "SEPARATE",
+              "NONE"
+            ]
+          },
+          "isDrink": {
+            "type": "boolean",
+            "description": "Counted in the drink sales report (Продажи напитков)"
+          },
           "products": {
             "type": "array",
             "items": {
@@ -8354,6 +8443,8 @@
           "receiptPrinterId",
           "receiptPrinterIp",
           "receiptPrinter",
+          "receiptMode",
+          "isDrink",
           "products"
         ]
       },
@@ -8414,6 +8505,18 @@
               }
             ]
           },
+          "receiptMode": {
+            "type": "string",
+            "enum": [
+              "GROUPED",
+              "SEPARATE",
+              "NONE"
+            ]
+          },
+          "isDrink": {
+            "type": "boolean",
+            "description": "Counted in the drink sales report (Продажи напитков)"
+          },
           "productCount": {
             "type": "number",
             "minimum": 0
@@ -8433,6 +8536,8 @@
           "receiptPrinterId",
           "receiptPrinterIp",
           "receiptPrinter",
+          "receiptMode",
+          "isDrink",
           "productCount"
         ]
       },
@@ -8564,6 +8669,19 @@
             "nullable": true,
             "description": "Registered default kitchen printer; takes precedence over the legacy receiptPrinterIp field"
           },
+          "receiptMode": {
+            "type": "string",
+            "enum": [
+              "GROUPED",
+              "SEPARATE",
+              "NONE"
+            ],
+            "description": "Defaults to GROUPED. Kitchen receipt behaviour for this category's dishes: GROUPED shares a receipt with other dishes of the same printer, SEPARATE prints its own receipt, NONE prints no kitchen receipt. A dish-level printer override takes precedence over this mode."
+          },
+          "isDrink": {
+            "type": "boolean",
+            "description": "Defaults to false. Mark the category as drinks so its dishes appear in the drink sales report"
+          },
           "sortOrder": {
             "type": "number",
             "default": 0
@@ -8633,6 +8751,18 @@
                 "$ref": "#/components/schemas/ReceiptPrinterResponseDto"
               }
             ]
+          },
+          "receiptMode": {
+            "type": "string",
+            "enum": [
+              "GROUPED",
+              "SEPARATE",
+              "NONE"
+            ]
+          },
+          "isDrink": {
+            "type": "boolean",
+            "description": "Counted in the drink sales report (Продажи напитков)"
           }
         },
         "required": [
@@ -8648,7 +8778,9 @@
           "cafe",
           "receiptPrinterId",
           "receiptPrinterIp",
-          "receiptPrinter"
+          "receiptPrinter",
+          "receiptMode",
+          "isDrink"
         ]
       },
       "UpdateCategoryDto": {
@@ -8680,6 +8812,19 @@
             "format": "uuid",
             "nullable": true,
             "description": "Registered default kitchen printer; takes precedence over the legacy receiptPrinterIp field"
+          },
+          "receiptMode": {
+            "type": "string",
+            "enum": [
+              "GROUPED",
+              "SEPARATE",
+              "NONE"
+            ],
+            "description": "Defaults to GROUPED. Kitchen receipt behaviour for this category's dishes: GROUPED shares a receipt with other dishes of the same printer, SEPARATE prints its own receipt, NONE prints no kitchen receipt. A dish-level printer override takes precedence over this mode."
+          },
+          "isDrink": {
+            "type": "boolean",
+            "description": "Defaults to false. Mark the category as drinks so its dishes appear in the drink sales report"
           },
           "sortOrder": {
             "type": "number",
@@ -9648,9 +9793,70 @@
           "phone"
         ]
       },
+      "OrderItemReceiptCopyResponseDto": {
+        "type": "object",
+        "properties": {
+          "copyType": {
+            "type": "string",
+            "enum": [
+              "MAIN",
+              "KITCHEN"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "SENT",
+              "FAILED",
+              "UNCERTAIN",
+              "NOT_ATTEMPTED",
+              "SKIPPED_ON_MAIN"
+            ]
+          }
+        },
+        "required": [
+          "copyType",
+          "status"
+        ]
+      },
+      "OrderItemReceiptPrintResponseDto": {
+        "type": "object",
+        "properties": {
+          "printed": {
+            "type": "boolean",
+            "description": "At least one copy sent to the printer; does not confirm paper output"
+          },
+          "printedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "copies": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OrderItemReceiptCopyResponseDto"
+            }
+          }
+        },
+        "required": [
+          "printed",
+          "printedAt",
+          "copies"
+        ]
+      },
       "OrderItemResponseDto": {
         "type": "object",
         "properties": {
+          "receiptPrint": {
+            "nullable": true,
+            "description": "Null when no item-level agent report exists; older APIs may omit this field",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/OrderItemReceiptPrintResponseDto"
+              }
+            ]
+          },
           "id": {
             "type": "string",
             "format": "uuid"
@@ -11102,6 +11308,12 @@
             "type": "string",
             "format": "date-time"
           },
+          "scheduledDeliveryAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "Selected delivery instant for display on the receipt; null for ASAP orders. Older queued plans may omit this field. It does not delay printing."
+          },
           "businessPhone": {
             "type": "string",
             "nullable": true
@@ -11209,6 +11421,11 @@
               "RAW_TCP",
               "JSPEED_HTTP"
             ]
+          },
+          "groupKey": {
+            "type": "string",
+            "example": "category:00000000-0000-4000-8000-000000000001",
+            "description": "Only on kitchen receipts of SEPARATE categories. Several jobs may share one printer endpoint; print one receipt per job. Absent for grouped/legacy jobs."
           },
           "items": {
             "type": "array",
@@ -11878,12 +12095,137 @@
           "claimToken"
         ]
       },
+      "ReceiptCopyOutcomeDto": {
+        "type": "object",
+        "properties": {
+          "groupKey": {
+            "type": "string",
+            "maxLength": 80,
+            "description": "Optional groupKey from the frozen plan"
+          },
+          "index": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 199
+          },
+          "copyType": {
+            "type": "string",
+            "enum": [
+              "MAIN",
+              "KITCHEN"
+            ]
+          },
+          "printerIp": {
+            "type": "string",
+            "format": "ipv4"
+          },
+          "printerPort": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 65535
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "SENT",
+              "FAILED",
+              "UNCERTAIN",
+              "NOT_ATTEMPTED",
+              "SKIPPED_ON_MAIN"
+            ]
+          }
+        },
+        "required": [
+          "index",
+          "copyType",
+          "printerIp",
+          "printerPort",
+          "status"
+        ]
+      },
+      "ReceiptItemCopyOutcomeDto": {
+        "type": "object",
+        "properties": {
+          "groupKey": {
+            "type": "string",
+            "maxLength": 80,
+            "description": "Optional groupKey from the frozen plan; copy index and item ID remain authoritative"
+          },
+          "copyIndex": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 199
+          },
+          "copyType": {
+            "type": "string",
+            "enum": [
+              "MAIN",
+              "KITCHEN"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "SENT",
+              "FAILED",
+              "UNCERTAIN",
+              "NOT_ATTEMPTED",
+              "SKIPPED_ON_MAIN"
+            ]
+          }
+        },
+        "required": [
+          "copyIndex",
+          "copyType",
+          "status"
+        ]
+      },
+      "ReceiptItemOutcomeDto": {
+        "type": "object",
+        "properties": {
+          "itemId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "printed": {
+            "type": "boolean",
+            "description": "Agent hint only; server derives delivery from SENT copies"
+          },
+          "copies": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReceiptItemCopyOutcomeDto"
+            }
+          }
+        },
+        "required": [
+          "itemId",
+          "printed",
+          "copies"
+        ]
+      },
       "ReceiptAgentOutcomeDto": {
         "type": "object",
         "properties": {
           "claimToken": {
             "type": "string",
             "format": "uuid"
+          },
+          "reportedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "copies": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReceiptCopyOutcomeDto"
+            }
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReceiptItemOutcomeDto"
+            }
           },
           "outcome": {
             "type": "string",
@@ -13725,7 +14067,8 @@
                 "NOTIFICATIONS",
                 "STAFF",
                 "CONTACTS",
-                "APP_VERSIONS"
+                "APP_VERSIONS",
+                "DRINK_SALES"
               ]
             }
           },
@@ -13747,7 +14090,8 @@
                 "NOTIFICATIONS",
                 "STAFF",
                 "CONTACTS",
-                "APP_VERSIONS"
+                "APP_VERSIONS",
+                "DRINK_SALES"
               ]
             }
           },
@@ -13770,7 +14114,8 @@
                 "NOTIFICATIONS",
                 "STAFF",
                 "CONTACTS",
-                "APP_VERSIONS"
+                "APP_VERSIONS",
+                "DRINK_SALES"
               ]
             }
           },
@@ -13826,7 +14171,8 @@
                 "NOTIFICATIONS",
                 "STAFF",
                 "CONTACTS",
-                "APP_VERSIONS"
+                "APP_VERSIONS",
+                "DRINK_SALES"
               ]
             }
           },
@@ -17795,6 +18141,127 @@
           "total",
           "page",
           "limit"
+        ]
+      },
+      "DrinkSalesTotalsDto": {
+        "type": "object",
+        "properties": {
+          "quantity": {
+            "type": "number",
+            "description": "Drink units sold"
+          },
+          "amount": {
+            "type": "number",
+            "description": "Sum of drink line totals (before order-level discounts)"
+          },
+          "orders": {
+            "type": "number",
+            "description": "Non-cancelled orders that contain a drink"
+          }
+        },
+        "required": [
+          "quantity",
+          "amount",
+          "orders"
+        ]
+      },
+      "DrinkSalesProductDto": {
+        "type": "object",
+        "properties": {
+          "productId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "categoryName": {
+            "type": "string"
+          },
+          "quantity": {
+            "type": "number"
+          },
+          "amount": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "productId",
+          "name",
+          "categoryName",
+          "quantity",
+          "amount"
+        ]
+      },
+      "DrinkSalesDayDto": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "example": "2026-12-01"
+          },
+          "quantity": {
+            "type": "number"
+          },
+          "amount": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "date",
+          "quantity",
+          "amount"
+        ]
+      },
+      "DrinkSalesResponseDto": {
+        "type": "object",
+        "properties": {
+          "fromDate": {
+            "type": "string",
+            "example": "2026-12-01"
+          },
+          "toDate": {
+            "type": "string",
+            "example": "2026-12-01"
+          },
+          "fromTime": {
+            "type": "string",
+            "example": "00:00"
+          },
+          "toTime": {
+            "type": "string",
+            "example": "24:00"
+          },
+          "branchId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "totals": {
+            "$ref": "#/components/schemas/DrinkSalesTotalsDto"
+          },
+          "products": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DrinkSalesProductDto"
+            }
+          },
+          "days": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DrinkSalesDayDto"
+            }
+          }
+        },
+        "required": [
+          "fromDate",
+          "toDate",
+          "fromTime",
+          "toTime",
+          "branchId",
+          "totals",
+          "products",
+          "days"
         ]
       },
       "PublicAppVersionResponseDto": {

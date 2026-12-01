@@ -199,7 +199,9 @@ describe("courier road route", () => {
       where: { id: courier.id, role: Role.COURIER, isActive: true },
       select: { id: true },
     });
-    expect(dispatcherResponse.route?.planId).toBe(courierResponse.route?.planId);
+    expect(dispatcherResponse.route?.planId).toBe(
+      courierResponse.route?.planId,
+    );
     expect(dispatcherResponse.route?.geometry).toEqual(
       courierResponse.route?.geometry,
     );

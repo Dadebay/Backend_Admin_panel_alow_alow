@@ -1,6 +1,6 @@
 import { useI18n } from "@/src/shared/i18n";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { HugeiconsIcon } from "@hugeicons/react";
 import {
   Delete02Icon,
@@ -13,8 +13,23 @@ import type { CategoryListItem, ReceiptPrinter } from "@/src/entities/catalog";
 import { FormFieldError } from "@/src/shared/forms";
 import {
   categoryReceiptRouteFormSchema,
+  categoryReceiptModes,
   type CategoryReceiptRouteFormValues,
 } from "../model/catalog-forms";
+
+const RECEIPT_MODE_LABELS = {
+  GROUPED: "С остальными",
+  SEPARATE: "Отдельным чеком",
+  NONE: "Не печатать",
+} as const;
+
+const RECEIPT_MODE_HINTS = {
+  GROUPED:
+    "Блюда категории печатаются вместе с блюдами других категорий этого аппарата",
+  SEPARATE:
+    "Блюда категории печатаются на собственном чеке, даже если аппарат общий",
+  NONE: "Кухонный чек не печатается; в главном чеке блюда остаются",
+} as const;
 
 function CategoryReceiptRouteRow({
   category,
@@ -41,13 +56,19 @@ function CategoryReceiptRouteRow({
   const { translateMessage: i18nText } = useI18n();
   const {
     register,
+    control,
     handleSubmit,
     formState: { errors, isDirty },
   } = useForm<CategoryReceiptRouteFormValues>({
     resolver: zodResolver(categoryReceiptRouteFormSchema),
     mode: "onBlur",
-    values: { receiptPrinterId: category.receiptPrinterId ?? "" },
+    values: {
+      receiptPrinterId: category.receiptPrinterId ?? "",
+      receiptMode: category.receiptMode,
+      isDrink: category.isDrink,
+    },
   });
+  const receiptMode = useWatch({ control, name: "receiptMode" });
 
   return (
     <form
@@ -97,6 +118,34 @@ function CategoryReceiptRouteRow({
           ))}
         </select>
         <FormFieldError message={i18nText(errors.receiptPrinterId?.message)} />
+      </label>
+      <label className="category-receipt-mode">
+        <span className="visually-hidden">
+          {i18nText("Режим чека категории {p0}", { p0: category.name })}
+        </span>
+        <select
+          data-testid={`category-receipt-mode-${category.id}`}
+          data-mode={receiptMode}
+          {...register("receiptMode")}
+          aria-label={i18nText("Режим чека категории {p0}", { p0: category.name })}
+          title={i18nText(RECEIPT_MODE_HINTS[receiptMode])}
+          disabled={!canEdit || isPending}
+        >
+          {categoryReceiptModes.map((mode) => (
+            <option key={mode} value={mode}>
+              {i18nText(RECEIPT_MODE_LABELS[mode])}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label className="category-drink-flag" title={i18nText("Считать продажи этой категории в отчёте «Продажи напитков»")}>
+        <input
+          type="checkbox"
+          data-testid={`category-drink-flag-${category.id}`}
+          {...register("isDrink")}
+          disabled={!canEdit || isPending}
+        />
+        <span>{i18nText("Напиток")}</span>
       </label>
       {canEdit ? (
         // Dort satir metin butonu her kategoride tekrar ediyordu; ikon +

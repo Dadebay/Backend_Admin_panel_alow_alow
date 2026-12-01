@@ -49,3 +49,17 @@ test("category visibility update preserves its printer route", () => {
     },
   );
 });
+
+test("category receipt mode is sent only when chosen and never rewritten by printer clearing or visibility", () => {
+  assert.deepEqual(
+    buildCategoryPrinterUpdate(category, category.receiptPrinterId, "SEPARATE"),
+    {
+      receiptPrinterId: category.receiptPrinterId,
+      receiptMode: "SEPARATE",
+      sortOrder: 7,
+      isActive: true,
+    },
+  );
+  assert.equal("receiptMode" in buildCategoryPrinterUpdate(category, ""), false);
+  assert.equal("receiptMode" in buildCategoryVisibilityUpdate(category), false);
+});

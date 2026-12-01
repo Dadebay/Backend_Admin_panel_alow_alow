@@ -9,8 +9,8 @@ import {
 } from "@hugeicons/core-free-icons";
 import { FormFieldError } from "@/src/shared/forms";
 import {
-  categoryReceiptRouteFormSchema,
-  type CategoryReceiptRouteFormValues,
+  productReceiptRouteFormSchema,
+  type ProductReceiptRouteFormValues,
 } from "../model/catalog-forms";
 
 export function ProductReceiptRoute({
@@ -31,8 +31,8 @@ export function ProductReceiptRoute({
     register,
     handleSubmit,
     formState: { errors, isDirty },
-  } = useForm<CategoryReceiptRouteFormValues>({
-    resolver: zodResolver(categoryReceiptRouteFormSchema),
+  } = useForm<ProductReceiptRouteFormValues>({
+    resolver: zodResolver(productReceiptRouteFormSchema),
     mode: "onBlur",
     values: { receiptPrinterId: product.receiptPrinterId ?? "" },
   });

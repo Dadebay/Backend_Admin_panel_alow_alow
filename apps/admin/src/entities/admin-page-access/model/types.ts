@@ -23,6 +23,7 @@ export const adminPageValues = [
   "STAFF",
   "CONTACTS",
   "APP_VERSIONS",
+  "DRINK_SALES",
 ] as const satisfies readonly AdminPage[];
 
 export const adminPageLabels: Record<AdminPage, string> = {
@@ -40,4 +41,5 @@ export const adminPageLabels: Record<AdminPage, string> = {
   STAFF: "Команда",
   CONTACTS: "Контакты",
   APP_VERSIONS: "Настройки приложения",
+  DRINK_SALES: "Продажи напитков",
 };

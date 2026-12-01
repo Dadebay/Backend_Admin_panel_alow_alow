@@ -4,6 +4,8 @@ import { orderDeliveryFeeTk } from "./order-delivery-fee.ts";
 import { notificationsTk } from "./notifications.ts";
 import { catalogTk } from "./catalog.ts";
 import { analyticsTk } from "./analytics.ts";
+import { drinkSalesTk } from "./drink-sales.ts";
+import { receiptItemsTk } from "./receipt-items.ts";
 import type { MessageKey } from "./ru";
 
 export const tk = {
@@ -13,6 +15,8 @@ export const tk = {
   ...notificationsTk,
   ...catalogTk,
   ...analyticsTk,
+  ...drinkSalesTk,
+  ...receiptItemsTk,
   "lang.label": "Interfeýsiň dili",
   "shell.pageTitle": "A7-tagam — eltip bermegi dolandyrmak",
   "nav.login-attempts": "Giriş synanyşyklary",

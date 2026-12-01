@@ -6,15 +6,20 @@ import {
   IsBoolean,
   IsIn,
   IsInt,
+  IsIP,
+  IsISO8601,
   IsOptional,
+  IsString,
   IsUUID,
   Max,
+  MaxLength,
   Min,
   ValidateIf,
   ValidateNested,
 } from "class-validator";
 import { ReceiptPrintTaskStatus } from "../generated/prisma/client";
 import { ReceiptPrintPlanResponseDto } from "./orders-response.dto";
+import { RECEIPT_COPY_STATUSES, RECEIPT_COPY_TYPES } from "./receipt-item-results";
 
 export class ClaimReceiptDto {
   @ApiProperty({
@@ -34,7 +39,99 @@ export class ReceiptAgentLeaseDto {
   @IsUUID()
   claimToken: string;
 }
+export class ReceiptItemCopyOutcomeDto {
+  @ApiPropertyOptional({ maxLength: 80, description: "Optional groupKey from the frozen plan; copy index and item ID remain authoritative" })
+  @IsOptional()
+  @IsString()
+  @MaxLength(80)
+  groupKey?: string;
+
+  @ApiProperty({ minimum: 0, maximum: 199 })
+  @IsInt()
+  @Min(0)
+  @Max(199)
+  copyIndex: number;
+
+  @ApiProperty({ enum: [...RECEIPT_COPY_TYPES] })
+  @IsIn(RECEIPT_COPY_TYPES)
+  copyType: (typeof RECEIPT_COPY_TYPES)[number];
+
+  @ApiProperty({ enum: [...RECEIPT_COPY_STATUSES] })
+  @IsIn(RECEIPT_COPY_STATUSES)
+  status: (typeof RECEIPT_COPY_STATUSES)[number];
+}
+
+export class ReceiptCopyOutcomeDto {
+  @ApiPropertyOptional({ maxLength: 80, description: "Optional groupKey from the frozen plan" })
+  @IsOptional()
+  @IsString()
+  @MaxLength(80)
+  groupKey?: string;
+
+  @ApiProperty({ minimum: 0, maximum: 199 })
+  @IsInt()
+  @Min(0)
+  @Max(199)
+  index: number;
+
+  @ApiProperty({ enum: [...RECEIPT_COPY_TYPES] })
+  @IsIn(RECEIPT_COPY_TYPES)
+  copyType: (typeof RECEIPT_COPY_TYPES)[number];
+
+  @ApiProperty({ format: "ipv4" })
+  @IsIP("4")
+  printerIp: string;
+
+  @ApiProperty({ minimum: 1, maximum: 65535 })
+  @IsInt()
+  @Min(1)
+  @Max(65535)
+  printerPort: number;
+
+  @ApiProperty({ enum: [...RECEIPT_COPY_STATUSES] })
+  @IsIn(RECEIPT_COPY_STATUSES)
+  status: (typeof RECEIPT_COPY_STATUSES)[number];
+}
+
+export class ReceiptItemOutcomeDto {
+  @ApiProperty({ format: "uuid" })
+  @IsUUID()
+  itemId: string;
+
+  @ApiProperty({ description: "Agent hint only; server derives delivery from SENT copies" })
+  @IsBoolean()
+  printed: boolean;
+
+  @ApiProperty({ type: [ReceiptItemCopyOutcomeDto] })
+  @IsArray()
+  @ArrayMaxSize(200)
+  @ValidateNested({ each: true })
+  @Type(() => ReceiptItemCopyOutcomeDto)
+  copies: ReceiptItemCopyOutcomeDto[];
+}
+
 export class ReceiptAgentOutcomeDto extends ReceiptAgentLeaseDto {
+  @ApiPropertyOptional({ format: "date-time" })
+  @IsOptional()
+  @IsISO8601({ strict: true })
+  reportedAt?: string;
+
+  @ApiPropertyOptional({ type: [ReceiptCopyOutcomeDto] })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(200)
+  @ValidateNested({ each: true })
+  @Type(() => ReceiptCopyOutcomeDto)
+  copies?: ReceiptCopyOutcomeDto[];
+
+  @ApiPropertyOptional({ type: [ReceiptItemOutcomeDto] })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(200)
+  @ValidateNested({ each: true })
+  @Type(() => ReceiptItemOutcomeDto)
+  items?: ReceiptItemOutcomeDto[];
+
   @ApiProperty({ enum: ["DELIVERED", "RETRY", "UNCERTAIN", "FAILED"] })
   @IsIn(["DELIVERED", "RETRY", "UNCERTAIN", "FAILED"])
   outcome: "DELIVERED" | "RETRY" | "UNCERTAIN" | "FAILED";

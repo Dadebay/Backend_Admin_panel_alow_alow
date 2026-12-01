@@ -30,6 +30,7 @@ import { OrderDeliveryFeeButton, useOrderActions } from "@/src/features/order-ma
 import { ApiError } from "@/src/shared/api/api-client";
 import { useSession } from "@/src/shared/auth";
 import { FormFieldError } from "@/src/shared/forms";
+import { ItemReceiptPrintStatus } from "@/src/features/receipt-printing";
 import { AsyncPanel, DataTable } from "@/src/shared/ui";
 import { HugeiconsIcon } from "@hugeicons/react";
 import {
@@ -322,7 +323,7 @@ export function OrderBoard({
               {!administratorIsPacking &&
                 order.items.map((item) => (
                   <span key={item.id}>
-                    <b>{item.quantity}×</b> {orderItemLabel(item)}
+                    <b>{item.quantity}×</b> {orderItemLabel(item)}<ItemReceiptPrintStatus itemId={item.id} evidence={item.receiptPrint} />
                   </span>
                 ))}
               {!administratorIsPacking && order.gifts.map((gift) => <span key={gift.id}><b>{gift.quantity}×</b> {i18nText("Подарок:")}{gift.name}</span>)}

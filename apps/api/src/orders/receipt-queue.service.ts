@@ -9,6 +9,7 @@ import { ConfigService } from "@nestjs/config";
 import { createHash, randomUUID } from "node:crypto";
 import {
   AdminPage,
+  CategoryReceiptMode,
   Prisma,
   ReceiptPrintTaskStatus,
   Role,
@@ -20,10 +21,12 @@ import { PrismaService } from "../prisma/prisma.service";
 import { OrdersService } from "./orders.service";
 import {
   expandMainReceiptCopies,
+  kitchenJobKey,
   partialReceiptCustomerNote,
   ReceiptDocumentType,
 } from "./receipt-print-plan";
 import { ReceiptPrintPlanResponseDto } from "./orders-response.dto";
+import { boundReceiptItemResults, mergeReceiptItemResults } from "./receipt-item-results";
 import {
   type ReceiptOutcomeDto,
   type ReceiptLeaseDto,
@@ -297,6 +300,31 @@ export class ReceiptQueueService {
     return this.acknowledgeFor(stationId, null, id, stationId, dto);
   }
 
+  private async recordItemResults(
+    tx: Prisma.TransactionClient,
+    task: ReceiptPrintTask,
+    dto: ReceiptAgentOutcomeDto,
+  ) {
+    if (task.documentType !== "ORDER" || !dto.items?.length) return;
+    const bound = boundReceiptItemResults(task.plan, dto);
+    if (!bound.length) return;
+    const items = await tx.orderItem.findMany({
+      where: { orderId: task.orderId, id: { in: bound.map(item => item.itemId) } },
+      select: { id: true, receiptPrint: true },
+    });
+    const current = new Map(items.map(item => [item.id, item.receiptPrint]));
+    const reportedAt = dto.reportedAt ? new Date(dto.reportedAt).toISOString() : new Date().toISOString();
+    for (const item of bound) {
+      if (!current.has(item.itemId)) continue; // Gifts, deleted lines and foreign orders never match.
+      const receiptPrint = mergeReceiptItemResults(current.get(item.itemId), item.copies, reportedAt);
+      await tx.orderItem.updateMany({
+        where: { id: item.itemId, orderId: task.orderId },
+        data: { receiptPrint },
+      });
+      current.set(item.itemId, receiptPrint);
+    }
+  }
+
   private async acknowledgeFor(
     claimedBy: string,
     auditActorId: string | null,
@@ -332,10 +360,16 @@ export class ReceiptQueueService {
       if (task.status !== "PROCESSING" && !lateCancelledDelivery) {
         // An HTTP acknowledgment can itself be retried, but cannot change a
         // terminal outcome or overwrite a replacement claim token.
-        if (task.status === "DELIVERED" && dto.outcome === "DELIVERED")
+        const acknowledgedStatus = dto.outcome === "RETRY"
+          ? cancelledDuringSend ? "UNCERTAIN" : "PENDING"
+          : dto.outcome;
+        if (task.status === acknowledgedStatus) {
+          await this.recordItemResults(tx, task, dto);
           return this.view(task);
+        }
         throw new ConflictException("Receipt task is not processing");
       }
+      await this.recordItemResults(tx, task, dto);
       const status =
         dto.outcome === "RETRY"
           ? cancelledDuringSend
@@ -490,9 +524,15 @@ export class ReceiptQueueService {
         );
       const orderItems = await tx.orderItem.findMany({
         where: { orderId },
-        select: { id: true },
+        select: { id: true, receiptMode: true },
       });
       const orderItemIds = new Set(orderItems.map((item) => item.id));
+      // Deliberately kitchen-less (category mode NONE): not a missing route.
+      const noKitchenItemIds = new Set(
+        orderItems
+          .filter((item) => item.receiptMode === CategoryReceiptMode.NONE)
+          .map((item) => item.id),
+      );
       if (routes.some((route) => !orderItemIds.has(route.itemId)))
         throw new ConflictException(
           "Print route contains an item outside this order",
@@ -585,6 +625,7 @@ export class ReceiptQueueService {
           printerIp: string;
           printerPort: number;
           transport: (typeof printers)[number]["transport"];
+          groupKey?: string;
         }
       >();
       for (const job of plan.jobs)
@@ -593,6 +634,7 @@ export class ReceiptQueueService {
             printerIp: job.printerIp,
             printerPort: job.printerPort,
             transport: job.transport,
+            ...(job.groupKey ? { groupKey: job.groupKey } : {}),
           });
       for (const [itemId, printerId] of selected) {
         if (!printerId) endpoints.delete(itemId);
@@ -609,14 +651,17 @@ export class ReceiptQueueService {
       for (const [itemId, item] of items) {
         const endpoint = endpoints.get(itemId);
         if (!endpoint) continue;
-        const key = `${endpoint.transport}:${endpoint.printerIp}:${endpoint.printerPort}`;
+        const key = kitchenJobKey(endpoint);
         const group = groups.get(key) ?? { ...endpoint, items: [] };
         group.items.push(item);
         groups.set(key, group);
       }
       plan.jobs = [...groups.values()];
       plan.unassignedItems = [...items.values()].filter(
-        (item) => !endpoints.has(item.id) && !selected.has(item.id),
+        (item) =>
+          !endpoints.has(item.id) &&
+          !selected.has(item.id) &&
+          !noKitchenItemIds.has(item.id),
       );
       if (dto.mainCopies === 0 && (!plan.jobs.length || plan.unassignedItems.length))
         throw new BadRequestException("Выберите кухонный аппарат для каждого отмеченного блюда или включите главную кассу");

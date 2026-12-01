@@ -1,0 +1,21 @@
+.item-receipt-print {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.4rem;
+  margin-inline-start: .4rem;
+  padding: .08rem .25rem;
+  border: 1px solid currentColor;
+  border-radius: .35rem;
+  font-size: .75rem;
+  font-weight: 700;
+  line-height: 1.25;
+  vertical-align: middle;
+}
+.item-receipt-print.sent { color: #217344; background: #edf8f0; }
+.item-receipt-print.partial { color: #825b00; background: #fff8dc; }
+.item-receipt-print.uncertain { color: #a04509; background: #fff1e6; }
+.item-receipt-print.failed { color: #ab2934; background: #fff0f1; }
+.item-receipt-print.pending { color: #637182; background: #f3f5f7; }
+.item-receipt-summary { color: #637182; font-size: .8rem; }

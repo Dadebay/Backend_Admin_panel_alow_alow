@@ -124,7 +124,7 @@ describe("role-wide admin page access", () => {
     await app.close();
   });
 
-  it("returns role defaults and all 14 pages for every configurable role", async () => {
+  it("returns role defaults and all 15 pages for every configurable role", async () => {
     await request(server).get("/api/v1/admin-page-access/me").expect(401);
     await request(server)
       .get("/api/v1/admin-page-access/me")
@@ -133,7 +133,10 @@ describe("role-wide admin page access", () => {
 
     for (const [name, defaults] of [
       ["accountant", [AdminPage.ACCOUNTING]],
-      ["operator", [AdminPage.ORDERS, AdminPage.COURIER_MAP]],
+      [
+        "operator",
+        [AdminPage.ORDERS, AdminPage.COURIER_MAP, AdminPage.DRINK_SALES],
+      ],
       ["cook", [AdminPage.ORDERS]],
       ["courier", [AdminPage.COURIER_WORKSPACE]],
     ] as const) {

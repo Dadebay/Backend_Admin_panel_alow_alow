@@ -346,11 +346,20 @@ describe("checkout address reuse and capacity", () => {
     expect(await countAddresses()).toBe(1);
   });
   it("lets only phone-order staff set a delivery fee and audits the reason", async () => {
-    for (const [role, fee] of [[Role.OPERATOR, 0], [Role.ADMIN, 12.5], [Role.SUPER_ADMIN, 19]] as const) {
+    for (const [role, fee] of [
+      [Role.OPERATOR, 0],
+      [Role.ADMIN, 12.5],
+      [Role.SUPER_ADMIN, 19],
+    ] as const) {
       const response = await request(server)
         .post("/api/v1/orders/assisted")
         .set(auth(staffTokens.get(role) ?? ""))
-        .send({ ...body(), customerPhone: customer.phone, manualDeliveryFee: fee, manualDeliveryReason: "Цена согласована по телефону" })
+        .send({
+          ...body(),
+          customerPhone: customer.phone,
+          manualDeliveryFee: fee,
+          manualDeliveryReason: "Цена согласована по телефону",
+        })
         .expect(201);
       const created = response.body as OrderResponseDto;
       expect(created.deliveryFee).toBe(fee);
@@ -358,16 +367,36 @@ describe("checkout address reuse and capacity", () => {
       const audit = await prisma.auditLog.findFirstOrThrow({
         where: { entityId: created.id, action: "order.created_by_staff" },
       });
-      expect(audit.actorId).toBe((await prisma.user.findFirstOrThrow({ where: { role, phone: { startsWith: "+993610090" } } })).id);
+      expect(audit.actorId).toBe(
+        (
+          await prisma.user.findFirstOrThrow({
+            where: { role, phone: { startsWith: "+993610090" } },
+          })
+        ).id,
+      );
       expect(audit.metadata).toMatchObject({
         deliveryFee: fee,
         deliveryFeeSource: "MANUAL_STAFF",
         manualDeliveryReason: "Цена согласована по телефону",
       });
     }
-    const payload = { ...body(), customerPhone: customer.phone, manualDeliveryFee: 5, manualDeliveryReason: "Цена согласована по телефону" };
-    for (const role of [Role.CUSTOMER, Role.COOK, Role.COURIER, Role.ACCOUNTANT]) {
-      await request(server).post("/api/v1/orders/assisted").set(auth(staffTokens.get(role) ?? "")).send(payload).expect(403);
+    const payload = {
+      ...body(),
+      customerPhone: customer.phone,
+      manualDeliveryFee: 5,
+      manualDeliveryReason: "Цена согласована по телефону",
+    };
+    for (const role of [
+      Role.CUSTOMER,
+      Role.COOK,
+      Role.COURIER,
+      Role.ACCOUNTANT,
+    ]) {
+      await request(server)
+        .post("/api/v1/orders/assisted")
+        .set(auth(staffTokens.get(role) ?? ""))
+        .send(payload)
+        .expect(403);
     }
     for (const override of [
       { manualDeliveryFee: -1, manualDeliveryReason: "Согласовано" },
@@ -376,12 +405,16 @@ describe("checkout address reuse and capacity", () => {
       { manualDeliveryReason: "Согласовано" },
       { manualDeliveryFee: null, manualDeliveryReason: "Согласовано" },
     ]) {
-      await request(server).post("/api/v1/orders/assisted")
+      await request(server)
+        .post("/api/v1/orders/assisted")
         .set(auth(staffTokens.get(Role.OPERATOR) ?? ""))
         .send({ ...body(), customerPhone: customer.phone, ...override })
         .expect(400);
     }
-    await order({ manualDeliveryFee: 1, manualDeliveryReason: "Согласовано" }).expect(400);
+    await order({
+      manualDeliveryFee: 1,
+      manualDeliveryReason: "Согласовано",
+    }).expect(400);
   });
   it("stores a text-only manual address without inventing a map point", async () => {
     const settings = await prisma.deliverySettings.findUniqueOrThrow({

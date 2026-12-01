@@ -91,6 +91,9 @@ export function useOrder(orderId: string | null) {
       authorizedRequest<Order>(`/orders/${normalizedId}`, { signal }),
     enabled: Boolean(session && orderId),
     staleTime: 10_000,
+    // One shared query for the opened dialog, never a request per product.
+    refetchInterval: () => document.visibilityState === "visible" ? ORDER_POLL_INTERVAL_MS : false,
+    refetchIntervalInBackground: false,
   });
 }
 

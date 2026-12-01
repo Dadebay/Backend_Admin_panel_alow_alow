@@ -22,7 +22,7 @@ import {
   type Role,
 } from "@/src/entities/order";
 import { useI18n, type MessageKey, type Translate } from "@/src/shared/i18n";
-import { OrderPrintStatusBadge } from "@/src/features/receipt-printing";
+import { OrderPrintStatusBadge, ItemReceiptPrintStatus } from "@/src/features/receipt-printing";
 import { OrderDeliveryFeeButton } from "@/src/features/order-management";
 import { OrderPackingChecklist } from "./order-packing-checklist";
 
@@ -250,7 +250,7 @@ function OrderCard({
             {order.items.map((item) => (
               <li key={item.id}>
                 <b>{item.quantity}×</b>
-                <span>{orderItemLabel(item)}</span>
+                <span>{orderItemLabel(item)}<ItemReceiptPrintStatus itemId={item.id} evidence={item.receiptPrint} /></span>
               </li>
             ))}
             {order.gifts.map((gift) => <li key={gift.id}><b>{gift.quantity}×</b><span>{t("kanban.gift", { name: gift.name })}</span></li>)}

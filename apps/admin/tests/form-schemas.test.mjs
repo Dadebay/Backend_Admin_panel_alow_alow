@@ -226,11 +226,19 @@ test("receipt routing forms accept registered printer IDs", () => {
   assert.equal(
     categoryReceiptRouteFormSchema.safeParse({
       receiptPrinterId: "2d807991-e99f-4f17-9b9f-cc2fb7478820",
+      receiptMode: "SEPARATE",
     }).success,
     true,
   );
   assert.equal(
-    categoryReceiptRouteFormSchema.safeParse({ receiptPrinterId: "1.1.1.1" })
+    categoryReceiptRouteFormSchema.safeParse({
+      receiptPrinterId: "",
+      receiptMode: "SOMETIMES",
+    }).success,
+    false,
+  );
+  assert.equal(
+    categoryReceiptRouteFormSchema.safeParse({ receiptPrinterId: "1.1.1.1", receiptMode: "GROUPED" })
       .success,
     false,
   );

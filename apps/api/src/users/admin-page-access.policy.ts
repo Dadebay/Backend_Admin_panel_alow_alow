@@ -9,7 +9,11 @@ export const OPERATIONS_ADMIN_PAGES = ADMIN_PAGES.filter(
 const DEFAULT_PAGES_BY_ROLE: Partial<Record<Role, readonly AdminPage[]>> = {
   [Role.ACCOUNTANT]: [AdminPage.ACCOUNTING],
   [Role.ADMIN]: OPERATIONS_ADMIN_PAGES,
-  [Role.OPERATOR]: [AdminPage.ORDERS, AdminPage.COURIER_MAP],
+  [Role.OPERATOR]: [
+    AdminPage.ORDERS,
+    AdminPage.COURIER_MAP,
+    AdminPage.DRINK_SALES,
+  ],
   [Role.COOK]: [AdminPage.ORDERS],
   [Role.COURIER]: [AdminPage.COURIER_WORKSPACE],
   [Role.SUPER_ADMIN]: ADMIN_PAGES,

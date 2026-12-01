@@ -1,6 +1,7 @@
 import { useI18n, presentationLocale } from "@/src/shared/i18n";
 import { useState } from "react";
 import { orderItemLabel, type Order, type Role } from "@/src/entities/order";
+import { ItemReceiptPrintStatus } from "@/src/features/receipt-printing";
 
 type OrderPackingChecklistProps = {
   order: Order;
@@ -81,7 +82,7 @@ export function OrderPackingChecklist({
             }}
           />
           <span>
-            <b>{item.quantity}×</b> {orderItemLabel(item)}
+            <b>{item.quantity}×</b> {orderItemLabel(item)}<ItemReceiptPrintStatus itemId={item.id} evidence={item.receiptPrint} />
           </span>
         </label>
       ))}

@@ -29,10 +29,22 @@ describe("branch distance", () => {
   });
 
   it.each([
-    [{ latitude: 91, longitude: 0 }, { latitude: 0, longitude: 0 }],
-    [{ latitude: 0, longitude: -181 }, { latitude: 0, longitude: 0 }],
-    [{ latitude: Number.NaN, longitude: 0 }, { latitude: 0, longitude: 0 }],
-    [{ latitude: 0, longitude: 0 }, { latitude: 0, longitude: Infinity }],
+    [
+      { latitude: 91, longitude: 0 },
+      { latitude: 0, longitude: 0 },
+    ],
+    [
+      { latitude: 0, longitude: -181 },
+      { latitude: 0, longitude: 0 },
+    ],
+    [
+      { latitude: Number.NaN, longitude: 0 },
+      { latitude: 0, longitude: 0 },
+    ],
+    [
+      { latitude: 0, longitude: 0 },
+      { latitude: 0, longitude: Infinity },
+    ],
   ])("rejects invalid coordinate pairs", (from, to) => {
     expect(() => distanceBetweenMeters(from, to)).toThrow(RangeError);
   });

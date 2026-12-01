@@ -117,12 +117,13 @@ describe("RoutingService", () => {
   it("aborts a slow provider request", async () => {
     vi.stubGlobal(
       "fetch",
-      vi.fn((_url: URL, init: RequestInit) =>
-        new Promise((_resolve, reject) => {
-          init.signal?.addEventListener("abort", () =>
-            reject(new DOMException("Aborted", "AbortError")),
-          );
-        }),
+      vi.fn(
+        (_url: URL, init: RequestInit) =>
+          new Promise((_resolve, reject) => {
+            init.signal?.addEventListener("abort", () =>
+              reject(new DOMException("Aborted", "AbortError")),
+            );
+          }),
       ),
     );
 

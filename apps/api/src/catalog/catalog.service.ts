@@ -6,7 +6,11 @@ import {
 } from "@nestjs/common";
 import { toApiResponse } from "../common/api-response";
 import type { AuthUser } from "../common/auth.types";
-import { Prisma, ProductPricingType } from "../generated/prisma/client";
+import {
+  CategoryReceiptMode,
+  Prisma,
+  ProductPricingType,
+} from "../generated/prisma/client";
 import { PrismaService } from "../prisma/prisma.service";
 import {
   AddProductImageDto,
@@ -55,6 +59,8 @@ function categoryResponse<
     deletedAt?: Date | null;
     receiptPrinterId: string | null;
     receiptPrinterIp: string | null;
+    receiptMode: CategoryReceiptMode;
+    isDrink: boolean;
     receiptPrinter?: {
       id: string;
       ipAddress: string;
@@ -66,6 +72,8 @@ function categoryResponse<
     receiptPrinterId,
     receiptPrinterIp: legacyReceiptPrinterIp,
     receiptPrinter = null,
+    receiptMode,
+    isDrink,
     ...publicCategory
   } = category;
   void deletedAt;
@@ -73,7 +81,13 @@ function categoryResponse<
   return {
     ...publicCategory,
     ...(includeAdminFields
-      ? { receiptPrinterId, receiptPrinterIp, receiptPrinter }
+      ? {
+          receiptPrinterId,
+          receiptPrinterIp,
+          receiptPrinter,
+          receiptMode,
+          isDrink,
+        }
       : {}),
   };
 }

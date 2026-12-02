@@ -513,3 +513,29 @@ admin image archive and release manifests are retained under
 Private workstation evidence is in `work/scheduled-label-cleanup-20261130/`.
 See `SCHEDULED_LABELS_QA_2026-11-30.md` for validation and the read-only #15
 receipt verification. This release did not reprint or reset any receipt task.
+
+## Current receipt/reporting release — 2026-12-02 09:50
+
+The owner-authorized API/admin release is revision
+`20a931e2e9425ca6a456e0373f9bac93ec69da19`. The current immutable images are
+`alowalow-local-api:files-sha-20a931e2e9425ca6a456e0373f9bac93ec69da19`,
+`alowalow-local-migration:files-sha-20a931e2e9425ca6a456e0373f9bac93ec69da19`
+and `alowalow-local-admin:files-sha-20a931e2e9425ca6a456e0373f9bac93ec69da19`.
+This explicitly authorized workstation fallback used the isolated
+`codex/receipt-item-release-20261201` source branch; automatic CI/CD still uses
+`main`. A 6.73 MiB code delta reconstructed the tested Linux amd64 images from
+existing server layers, with complete filesystem/hash comparisons. No product
+photos or local database were uploaded, and no application compilation ran on
+the VDS.
+
+Four additive migrations were applied after a verified fresh server-side dump.
+All 1,365 orders, 4,014 item rows and 2,298 users remained present. All 22
+December order identities and financial fields matched their pre-switch
+snapshot. The runtime environment hash and six supporting container identities
+were unchanged. API/admin health, public HTTPS and the exact admin index passed
+before atomic `.release.env` promotion; `.release.previous.env` retains API
+`e22097c`, migration `619d184` and admin `b5a5a4a`.
+
+The dump, image assembly records and deployment result remain on the server in
+`/opt/alowalow/production/releases/receipt-20261201`. See
+`RECEIPT_PRODUCTION_RELEASE_2026-12-02.md` for verification and rollback limits.

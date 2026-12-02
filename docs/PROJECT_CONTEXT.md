@@ -2292,7 +2292,7 @@ controller and service belong to `orders`. See `RECEIPT_QUEUE.md` for protocol,
 tests, Windows/Mac releases, upgrade coordination and rollback. Production
 push/deployment was explicitly authorized by the user on 2026-09-04.
 
-## Item-level printer-send reporting — local implementation 2026-12-01
+## Item-level printer-send reporting — deployed 2026-12-02
 
 The standalone agent outcome accepts optional validated copy/item evidence. Nullable
 `OrderItem.receiptPrint` stores compact evidence per main/kitchen copy type in
@@ -2301,7 +2301,13 @@ partial results persist, old agents/orders remain unknown, foreign line IDs
 are ignored and cancellation receipts cannot alter ticks. Admin product lines
 show accessible send/partial/uncertain/failed states and Ashgabat time, refreshed
 through the existing order queries. See `docs/RECEIPT_ITEM_DELIVERY.md` for the
-contract, rollout/rollback and test boundaries. Production deployment is on hold.
+contract, rollout/rollback and test boundaries. The owner-authorized production
+release `20a931e` completed on 2026-12-02 at 09:50 Asia/Ashgabat, including
+category receipt modes and drink-sales reporting. All 1,365 existing orders and
+the identities and financial fields of all 22 December orders were preserved;
+no local database was restored over production. API integration tests passed
+554/554 with no skips; admin tests passed 237/237 with no skips. See
+`RECEIPT_PRODUCTION_RELEASE_2026-12-02.md` for release and verification details.
 
 ## Same-day scheduled delivery — accepted 2026-11-29, amended 2026-11-30
 

@@ -1,8 +1,9 @@
 # Item-level receipt delivery evidence
 
-Local implementation, 2026-12-01. Deployment remains on hold at the owner's
-request. This is delivery of bytes to a printer, never confirmation that paper
-physically came out.
+Implemented 2026-12-01; deployed with the owner's authorization on 2026-12-02
+in release `20a931e`. See `RECEIPT_PRODUCTION_RELEASE_2026-12-02.md` for the
+deployment evidence and retained production-data checks. This is delivery of
+bytes to a printer, never confirmation that paper physically came out.
 
 `POST /api/v1/receipt-agent/tasks/:id/outcome` keeps its existing agent bearer
 token, station header and claim-token checks. It additionally accepts optional

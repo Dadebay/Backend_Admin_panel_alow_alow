@@ -95,4 +95,8 @@ deployment lock and with `--no-deps`; retain the existing schema and never
 restore a dump over subsequently created production orders.
 
 Physical printers and the Windows v13 EXE were not exercised in this release.
+The workstation's separate public-domain request failed during TLS negotiation
+on its current network. The production server's HTTPS ingress probe passed
+using the real hostname and certificate through its loopback ingress; this does
+not verify connectivity from every external network.
 Local API/admin remain running at the owner's request on 4000/5173.

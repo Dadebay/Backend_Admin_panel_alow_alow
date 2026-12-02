@@ -3041,3 +3041,15 @@ All 1,370 existing order identities/financial snapshots, 4,029 item rows and
 2,299 users were preserved; no migration or seed ran. Verified database, media,
 old-image and config backups stay on the production server. See
 `ADMIN_BACKEND_RELEASE_2026-12-02.md` for release and recovery evidence.
+
+## Weekly production recovery copies — 2026-12-02
+
+The owner requested automatic on-server backups. A host systemd timer runs every
+Sunday at 04:00 Asia/Ashgabat, retaining four successful verified weekly copies
+of PostgreSQL, MinIO media, current application images and runtime/release
+configuration. Every dump is restored into a separate temporary database for
+verification; production is never restored or seeded by the backup job.
+It uses deployment locks and never restarts API/admin. Manual/release backups
+are preserved. The first run passed and the timer is enabled. This does not
+configure off-host disaster recovery or external alerts. Operational details:
+`WEEKLY_PRODUCTION_BACKUPS.md`.

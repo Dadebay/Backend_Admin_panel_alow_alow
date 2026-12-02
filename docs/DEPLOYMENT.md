@@ -633,3 +633,20 @@ artifacts remain under `releases/code-20261202-ad027e0/backup/` on the server;
 `.release.previous.env` retains `20a931e`. Roll back the two application images
 only; never restore a dump over newer orders. See
 `ADMIN_BACKEND_RELEASE_2026-12-02.md` for full proof and limitations.
+
+## Weekly backup service installation — 2026-12-02
+
+The owner-authorized host-only installation added `a7-tagam-backup.service` and
+`.timer` from `deploy/systemd/`, with `deploy/production_backup.py` installed
+root-owned under `/usr/local/lib/a7-tagam/`. No application image, migration,
+runtime secret, container or public route was changed. Six focused filesystem/
+failure/retention/lock tests and systemd unit verification passed. A real first
+run then restored its dump into a temporary server database, verified all 2,602
+media objects and current image archives, and removed the restore clone. Eight
+container identities, runtime env and release hashes remained unchanged; both
+API/admin returned 200. The timer was enabled only after that successful proof.
+
+Schedule: Sunday 04:00 Asia/Ashgabat; keep four verified weekly copies. Existing
+manual/release backup folders are untouched. Disable future runs with
+`sudo systemctl disable --now a7-tagam-backup.timer`, preserving all data.
+See `WEEKLY_PRODUCTION_BACKUPS.md` for storage, checks, retries and recovery.

@@ -1,0 +1,11 @@
+[Unit]
+Description=Weekly A7-tagam backup on Sunday at 04:00 Ashgabat time
+
+[Timer]
+OnCalendar=Sun *-*-* 04:00:00 Asia/Ashgabat
+Persistent=true
+AccuracySec=1min
+Unit=a7-tagam-backup.service
+
+[Install]
+WantedBy=timers.target

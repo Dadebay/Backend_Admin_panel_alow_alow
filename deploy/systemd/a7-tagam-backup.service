@@ -1,0 +1,32 @@
+[Unit]
+Description=A7-tagam verified database, media and release backup
+Requires=docker.service
+After=docker.service network-online.target
+Wants=network-online.target
+StartLimitIntervalSec=6h
+StartLimitBurst=3
+
+[Service]
+Type=oneshot
+User=ubuntu
+Group=ubuntu
+SupplementaryGroups=docker
+UMask=0077
+ExecStart=/usr/bin/python3 /usr/local/lib/a7-tagam/production_backup.py --keep 4
+TimeoutStartSec=45min
+TimeoutStopSec=90s
+Restart=on-failure
+RestartSec=15min
+Nice=10
+CPUWeight=10
+IOWeight=10
+IOSchedulingClass=best-effort
+IOSchedulingPriority=7
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict
+ReadWritePaths=/opt/alowalow/production/backups/weekly
+ReadWritePaths=/opt/alowalow/production/.backend-release.lock
+ReadWritePaths=/opt/alowalow/production/.deployment.lock
+

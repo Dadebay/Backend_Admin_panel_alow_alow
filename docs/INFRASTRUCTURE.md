@@ -5,7 +5,7 @@ infrastructure. It records names, responsibilities and recovery procedures,
 never secret values. Update it in the same commit whenever a host, public URL,
 port, service, volume, GitHub setting, registry or deployment branch changes.
 
-Last audited: 2026-11-30 17:18 Asia/Ashgabat (delivery-hour admin release; topology unchanged).
+Last audited: 2026-12-02 Asia/Ashgabat (weekly backup service installed; application topology unchanged).
 
 ## Current answer: production only
 
@@ -557,3 +557,27 @@ old images and runtime/release config are verified under
 `/opt/alowalow/production/releases/code-20261202-ad027e0/backup/`.
 `.release.previous.env` retains the preceding `20a931e` application release.
 See `ADMIN_BACKEND_RELEASE_2026-12-02.md` for checksums and rollback limits.
+
+## Automatic weekly backups — 2026-12-02
+
+The host now runs `a7-tagam-backup.timer` every Sunday at **04:00
+Asia/Ashgabat**, independently of the workstation/SSH. It activates the
+root-installed `/usr/local/lib/a7-tagam/production_backup.py` as `ubuntu`,
+retaining four successfully verified weekly snapshots in private
+`/opt/alowalow/production/backups/weekly/`. Existing manual/release backups are
+outside this rotation. Missed timer occurrences catch up after host startup;
+failed runs retry after 15 minutes, up to three starts within six hours.
+
+The first run `weekly-20261202T085822Z-d049bbea` completed at 13:59:51
+Asia/Ashgabat. Its PostgreSQL dump restored into an isolated temporary database:
+2,299 users, 1,372 orders, 4,034 items and 57 migrations. All 2,602 MinIO objects
+passed size/ETag verification; the current API/admin/migration image archive
+passed config/manifest/layer checks. The clone was removed. All eight container
+IDs, runtime env and release manifest remained unchanged; API/admin returned
+HTTP 200. Timer is enabled/active; next scheduled run is 2026-12-06 04:00
+Asia/Ashgabat.
+
+Snapshots include private runtime/release/Compose configuration. Publication of
+`latest` and retention happen only after verification. These copies remain on
+the same server; encrypted off-host storage and external failure alerting remain
+unconfigured. See `WEEKLY_PRODUCTION_BACKUPS.md` for commands and restore limits.

@@ -3027,3 +3027,17 @@ runtime settings and every non-admin container were preserved, and no database
 or mobile release occurred. The local rating API/Flutter corrections remain
 unpublished. Source snapshot, checks, measured performance, recovery references
 and verification limits are documented in `ADMIN_PRODUCTION_RELEASE_2026-11-30.md`.
+
+## Reviewed admin/backend production release — 2026-12-02
+
+Revision `ad027e0` is live for API/admin as of 12:54 Asia/Ashgabat. This includes
+the reviewed courier ranking, custom-period user statistics, location-address
+map selection, gift management and accounting/report UI changes described above.
+Gift deletion serializes with redemption and duplicate deletion using a
+transactional row lock, preserving used-gift history with 409 conflicts.
+
+All 566 API, 242 admin and 36 browser tests passed with no skipped tests.
+All 1,370 existing order identities/financial snapshots, 4,029 item rows and
+2,299 users were preserved; no migration or seed ran. Verified database, media,
+old-image and config backups stay on the production server. See
+`ADMIN_BACKEND_RELEASE_2026-12-02.md` for release and recovery evidence.

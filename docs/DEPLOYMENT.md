@@ -613,3 +613,23 @@ For an admin rollback, `.release.previous.env` retains API `e22097c` and admin
 No database restore is required. The rollback restores the former range/caption
 presentation while leaving the immediate-printing API behavior intact. Recovery
 records are in the per-release maintenance folder recorded in INFRASTRUCTURE.md.
+
+## Reviewed admin/backend release — 2026-12-02 12:54
+
+The owner explicitly authorized review, full verification, server-side backups
+and production deployment of the pending Claude changes. The established
+workstation fallback published API/admin revision `ad027e0` from
+`codex/production-20261202-claude-review`; CI/CD's `main` branch is unchanged.
+Full-image filesystem comparisons verified the 2.66 MiB compiled-code delta.
+The deployment lock, current-release/runtime guards, fresh database/media/image
+backups and API/admin-only automatic rollback were retained. No migration ran.
+
+The dump passed a restore into a separate temporary database on the server;
+media passed object checksums, and old image blobs/manifests were verified.
+All eight services, public HTTPS, exact admin index and authenticated read-only
+reports passed before atomic release-manifest promotion. All 1,370 existing
+order identities and financial snapshots matched after the switch. Recovery
+artifacts remain under `releases/code-20261202-ad027e0/backup/` on the server;
+`.release.previous.env` retains `20a931e`. Roll back the two application images
+only; never restore a dump over newer orders. See
+`ADMIN_BACKEND_RELEASE_2026-12-02.md` for full proof and limitations.

@@ -539,3 +539,21 @@ before atomic `.release.env` promotion; `.release.previous.env` retains API
 The dump, image assembly records and deployment result remain on the server in
 `/opt/alowalow/production/releases/receipt-20261201`. See
 `RECEIPT_PRODUCTION_RELEASE_2026-12-02.md` for verification and rollback limits.
+
+## Current admin/backend release — 2026-12-02 12:54
+
+The reviewed runtime revision is now `ad027e054732d0a11ef537d17fac50505c9ac9db`,
+from `codex/production-20261202-claude-review`. API/admin use immutable
+`alowalow-local-{api,admin}:files-sha-ad027e054732d0a11ef537d17fac50505c9ac9db`
+images; migration remains at `20a931e`. Automatic CI/CD still uses `main`.
+The established workstation fallback verified a 2.66 MiB code delta and complete
+image filesystems before switching only API/admin. No migration or seed ran.
+All eight services, public HTTPS and read-only feature checks passed.
+
+All 1,370 order identities/financial snapshots and counts of 2,299 users and
+4,029 items were preserved. Runtime env and six supporting containers were
+unchanged. Server-side recovery copies of the database, all 2,602 media objects,
+old images and runtime/release config are verified under
+`/opt/alowalow/production/releases/code-20261202-ad027e0/backup/`.
+`.release.previous.env` retains the preceding `20a931e` application release.
+See `ADMIN_BACKEND_RELEASE_2026-12-02.md` for checksums and rollback limits.

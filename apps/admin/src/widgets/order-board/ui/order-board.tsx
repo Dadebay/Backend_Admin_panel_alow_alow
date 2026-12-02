@@ -587,7 +587,7 @@ export function OrderBoard({
         </div>
       </header>
 
-      <div className="toolbar">
+      <div className="toolbar orders-toolbar">
         <label>
           <span>{i18nText("Период")}</span>
           <select

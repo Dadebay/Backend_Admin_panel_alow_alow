@@ -168,6 +168,8 @@ export class AnalyticsReportsService {
     const { start, end } = analyticsRange(query);
     const rows = await this.prisma.$queryRaw<AnalyticsLocationResponseDto[]>`
       SELECT "deliveryWelayatName" AS welayat, "deliveryEtrapName" AS district,
+        -- Latest order address inside the cell: a readable label for the ~1km point.
+        (array_agg(address ORDER BY "createdAt" DESC, id DESC))[1] AS address,
         -- Fixed 0.01 degree cells (~1km); negative coordinates use floor too.
         (floor(latitude * 100) / 100 + 0.005)::float8 AS "latitudeCenter",
         (floor(longitude * 100) / 100 + 0.005)::float8 AS "longitudeCenter",
@@ -176,7 +178,7 @@ export class AnalyticsReportsService {
         sum("deliveryFee")::float8 AS "orderedDeliveryAmount"
       FROM "Order" WHERE "createdAt" >= ${start} AND "createdAt" < ${end}
         AND status <> 'CANCELLED' AND source = ${query.source}::"OrderSource"
-      GROUP BY 1, 2, 3, 4 ORDER BY orders DESC, welayat NULLS LAST, district NULLS LAST,
+      GROUP BY 1, 2, 4, 5 ORDER BY orders DESC, welayat NULLS LAST, district NULLS LAST,
         "latitudeCenter" NULLS LAST, "longitudeCenter" NULLS LAST
       LIMIT ${query.limit + 1} OFFSET ${(query.page - 1) * query.limit}`;
     return {

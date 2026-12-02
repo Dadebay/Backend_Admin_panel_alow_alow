@@ -56,6 +56,7 @@ export type AnalyticsEventFilterValues = z.infer<
 
 export const analyticsTabs = [
   "overview",
+  "users",
   "products",
   "locations",
   "events",

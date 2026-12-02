@@ -4,6 +4,7 @@ import { orderDeliveryFeeRu } from "./order-delivery-fee.ts";
 import { notificationsRu } from "./notifications.ts";
 import { catalogRu } from "./catalog.ts";
 import { analyticsRu } from "./analytics.ts";
+import { appUsersRu } from "./app-users.ts";
 import { drinkSalesRu } from "./drink-sales.ts";
 import { receiptItemsRu } from "./receipt-items.ts";
 /**
@@ -17,6 +18,7 @@ export const ru = {
   ...notificationsRu,
   ...catalogRu,
   ...analyticsRu,
+  ...appUsersRu,
   ...drinkSalesRu,
   ...receiptItemsRu,
   "lang.label": "Язык интерфейса",
@@ -147,6 +149,8 @@ export const ru = {
   "d.modeKm": "По километрам",
   "d.modeKmHint":
     "Цена зависит от расстояния по прямой от ближайшего филиала до клиента. Минимум 15 TMT; итог округляется: 16 → 15, 17 → 20.",
+  "d.pageTitle": "Тарифы доставки",
+  "d.pageSubtitle": "Цена считается по расстоянию до ближайшего филиала. Ниже — цена за километр, цена для дальних расстояний и проверка на примере.",
   "d.kmSection": "Цена за километр",
   "d.kmSectionHint":
     "Эта цена действует с первого километра. Днём или ночью — зависит от времени заказа (ночной тариф включается ниже).",
@@ -172,6 +176,8 @@ export const ru = {
   "d.mapNoBranches": "Нет активных филиалов с координатами — добавьте филиал, чтобы проверять цену по карте.",
   "d.mapPick": "Нажмите на карту, чтобы выбрать адрес клиента.",
   "d.mapNearest": "Ближайший филиал",
+  "d.mapAddress": "Адрес точки",
+  "d.mapAddressUnknown": "Адрес не найден",
   "d.mapDistance": "Расстояние по прямой",
   "d.mapKm": "{km} км",
   "d.mapPrice": "Цена доставки",

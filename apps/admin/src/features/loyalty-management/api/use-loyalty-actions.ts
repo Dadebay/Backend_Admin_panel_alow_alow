@@ -15,6 +15,10 @@ export function useLoyaltyActions() {
     mutationFn: ({ id, body }: { id: string; body: UpdateGift }) => authorizedRequest<Gift>(`/loyalty/admin/gifts/${id}`, { method: "PATCH", body: JSON.stringify(body) }),
     onSuccess: refresh,
   });
+  const deleteGift = useMutation({
+    mutationFn: (id: string) => authorizedRequest<void>(`/loyalty/admin/gifts/${id}`, { method: "DELETE" }),
+    onSuccess: refresh,
+  });
   const uploadImage = useMutation({
     mutationFn: (file: File) => {
       const body = new FormData();
@@ -22,5 +26,5 @@ export function useLoyaltyActions() {
       return authorizedRequest<MediaUpload>("/media/images", { method: "POST", body });
     },
   });
-  return { createGift, updateGift, uploadImage };
+  return { createGift, updateGift, deleteGift, uploadImage };
 }

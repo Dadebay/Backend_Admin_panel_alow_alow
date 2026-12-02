@@ -3,7 +3,8 @@ import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useAccountingShifts } from "@/src/entities/accounting";
+import { useIsFetching, useQueryClient } from "@tanstack/react-query";
+import { accountingQueryKeys, useAccountingShifts } from "@/src/entities/accounting";
 import { useSession } from "@/src/shared/auth";
 import { FormFieldError } from "@/src/shared/forms";
 import {
@@ -21,9 +22,6 @@ const sections = [
   ["orders", "Заказы"],
   ["shifts", "Выручка за день"],
   ["overview", "Графики"],
-  ["audit", "Кто что сделал"],
-  ["in", "Принято с прошлого дня"],
-  ["out", "Перешло на следующий день"],
 ] as const;
 const dateLabel = (date: string) =>
   new Intl.DateTimeFormat(presentationLocale(), {
@@ -61,7 +59,7 @@ export function AccountingDashboard() {
   const view = canInspect
     ? sections.some(([key]) => key === params.get("inspection"))
       ? params.get("inspection")!
-      : "orders"
+      : "shifts"
     : "shifts";
   const shiftKey = params.get("shift") ?? "";
   const isSingleDay = range.fromDate === range.toDate;
@@ -69,6 +67,8 @@ export function AccountingDashboard() {
     .toISOString()
     .slice(0, 10);
   const shifts = useAccountingShifts(range.fromDate, range.toDate);
+  const queryClient = useQueryClient();
+  const isRefreshing = useIsFetching({ queryKey: accountingQueryKeys.all }) > 0;
   const monthForm = useForm<{ month: string }>({
     resolver: zodResolver(accountingMonthSchema),
     values: { month: range.fromDate.slice(0, 7) },
@@ -135,7 +135,7 @@ export function AccountingDashboard() {
       <header className="accounting-page-head">
         <div className="accounting-page-title">
           <h1>{view === "shifts" ? t("cash.title") : i18nText("Бухгалтерия")}</h1>
-          <p>{view === "shifts" ? t("cash.foodOnly") : i18nText("Каждый заказ, участники и движение денег")}</p>
+          {view === "shifts" && <p>{t("cash.foodOnly")}</p>}
         </div>
         <div
           className="accounting-actions"
@@ -228,9 +228,29 @@ export function AccountingDashboard() {
                 {i18nText("Показать")}</button>
             </form>
           </details>
+          <button
+            type="button"
+            className="accounting-refresh"
+            data-testid="cash-refresh"
+            disabled={isRefreshing}
+            onClick={() =>
+              void queryClient.invalidateQueries({ queryKey: accountingQueryKeys.all })
+            }
+          >
+            <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+              <path
+                d="M16 6v4h-4M4 14v-4h4M5 6a6 6 0 0 1 10-1l1 2M4 13l1 2a6 6 0 0 0 10-1"
+                stroke="currentColor"
+                strokeWidth="1.4"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+            <span>{t("cash.refresh")}</span>
+          </button>
           {canInspect && view !== "shifts" && (
             <label className="accounting-shift-filter">
-              <span className="accounting-field-label">{i18nText("Период проверки")}</span>
+              <span className="accounting-field-label visually-hidden">{i18nText("Период проверки")}</span>
               <select
                 data-testid="inspection-shift"
                 value={shiftKey}
@@ -276,7 +296,7 @@ export function AccountingDashboard() {
           className="accounting-workspace-nav"
           aria-label={i18nText("Разделы бухгалтерии")}
         >
-          {sections.map(([key, label]) => (
+          {sections.filter(([key]) => key !== "orders").map(([key, label]) => (
             <button
               key={key}
               type="button"

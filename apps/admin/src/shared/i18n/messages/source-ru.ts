@@ -105,6 +105,7 @@ export const sourceRu: Record<string, string> = {
   "Recipe not found for product": "Рецепт не найден для продукта",
   "Recipe contains an unknown or inactive ingredient": "Рецепт содержит неизвестный или неактивный ингредиент.",
   "At least one gift field is required": "Требуется хотя бы одно поле для подарка.",
+  "Gift is already in orders; hide it instead of deleting": "Подарок уже есть в заказах: скройте его вместо удаления",
   "Gift not found": "Подарок не найден",
   "Gift changed; reload and try again": "Подарок изменен; перезагрузи и попробуй еще раз",
   "Choose at most ten different gifts": "Выберите не более десяти разных подарков",

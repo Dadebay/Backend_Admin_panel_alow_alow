@@ -172,6 +172,7 @@ async function setup(page: Page, role = "SUPER_ADMIN") {
               {
                 welayat: "Ahal",
                 district: "Kopetdag",
+                address: "Kopetdag test address",
                 latitudeCenter: 37.875,
                 longitudeCenter: 58.315,
                 orders: 80,
@@ -300,7 +301,7 @@ test("owner explores reports, server pagination, cache and localized filters", a
     "Kopetdag",
   );
   await expect(page.getByTestId("analytics-locations")).toContainText(
-    "37.875, 58.315",
+    "Kopetdag test address",
   );
   await page.getByTestId("analytics-tab-events").click();
   await expect(page.getByTestId("analytics-events")).toContainText("Misafir");
@@ -374,7 +375,7 @@ test("owner explores reports, server pagination, cache and localized filters", a
   expect(state.errors).toEqual([]);
 });
 
-test("owner sees safe errors, retry, empty telemetry and URL validation", async ({
+test("owner sees safe errors, retries and authoritative orders without telemetry", async ({
   page,
 }) => {
   const state = await setup(page);
@@ -393,7 +394,7 @@ test("owner sees safe errors, retry, empty telemetry and URL validation", async 
   state.setEmpty();
   await page.getByRole("button", { name: "Tekrar dene" }).click();
   await expect(page.getByTestId("analytics-overview")).toContainText(
-    "Henüz hareket alınmadı",
+    "12.000",
   );
   await page.goto("/analytics?fromDate=2026-02-30&toDate=2026-02-01");
   await expect(page.getByRole("alert")).toContainText("Geçerli tarihleri");

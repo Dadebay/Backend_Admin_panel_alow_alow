@@ -154,7 +154,7 @@ alowalow/
 │   │   │   └── seed.ts
 │   │   ├── src/
 │   │   │   ├── auth/      # OTP, JWT, refresh, Android pull SMS gateway
-│   │   │   ├── analytics/  # durable customer interaction ingestion and owner demand reports
+│   │   │   ├── analytics/  # durable customer interactions and owner demand/user reports
 │   │   │   ├── accounting/ # Ashgabat calendar days, cash handoffs, reports
 │   │   │   ├── inventory/ # stock items, recipes, lot/location documents, order reservations and audit
 │   │   │   ├── users/     # staff, customer addresses and admin page-access policy
@@ -2897,6 +2897,74 @@ events distinguish guests/accounts and occurrence/receipt times with expandable
 identifiers. Creation cohorts are not presented as received cash or attributed
 purchase conversion. No order, account, payment or workflow mutation is added.
 See CUSTOMER_ANALYTICS.md and ADMIN_ANALYTICS_QA.md.
+
+## Owner app-user statistics — 2026-12-02
+
+At the owner's request, the existing `/analytics` tab bar includes `users`:
+total registered customer accounts, Android/iOS/unknown breakdown, and active
+today / last 7 / last 30 calendar days. This is a current snapshot, independent
+of the historical report's date/source filters; those controls are hidden for
+this tab. `GET /analytics/users` retains the fixed SUPER_ADMIN-only analytics
+policy in both controller/service and UI; no assignable page grant is added.
+
+Registered means a non-deleted CUSTOMER account with a successful login
+(`lastLoginAt` present). Staff, guests and assisted-only phone-order accounts
+are excluded. One account appears once, assigned to its latest known mobile
+platform from customer mobile events, device registrations or verified OTP
+metadata. Missing platform remains unknown, never guessed. Activity is the
+latest login, mobile event or device-registration observation; disabled accounts
+remain in registered totals but cannot be active. Periods include today in
+Asia/Ashgabat, with 7/30-day starts six/twenty-nine local midnights earlier.
+Future-dated signals are excluded. These counts do not claim store downloads,
+unique physical people across accounts, or guaranteed online presence.
+
+The existing mobile APP_OPEN/resume, interaction, OTP metadata and push-device
+registration paths supply the data; no new mobile dependency, permission or
+heartbeat is introduced. Older app versions may have incomplete coverage.
+PostgreSQL computes aggregate counts without returning customer identities or
+loading event histories into the API. The account-scoped query is mounted only
+on the users tab, abortable, stale after 15 seconds and refreshed every 30
+seconds while visible; manual refresh and window focus recover newer data.
+Historical analytics tabs retain their existing non-polling behavior.
+The owner asked for a minimal statistics screen: headings, numbers, platform
+rows and the update time, without subtitle paragraphs or card footnotes.
+Metric definitions and missing-platform guidance remain in tooltips/docs.
+See `CUSTOMER_ANALYTICS.md` for the contract and counting rules.
+
+## Admin reporting/catalog amendments — reviewed 2026-12-02
+
+The owner requested review and production publication of the latest admin/API
+changes, with a retained production backup. Courier-map navigation now includes
+a delivered-order ranking: `GET /tracking/courier-stats` uses the existing
+COURIER_MAP page permission for OPERATOR/ADMIN (and SUPER_ADMIN inheritance),
+Ashgabat delivered-at dates, and DELIVERED/CASH_RETURNED/RECONCILED orders.
+Reported delivery fees are handled delivery revenue, not a courier payout.
+Date ranges are validated and limited to 3650 calendar days.
+
+Gift catalog actions now include view/edit dialogs and audited deletion of
+unused gifts. Existing order gifts prohibit deletion with 409; use visibility
+instead. The transaction locks the gift row before checking order references,
+serializing against stock reservation and duplicate deletes. Historical order
+snapshots, gift redemption, delivered-only loyalty credit and balances retain
+their existing policy.
+
+The users tab adds month/six-month/year/two-year and custom-from-date controls.
+`GET /analytics/users?fromDate=YYYY-MM-DD` optionally adds periodStart and
+activeInPeriod, through now; omitting the parameter keeps the original response
+shape. Owner authorization, unknown-platform handling and visible-only polling
+remain unchanged. Location reports add the most recent address per approximate
+1km cell; map selection retains a clicked list row beyond the initial 100 cells.
+This remains owner-only order data, not exact device-location tracking.
+
+The simplified admin delivery editor has one kilometer price and mirrors it to
+night fields on an explicit versioned save; saving also enables kilometer
+pricing, since the mode selector is intentionally hidden. Legacy API pricing
+modes/night settings remain supported for existing clients. Production was
+read-only verified as already using equal day/night rates for every tier with
+night tariff disabled; deployment itself does not mutate those settings.
+New report date/time forms use the existing React Hook Form/Zod validation.
+Accounting defaults to daily cash, with charts and order-detail/history drilldown;
+retired standalone audit/carryover navigation does not remove backend records.
 
 ## Owner OTP inspection and login journal — 2026-11-29
 

@@ -7,37 +7,39 @@ import { AsyncPanel } from "@/src/shared/ui";
 import { DailyChart } from "./inspection-daily-chart";
 import { inspectionMoney } from "../model/inspection";
 
-function Ranking({
+function TopDishes({
   title,
   rows,
-  money = false,
 }: {
   title: string;
-  rows: { name: string; count: number; foodAmount?: number }[];
-  money?: boolean;
+  rows: { name: string; count: number }[];
 }) {
   const { translateMessage: i18nText } = useI18n();
   const max = Math.max(1, ...rows.map((row) => row.count));
+  const total = rows.reduce((sum, row) => sum + row.count, 0);
   return (
-    <section className="inspection-chart">
-      <h3>{i18nText(title)}</h3>
+    <section className="top-dishes" data-testid="inspection-top-dishes">
+      <header>
+        <h3>{i18nText(title)}</h3>
+        {total > 0 && <span>{total}</span>}
+      </header>
       {!rows.length && <p>{i18nText("Нет данных за период.")}</p>}
       <ol>
         {rows.map((row, index) => (
           <li key={`${row.name}-${index}`}>
-            <div>
-              <span>{row.name}</span>
-              <strong>{row.count}</strong>
-            </div>
+            <span className="top-dishes-rank" aria-hidden="true">
+              {index + 1}
+            </span>
+            <span className="top-dishes-name" title={row.name}>
+              {row.name}
+            </span>
+            <strong>{row.count}</strong>
             <meter
               min={0}
               max={max}
               value={row.count}
               aria-label={`${row.name}: ${row.count}`}
             />
-            {money && (
-              <small>{i18nText("Еда:")}{inspectionMoney(row.foodAmount ?? 0)}</small>
-            )}
           </li>
         ))}
       </ol>
@@ -117,36 +119,13 @@ export function InspectionOverviewPanel({
           </AsyncPanel>
         )}
       </div>
-      <p className="muted-text">
-        {i18nText("Заказы — по дате создания. Деньги — по фактическому возврату, без доставки. Для просмотра заказов выберите день под графиком.")}</p>
-      <div className="inspection-chart-grid">
-        <Ranking title={i18nText("Районы доставки")} rows={data.districts} money />
-        <Ranking title={i18nText("Филиалы приготовления")} rows={data.branches} money />
-        <Ranking
-          title={i18nText("Заказывают чаще")}
-          rows={data.mostOrderedProducts.map((item) => ({
-            name: item.name,
-            count: item.quantity,
-          }))}
-        />
-        <Ranking
-          title={i18nText("Заказывают реже")}
-          rows={data.leastOrderedProducts.map((item) => ({
-            name: item.name,
-            count: item.quantity,
-          }))}
-        />
-        <Ranking
-          title={i18nText("Причины отмен заказов периода")}
-          rows={data.cancellationReasons}
-          money
-        />
-      </div>
-      <p className="muted-text">
-        {i18nText("За период:")}{summary.editEvents} {i18nText("редактирований и")}{" "}
-        {summary.cancellationEvents} {i18nText("действий отмены.")}</p>
-      <p className="muted-text">
-        {i18nText("Популярность — количество порций в неотменённых заказах. В «реже» входят блюда, которые хотя бы раз заказали за период. Переименование блюда сохраняется отдельной исторической строкой.")}</p>
+      <TopDishes
+        title={i18nText("Заказывают чаще")}
+        rows={data.mostOrderedProducts.map((item) => ({
+          name: item.name,
+          count: item.quantity,
+        }))}
+      />
     </div>
   );
 }

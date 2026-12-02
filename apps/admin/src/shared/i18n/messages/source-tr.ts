@@ -2053,6 +2053,7 @@ export const sourceTr: Record<string, string> = {
   "Укажите филиал заказа перед резервированием ингредиентов.": "Malzemeleri ayırmadan önce sipariş şubenizi belirtin.",
   "Ключ операции уже использован с другими данными. Обновите склад.": "İşlem anahtarı zaten diğer verilerle kullanılmış. Deponuzu güncelleyin.",
   "At least one gift field is required": "En az bir hediye alanı gereklidir",
+  "Gift is already in orders; hide it instead of deleting": "Hediye zaten siparişlerde var: silmek yerine gizleyin",
   "Gift not found": "Hediye bulunamadı",
   "Gift changed; reload and try again": "Hediye değişti; yeniden yükleyin ve tekrar deneyin",
   "Choose at most ten different gifts": "En fazla on farklı hediye seçin",

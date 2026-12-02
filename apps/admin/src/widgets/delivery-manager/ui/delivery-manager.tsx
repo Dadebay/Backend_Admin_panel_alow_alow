@@ -41,10 +41,9 @@ import {
 } from "../model/delivery-zone-editor";
 
 import { NightDeliverySchedule } from "./night-delivery-schedule";
-import { DistancePriceTiers } from "./distance-price-tiers";
 import { DistanceMapTest } from "./distance-map-test";
+import { DistancePriceTiers } from "./distance-price-tiers";
 import {
-  DistanceFeeCalculator,
   DistanceTariffTimeline,
 } from "./distance-fee-calculator";
 
@@ -109,8 +108,16 @@ export function DeliveryManager() {
   });
   const distancePricing = useWatch({ control: settingsControl, name: "distancePricingEnabled" });
   const draftDayRate = useWatch({ control: settingsControl, name: "dayPricePerKilometer" });
-  const draftNightRate = useWatch({ control: settingsControl, name: "nightPricePerKilometer" });
   const draftTiers = useWatch({ control: settingsControl, name: "distancePriceTiers" });
+  // There is no separate night price: previews always use the day price.
+  const dayOnlyTiers = useMemo(
+    () =>
+      (draftTiers ?? []).map((tier) => ({
+        ...tier,
+        nightPricePerKilometer: tier.dayPricePerKilometer,
+      })),
+    [draftTiers],
+  );
   const {
     register: registerWelayat,
     handleSubmit: handleWelayatSubmit,
@@ -637,7 +644,15 @@ export function DeliveryManager() {
 
   async function saveSettings(values: DeliverySettingsFormValues) {
     try {
-      await actions.updateSettings.mutateAsync(values);
+      await actions.updateSettings.mutateAsync({
+        ...values,
+        distancePricingEnabled: true,
+        nightPricePerKilometer: values.dayPricePerKilometer,
+        distancePriceTiers: values.distancePriceTiers.map((tier) => ({
+          ...tier,
+          nightPricePerKilometer: tier.dayPricePerKilometer,
+        })),
+      });
       resetSettings(getSettingsValues());
     } catch {
       /* The mutation error is displayed above the form. */
@@ -750,18 +765,16 @@ export function DeliveryManager() {
         </div>
       )}
 
+      <header className="delivery-page-head" data-testid="delivery-page-head">
+        <h1>{t("d.pageTitle")}</h1>
+      </header>
+
       <form
         className="editor-card delivery-settings-card"
         data-testid="delivery-settings-form"
         noValidate
         onSubmit={handleSettingsSubmit(saveSettings)}
       >
-        <div className="editor-title">
-          <div>
-            <h2>{t("d.title")}</h2>
-            <p>{t("d.subtitle")}</p>
-          </div>
-        </div>
         <Controller
           name="distancePricingEnabled"
           control={settingsControl}
@@ -773,20 +786,6 @@ export function DeliveryManager() {
                   type="radio"
                   name={field.name}
                   ref={field.ref}
-                  onBlur={field.onBlur}
-                  data-testid="delivery-area-pricing-enabled"
-                  checked={!field.value}
-                  onChange={() => field.onChange(false)}
-                />
-                <span>
-                  <strong>{t("d.modeArea")}</strong>
-                  <small>{t("d.modeAreaHint")}</small>
-                </span>
-              </label>
-              <label className="delivery-map-pricing-toggle">
-                <input
-                  type="radio"
-                  name={field.name}
                   onBlur={field.onBlur}
                   data-testid="delivery-distance-pricing-enabled"
                   checked={field.value}
@@ -807,10 +806,9 @@ export function DeliveryManager() {
           <div className="delivery-km-main">
             <div>
               <h3>{t("d.kmSection")}</h3>
-              <p className="delivery-help">{t("d.kmSectionHint")}</p>
             </div>
         <div className="form-grid delivery-price-grid">
-            <label>
+            <label className="delivery-rate-card is-day">
               <span>{t("d.dayPrice")}</span>
               <input
                 data-testid="delivery-day-price-per-km"
@@ -820,18 +818,6 @@ export function DeliveryManager() {
               />
               <FormFieldError
                 message={i18nText(settingsErrors.dayPricePerKilometer?.message)}
-              />
-            </label>
-            <label>
-              <span>{t("d.nightPrice")}</span>
-              <input
-                data-testid="delivery-night-price-per-km"
-                {...registerSettings("nightPricePerKilometer")}
-                inputMode="decimal"
-                aria-invalid={Boolean(settingsErrors.nightPricePerKilometer)}
-              />
-              <FormFieldError
-                message={i18nText(settingsErrors.nightPricePerKilometer?.message)}
               />
             </label>
           </div>
@@ -847,23 +833,15 @@ export function DeliveryManager() {
           />
             <DistanceTariffTimeline
               dayRate={draftDayRate}
-              nightRate={draftNightRate}
-              tiers={draftTiers}
+              nightRate={draftDayRate}
+              tiers={dayOnlyTiers}
             />
           </div>
-          <aside className="delivery-km-aside">
-            <DistanceFeeCalculator
-              dayRate={draftDayRate}
-              nightRate={draftNightRate}
-              tiers={draftTiers}
-              active={distancePricing}
-            />
-          </aside>
         </div>
         <DistanceMapTest
           dayRate={draftDayRate}
-          nightRate={draftNightRate}
-          tiers={draftTiers}
+          nightRate={draftDayRate}
+          tiers={dayOnlyTiers}
         />
         <div
           className={`delivery-settings-actions${settingsDirty ? " is-dirty" : ""}`}

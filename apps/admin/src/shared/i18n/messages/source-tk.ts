@@ -2053,6 +2053,7 @@ export const sourceTk: Record<string, string> = {
   "Укажите филиал заказа перед резервированием ингредиентов.": "Düzüm böleklerini ätiýaçda goýmazdan öň sargydyň şahamçasyny görkeziň.",
   "Ключ операции уже использован с другими данными. Обновите склад.": "Amalyň açary eýýäm başga maglumatlar bilen ulanyldy. Ammaryň maglumatlaryny täzeläň.",
   "At least one gift field is required": "Sowgadyň azyndan bir meýdanyny dolduryň",
+  "Gift is already in orders; hide it instead of deleting": "Sowgat eýýäm sargytlarda bar: pozmaň, gizläň",
   "Gift not found": "Sowgat tapylmady",
   "Gift changed; reload and try again": "Sowgadyň maglumatlary üýtgedi. Maglumatlary täzeläň we täzeden synanyşyň",
   "Choose at most ten different gifts": "Iň köp 10 dürli sowgat saýlap bolýar",

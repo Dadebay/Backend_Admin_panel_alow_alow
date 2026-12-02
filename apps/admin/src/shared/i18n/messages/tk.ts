@@ -4,6 +4,7 @@ import { orderDeliveryFeeTk } from "./order-delivery-fee.ts";
 import { notificationsTk } from "./notifications.ts";
 import { catalogTk } from "./catalog.ts";
 import { analyticsTk } from "./analytics.ts";
+import { appUsersTk } from "./app-users.ts";
 import { drinkSalesTk } from "./drink-sales.ts";
 import { receiptItemsTk } from "./receipt-items.ts";
 import type { MessageKey } from "./ru";
@@ -15,6 +16,7 @@ export const tk = {
   ...notificationsTk,
   ...catalogTk,
   ...analyticsTk,
+  ...appUsersTk,
   ...drinkSalesTk,
   ...receiptItemsTk,
   "lang.label": "Interfeýsiň dili",
@@ -131,6 +133,8 @@ export const tk = {
   "d.modeAreaHint": "Her köçe ýa-da etrap üçin aşakdaky sanawda ýa-da kartadaky nyrh çäginde bellenen baha ulanylýar.",
   "d.modeKm": "Kilometr boýunça",
   "d.modeKmHint": "Baha iň ýakyn şahamçadan müşderä çenli göni aralyga bagly. Iň az töleg 15 TMT. Jemleýji baha tegeleklenýär: 16 → 15, 17 → 20.",
+  "d.pageTitle": "Eltip bermegiň nyrhlary",
+  "d.pageSubtitle": "Baha iň ýakyn şahamçadan aralyk boýunça hasaplanýar. Aşakda: kilometr bahasy, uzak aralyklar üçin baha we barlag.",
   "d.kmSection": "Bir kilometriň bahasy",
   "d.kmSectionHint": "Bu baha ilkinji kilometrden başlap ulanylýar. Gündizki ýa-da gijeki nyrh sargyt wagtyna bagly. Gijeki nyrhy aşakda açyp bilersiňiz.",
   "d.dayPrice": "1 km üçin gündizki baha, TMT",
@@ -151,6 +155,8 @@ export const tk = {
   "d.mapNoBranches": "Koordinatlary girizilen işjeň şahamça ýok. Karta boýunça bahany barlamak üçin şahamça goşuň.",
   "d.mapPick": "Müşderiniň salgysyny saýlamak üçin karta basyň.",
   "d.mapNearest": "Iň ýakyn şahamça",
+  "d.mapAddress": "Nokadyň salgysy",
+  "d.mapAddressUnknown": "Salgy tapylmady",
   "d.mapDistance": "Göni aralyk",
   "d.mapKm": "{km} km",
   "d.mapPrice": "Eltip beriş tölegi",

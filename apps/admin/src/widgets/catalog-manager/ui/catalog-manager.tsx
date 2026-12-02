@@ -48,6 +48,7 @@ import { CATALOG_PRODUCT_PAGE_SIZE } from "../model/catalog-pagination";
 import { useDebouncedCatalogSearch } from "../model/use-debounced-catalog-search";
 import { CatalogPagination } from "./catalog-pagination";
 import { CafeCatalogSection } from "./cafe-catalog-section";
+import { useAdminGifts } from "@/src/entities/loyalty";
 import { CategoryReceiptRoutes } from "./category-receipt-routes";
 import { ProductReceiptRoute } from "./product-receipt-route";
 import { ReceiptPrinterRegistry } from "./receipt-printer-registry";
@@ -704,6 +705,7 @@ export function CatalogManager() {
         receiptPrintSettings.error,
     );
 
+  const gifts = useAdminGifts();
   const catalogTabs: { id: CatalogTab; label: string; count: number }[] = [
     {
       id: "cafes",
@@ -717,7 +719,7 @@ export function CatalogManager() {
     },
     { id: "products", label: t("catalogView.products"), count: totalProductCount },
     ...(["ADMIN", "SUPER_ADMIN"].includes(session?.user.role ?? "")
-      ? [{ id: "gifts" as const, label: t("catalogView.gifts"), count: 0 }]
+      ? [{ id: "gifts" as const, label: t("catalogView.gifts"), count: gifts.data?.length ?? 0 }]
       : []),
     {
       id: "printers",

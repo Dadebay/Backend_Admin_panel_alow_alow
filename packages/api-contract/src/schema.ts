@@ -1564,6 +1564,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/tracking/courier-stats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Rank couriers by orders delivered in a period with delivery fees and food amount (read only) */
+        get: operations["TrackingController_courierStatsReport_v1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/tracking/orders/{orderId}/courier-location": {
         parameters: {
             query?: never;
@@ -1999,7 +2016,7 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        delete?: never;
+        delete: operations["LoyaltyController_deleteGift_v1"];
         options?: never;
         head?: never;
         patch: operations["LoyaltyController_updateGift_v1"];
@@ -2507,6 +2524,26 @@ export interface paths {
         put?: never;
         /** Persist client observations for the current active authenticated user */
         post: operations["AnalyticsController_ingest_v1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/analytics/users": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Owner: distinct registered customers and mobile activity by last known platform
+         * @description Excludes deleted, staff and assisted-only accounts. Each person has one last-known Android/iOS/unknown platform. Activity uses verified login, mobile events or device registration; disabled accounts cannot be active. Today and the last 7/30 calendar days use Asia/Ashgabat. These are accounts, not downloads or guaranteed online presence.
+         */
+        get: operations["AnalyticsController_usersSnapshot_v1"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -4891,6 +4928,28 @@ export interface components {
             branches: components["schemas"]["DispatchBranchDto"][];
             couriers: components["schemas"]["DispatchCourierDto"][];
         };
+        CourierStatsRowDto: {
+            /** Format: uuid */
+            courierId: string;
+            firstName: string | null;
+            lastName: string | null;
+            phone: string;
+            /** @description Orders delivered in the period */
+            orders: number;
+            /** @description Delivery fees (eltip beriş tölegi) of those orders */
+            deliveryAmount: number;
+            /** @description Food amount (order total minus delivery) of those orders */
+            foodAmount: number;
+        };
+        CourierStatsResponseDto: {
+            /** @example 2026-12-01 */
+            fromDate: string;
+            /** @example 2026-12-02 */
+            toDate: string;
+            couriers: components["schemas"]["CourierStatsRowDto"][];
+            totalOrders: number;
+            totalDeliveryAmount: number;
+        };
         DispatchLiveEventDto: {
             /** @enum {string} */
             type: "courier.location" | "heartbeat";
@@ -5968,6 +6027,42 @@ export interface components {
             inserted: number;
             duplicates: number;
         };
+        AppUserCountsDto: {
+            registered: number;
+            activeToday: number;
+            active7Days: number;
+            active30Days: number;
+            /** @description Active since fromDate; present only when fromDate is requested */
+            activeInPeriod?: number;
+        };
+        AppUserPlatformDto: {
+            registered: number;
+            activeToday: number;
+            active7Days: number;
+            active30Days: number;
+            /** @description Active since fromDate; present only when fromDate is requested */
+            activeInPeriod?: number;
+            /** @enum {string} */
+            platform: "ANDROID" | "IOS" | "UNKNOWN";
+        };
+        AppUsersResponseDto: {
+            /** Format: date-time */
+            asOf: string;
+            timeZone: string;
+            /** Format: date-time */
+            todayStart: string;
+            /** Format: date-time */
+            last7DaysStart: string;
+            /** Format: date-time */
+            last30DaysStart: string;
+            /**
+             * Format: date-time
+             * @description Start of the requested fromDate
+             */
+            periodStart?: string;
+            totals: components["schemas"]["AppUserCountsDto"];
+            platforms: components["schemas"]["AppUserPlatformDto"][];
+        };
         AnalyticsEngagementResponseDto: {
             events: number;
             installations: number;
@@ -6056,6 +6151,8 @@ export interface components {
         AnalyticsLocationResponseDto: {
             welayat: string | null;
             district: string | null;
+            /** @description Address of the latest order inside this ~1 km cell */
+            address: string;
             latitudeCenter: number | null;
             longitudeCenter: number | null;
             orders: number;
@@ -8624,6 +8721,30 @@ export interface operations {
             };
         };
     };
+    TrackingController_courierStatsReport_v1: {
+        parameters: {
+            query?: {
+                /** @description First Asia/Ashgabat day; defaults to today */
+                fromDate?: string;
+                /** @description Last Asia/Ashgabat day (inclusive); defaults to fromDate or today */
+                toDate?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CourierStatsResponseDto"];
+                };
+            };
+        };
+    };
     TrackingController_customerCourierLocation_v1: {
         parameters: {
             query?: never;
@@ -9216,6 +9337,26 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["GiftResponseDto"];
                 };
+            };
+        };
+    };
+    LoyaltyController_deleteGift_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted. 409 when the gift is already in an order: hide it instead. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -10081,6 +10222,28 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AnalyticsAcceptedResponseDto"];
+                };
+            };
+        };
+    };
+    AnalyticsController_usersSnapshot_v1: {
+        parameters: {
+            query?: {
+                /** @description Asia/Ashgabat calendar day. When set, the response adds activeInPeriod: accounts active since the start of that day. */
+                fromDate?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AppUsersResponseDto"];
                 };
             };
         };

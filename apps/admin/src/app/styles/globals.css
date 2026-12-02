@@ -11721,8 +11721,8 @@ button:disabled {
 /* ---- Map test: pick an address, see distance and price ---- */
 .delivery-map-test { display: grid; gap: 12px; padding: 16px; border: 1px solid var(--line); border-radius: 14px; }
 .delivery-map-test h3 { margin: 0; font-size: 17px; }
-.delivery-map-test-grid { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(280px, 1fr); gap: 16px; align-items: start; }
-.distance-test-map { position: relative; z-index: 0; isolation: isolate; min-height: 340px; height: 100%; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+.delivery-map-test-grid { display: grid; grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr); gap: 16px; align-items: start; }
+.distance-test-map { position: relative; z-index: 0; isolation: isolate; min-height: 340px; height: 480px; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
 .distance-test-map .leaflet-container { width: 100%; height: 100%; min-height: 340px; cursor: crosshair; }
 .distance-test-pin span { display: block; width: 18px; height: 18px; border-radius: 50%; border: 3px solid var(--brand-cream); box-shadow: 0 1px 4px rgb(0 0 0 / 0.4); }
 .distance-test-pin--branch span { background: var(--brand-navy); }
@@ -11738,6 +11738,7 @@ button:disabled {
 .delivery-map-test-advice { display: grid; gap: 4px; padding: 12px; border-radius: 10px; background: color-mix(in srgb, var(--brand-orange) 10%, var(--surface)); border-left: 3px solid var(--brand-orange); font-size: 14px; line-height: 1.5; }
 .delivery-map-test-advice p { margin: 0; }
 @media (max-width: 1100px) { .delivery-map-test-grid { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 760px) { .distance-test-map { height: 400px; } }
 
 
 /* Keep navigation labels on one line while retaining their full accessible names. */
@@ -11850,3 +11851,408 @@ button:disabled {
 .order-delivery-window small { color: var(--muted); font-size: 0.78rem; }
 .assisted-schedule-field { display: grid; gap: 0.5rem; grid-column: 1 / -1; }
 .assisted-schedule-field small { font-size: 0.8rem; font-weight: 400; }
+
+/* Sidebar bottom: language switcher + collapse button share one row that spans
+   the same width as the nav buttons, with room between the last nav item and it. */
+.main-nav {
+  padding-bottom: 14px;
+}
+.sidebar-controls {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 0 10px;
+}
+.sidebar-controls .sidebar-language {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.sidebar-controls .sidebar-foot {
+  flex: 0 0 auto;
+  width: auto;
+}
+.sidebar-collapsed .sidebar-controls {
+  justify-content: center;
+  padding-inline: 0;
+}
+
+/* Orders board: header controls and filter bar laid out as labelled fields that
+   wrap cleanly on desktop and tablet. */
+.orders-header-actions > :is(.primary-button, .secondary-button, .link-button),
+.orders-header-actions .order-view-tabs button {
+  min-height: 42px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
+}
+.toolbar.orders-toolbar {
+  align-items: flex-end;
+  justify-content: flex-start;
+  gap: 12px 16px;
+  padding: 16px 18px;
+  border-radius: 16px;
+}
+.orders-toolbar label,
+.orders-toolbar .order-hour-filters label {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+  min-width: 0;
+}
+.orders-toolbar label > span {
+  font-size: 11px;
+  letter-spacing: 0.03em;
+}
+.orders-toolbar input,
+.orders-toolbar select {
+  box-sizing: border-box;
+  min-height: 42px;
+  height: 42px;
+  padding: 0 12px;
+  border-radius: 12px;
+}
+.orders-toolbar .order-hour-filters {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.orders-toolbar .order-hour-filters select {
+  min-width: 96px;
+}
+.orders-toolbar .search-form {
+  flex: 1 1 340px;
+  align-items: flex-end;
+  gap: 10px;
+  margin-left: auto;
+  min-width: 0;
+}
+.orders-toolbar .search-form label {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.orders-toolbar .search-form input {
+  width: 100%;
+}
+.orders-toolbar .search-form .secondary-button {
+  min-height: 42px;
+  padding: 0 18px;
+  white-space: nowrap;
+}
+@media (max-width: 1100px) {
+  .orders-toolbar .search-form {
+    flex-basis: 100%;
+    margin-left: 0;
+  }
+}
+@media (max-width: 760px) {
+  .toolbar.orders-toolbar {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .orders-toolbar .order-hour-filters {
+    grid-column: 1 / -1;
+  }
+  .orders-toolbar .order-hour-filters label {
+    flex: 1;
+  }
+  .orders-toolbar .search-form {
+    grid-column: 1 / -1;
+  }
+}
+
+/* Tablet and below: the orders filter bar is desktop-only. */
+@media (max-width: 1100px) {
+  .toolbar.orders-toolbar {
+    display: none;
+  }
+}
+
+/* Tablet: orders header is one row — title left, controls pinned to the right
+   edge, no subtitle. */
+@media (min-width: 761px) and (max-width: 1100px) {
+  .section-head.orders-section-head {
+    flex-direction: row;
+    flex-wrap: nowrap;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .orders-section-head > div:first-child {
+    min-width: 0;
+  }
+  .orders-section-head > div:first-child p {
+    display: none;
+  }
+  .header-actions.orders-header-actions {
+    width: auto;
+    margin-left: auto;
+    flex: 0 0 auto;
+    grid-template-columns: auto auto auto;
+  }
+  .header-actions.orders-header-actions button {
+    flex: 0 0 auto;
+  }
+}
+
+/* Tablet app bar: the menu button (fixed top-left) and the page title share one
+   sticky bar; the order controls sit at the right edge. */
+@media (min-width: 761px) and (max-width: 1180px) {
+  .section-head.orders-section-head {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    flex-direction: row;
+    flex-wrap: nowrap;
+    align-items: center;
+    justify-content: space-between;
+    box-sizing: border-box;
+    min-height: 72px;
+    margin: -76px calc(-1 * clamp(18px, 3vw, 42px)) 0;
+    padding: 15px clamp(18px, 3vw, 42px) 15px 74px;
+    border-bottom: 1px solid var(--line);
+    background: var(--surface);
+  }
+  .orders-section-head > div:first-child {
+    min-width: 0;
+  }
+  .orders-section-head > div:first-child h1 {
+    margin: 0;
+    font-size: 24px;
+    line-height: 1.1;
+  }
+  .orders-section-head > div:first-child p {
+    display: none;
+  }
+  .header-actions.orders-header-actions {
+    width: auto;
+    margin-left: auto;
+    flex: 0 0 auto;
+    grid-template-columns: auto auto auto;
+    padding: 4px;
+  }
+}
+
+/* Phone: same app-bar idea. Title row sits beside the menu button, the order
+   controls form a tidy block below without the extra framed box. */
+@media (max-width: 760px) {
+  .section-head.orders-section-head {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+    box-sizing: border-box;
+    margin: -76px calc(-1 * clamp(18px, 3vw, 42px)) 0;
+    padding: 15px clamp(14px, 4vw, 18px) 14px;
+    border-bottom: 1px solid var(--line);
+    background: var(--surface);
+  }
+  .orders-section-head > div:first-child {
+    display: flex;
+    align-items: center;
+    min-height: 42px;
+    padding-left: 58px;
+  }
+  .orders-section-head > div:first-child h1 {
+    margin: 0;
+    font-size: 22px;
+    line-height: 1.1;
+  }
+  .orders-section-head > div:first-child p {
+    display: none;
+  }
+  .header-actions.orders-header-actions {
+    width: 100%;
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+    gap: 8px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+  .orders-header-actions .order-view-tabs {
+    grid-column: 1 / -1;
+    min-height: 42px;
+    padding: 3px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+  }
+  .orders-header-actions > :is(.primary-button, .secondary-button, .link-button) {
+    width: 100%;
+    min-width: 0;
+    border-radius: 12px;
+  }
+}
+
+/* ---- Delivery tariffs: calmer, step-by-step layout ---- */
+.delivery-manager {
+  gap: 20px;
+}
+.delivery-page-head h1 {
+  margin: 0;
+  font-size: 28px;
+  line-height: 1.15;
+  letter-spacing: -0.03em;
+  color: var(--brand-navy);
+}
+.delivery-page-head p {
+  margin: 6px 0 0;
+  max-width: 62ch;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.5;
+}
+.delivery-manager .delivery-settings-card {
+  display: grid;
+  gap: 24px;
+  padding: 24px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--surface);
+}
+/* Only one pricing mode exists, so the mode picker is just noise. */
+.delivery-manager .delivery-pricing-modes {
+  display: none;
+}
+.delivery-manager .delivery-km-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(300px, 1fr);
+  gap: 24px;
+  align-items: start;
+  counter-reset: delivery-step;
+}
+.delivery-manager .delivery-km-main {
+  gap: 22px;
+}
+.delivery-manager .delivery-km-main > div:first-child {
+  display: grid;
+  gap: 4px;
+}
+.delivery-manager .delivery-km-main h3,
+.delivery-manager .delivery-distance-tiers h3 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  counter-increment: delivery-step;
+  font-size: 18px;
+  color: var(--brand-navy);
+}
+.delivery-manager .delivery-km-main h3::before,
+.delivery-manager .delivery-distance-tiers h3::before {
+  content: counter(delivery-step);
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 28px;
+  height: 28px;
+  border-radius: 9px;
+  background: var(--brand-navy);
+  color: var(--brand-cream);
+  font-size: 14px;
+  font-weight: 750;
+}
+.delivery-manager .delivery-price-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+.delivery-manager .delivery-rate-card {
+  display: grid;
+  gap: 8px;
+  padding: 16px 18px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--surface) 96%, var(--brand-navy));
+}
+.delivery-manager .delivery-rate-card.is-day {
+  border-color: color-mix(in srgb, var(--brand-orange) 45%, var(--brand-cream));
+  box-shadow: inset 4px 0 0 var(--brand-orange);
+}
+.delivery-manager .delivery-rate-card.is-night {
+  box-shadow: inset 4px 0 0 var(--brand-navy);
+}
+.delivery-manager .delivery-rate-card > span {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 650;
+}
+.delivery-manager .delivery-rate-card input {
+  min-height: 52px;
+  padding: 0 14px;
+  border-radius: 12px;
+  font-size: 24px;
+  font-weight: 750;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+.delivery-manager .delivery-distance-tiers {
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--surface) 97%, var(--brand-navy));
+}
+.delivery-manager .delivery-distance-tier {
+  background: var(--surface);
+  border-radius: 14px;
+}
+.delivery-manager .delivery-km-aside {
+  top: 88px;
+  padding: 20px;
+  border: 1px solid color-mix(in srgb, var(--brand-orange) 40%, var(--brand-cream));
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--brand-cream) 55%, var(--surface));
+}
+.delivery-manager .delivery-map-test {
+  padding: 20px;
+  border-radius: 16px;
+}
+.delivery-manager .delivery-settings-actions {
+  position: sticky;
+  bottom: 12px;
+  z-index: 5;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  padding: 14px 18px;
+  border-radius: 16px;
+  box-shadow: 0 10px 30px rgb(6 47 94 / 0.1);
+}
+.delivery-manager .delivery-save-state p {
+  font-weight: 700;
+  color: var(--brand-navy);
+}
+.delivery-manager .delivery-settings-actions.is-dirty .delivery-save-state p {
+  color: var(--brand-orange);
+}
+@media (max-width: 1100px) {
+  .delivery-manager .delivery-km-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .delivery-manager .delivery-km-aside {
+    position: static;
+  }
+}
+@media (max-width: 760px) {
+  .delivery-page-head h1 {
+    font-size: 22px;
+  }
+  .delivery-manager .delivery-settings-card {
+    padding: 16px;
+  }
+  .delivery-manager .delivery-price-grid {
+    grid-template-columns: 1fr;
+  }
+  .delivery-manager .delivery-settings-actions {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Single (day) price: one wide rate card. */
+.delivery-manager .delivery-price-grid {
+  grid-template-columns: minmax(0, 440px);
+}
+
+/* Calculator removed: the main column spans the full card. */
+.delivery-manager .delivery-km-layout {
+  grid-template-columns: minmax(0, 1fr);
+}

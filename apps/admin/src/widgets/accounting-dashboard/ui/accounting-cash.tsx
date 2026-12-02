@@ -131,10 +131,6 @@ export function AccountingCash({
   const pendingId = actions.confirmHandoff.isPending
     ? actions.confirmHandoff.variables.id
     : null;
-  const refresh = () => {
-    void shifts.refetch();
-    if (canSeeReport) void report.refetch();
-  };
 
   return (
     <section
@@ -174,24 +170,6 @@ export function AccountingCash({
               {t("cash.daysCount", { count: shifts.data?.length ?? 0 })}
             </span>
           </div>
-          <button
-            type="button"
-            className="secondary-button compact"
-            disabled={shifts.isFetching || (canSeeReport && report.isFetching)}
-            onClick={refresh}
-            data-testid="cash-refresh"
-          >
-            <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
-              <path
-                d="M16 6v4h-4M4 14v-4h4M5 6a6 6 0 0 1 10-1l1 2M4 13l1 2a6 6 0 0 0 10-1"
-                stroke="currentColor"
-                strokeWidth="1.4"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
-            {t("cash.refresh")}
-          </button>
         </header>
         <AsyncPanel
           pending={shifts.isPending}

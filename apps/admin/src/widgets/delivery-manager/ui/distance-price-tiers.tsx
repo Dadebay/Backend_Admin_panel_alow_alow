@@ -1,4 +1,3 @@
-import { useState } from "react";
 import {
   useFieldArray,
   useWatch,
@@ -39,8 +38,6 @@ export function DistancePriceTiers({
 }: Props) {
   const { translateMessage: i18nText } = useI18n();
   const { t } = useI18n();
-  // Tiers whose night price was deliberately set apart from the day price.
-  const [split, setSplit] = useState<ReadonlySet<string>>(new Set());
   const watched = useWatch({ control, name: "distancePriceTiers" });
   const { fields, append, remove } = useFieldArray({
     control,
@@ -56,9 +53,6 @@ export function DistancePriceTiers({
         <h3 id="delivery-distance-tiers-heading">
           {t("d.tiersTitle")}
         </h3>
-        <p>{t("d.tiersIntro")}</p>
-        <p className="delivery-help">{t("d.tiersExample")}</p>
-        <p className="delivery-help">{t("d.tiersNote")}</p>
       </div>
       {fields.length === 0 && (
         <p data-testid="delivery-distance-tiers-empty">
@@ -66,12 +60,7 @@ export function DistancePriceTiers({
         </p>
       )}
       {fields.map((field, index) => {
-        const day = watched?.[index]?.dayPricePerKilometer;
-        const night = watched?.[index]?.nightPricePerKilometer;
-        const samePrice =
-          String(day ?? "").trim().replace(",", ".") ===
-          String(night ?? "").trim().replace(",", ".");
-        const merged = samePrice && !split.has(field.id);
+        const merged = true;
         const dayName = `distancePriceTiers.${index}.dayPricePerKilometer` as const;
         const nightName = `distancePriceTiers.${index}.nightPricePerKilometer` as const;
         return (
@@ -175,27 +164,6 @@ export function DistancePriceTiers({
                 <TrashIcon />
               </button>
             </div>
-          </div>
-          <div className="delivery-tier-actions">
-            <button
-              type="button"
-              className="text-button compact"
-              data-testid="delivery-tier-night-toggle"
-              onClick={() => {
-                if (merged) {
-                  setSplit((current) => new Set(current).add(field.id));
-                } else {
-                  setSplit((current) => {
-                    const next = new Set(current);
-                    next.delete(field.id);
-                    return next;
-                  });
-                  setValue(nightName, String(day ?? ""), { shouldDirty: true });
-                }
-              }}
-            >
-              {merged ? t("d.tierSplit") : t("d.tierMerge")}
-            </button>
           </div>
         </fieldset>
         );

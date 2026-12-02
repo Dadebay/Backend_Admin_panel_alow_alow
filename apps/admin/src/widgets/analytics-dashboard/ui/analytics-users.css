@@ -1,0 +1,244 @@
+.app-users {
+  display: grid;
+  gap: 20px;
+  min-width: 0;
+}
+.app-users-updated {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+.app-users-metrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+.app-users-metric {
+  display: grid;
+  align-content: start;
+  gap: 10px;
+  padding: 22px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface);
+}
+.app-users-metric h3 {
+  margin: 0;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 500;
+}
+.app-users-metric strong {
+  font-size: clamp(30px, 3vw, 44px);
+  font-weight: 700;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+  color: var(--brand-navy);
+}
+.app-users-metric.is-total {
+  border-color: var(--brand-navy);
+  background: var(--brand-navy);
+}
+.app-users-metric.is-total h3 {
+  color: #d7e4f2;
+}
+.app-users-metric.is-total strong {
+  color: #fff;
+}
+.app-users-platforms {
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface);
+}
+.app-users-table-scroll {
+  overflow-x: auto;
+}
+.app-users .app-users-table {
+  width: 100%;
+  table-layout: auto;
+  border-collapse: collapse;
+}
+.app-users-table :is(th, td) {
+  padding: 18px 22px;
+  border-top: 1px solid var(--line);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+}
+.app-users-table thead th {
+  display: table-cell;
+  background: color-mix(in srgb, var(--brand-navy) 4%, white);
+  font-weight: 500;
+  font-size: 12px;
+}
+.app-users-table :is(th, td):first-child {
+  width: auto;
+  text-align: left;
+}
+.app-users-table tbody td {
+  font-size: 20px;
+  font-weight: 600;
+}
+.app-users-table tbody th {
+  display: table-cell;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: normal;
+  text-transform: none;
+}
+.app-users-dot {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin-inline-end: 10px;
+  border-radius: 50%;
+  background: #99a6b5;
+}
+.app-users-dot.is-android {
+  background: #20805b;
+}
+.app-users-dot.is-ios {
+  background: var(--brand-navy);
+}
+@media (max-width: 1100px) {
+  .app-users-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 600px) {
+  .app-users-metric {
+    padding: 16px;
+  }
+  .app-users-metrics {
+    gap: 10px;
+  }
+  .app-users-table :is(th, td) {
+    padding: 14px;
+  }
+}
+
+.app-users-period {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px 16px;
+}
+.app-users-presets {
+  display: inline-flex;
+  gap: 2px;
+  box-sizing: border-box;
+  height: 42px;
+  padding: 3px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--surface) 94%, var(--brand-navy));
+}
+.app-users-presets button {
+  height: 34px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--brand-navy);
+  font-size: 14px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+.app-users-presets button:hover {
+  color: var(--brand-orange);
+}
+.app-users-presets button[aria-pressed="true"] {
+  background: var(--brand-navy);
+  color: var(--brand-cream);
+}
+.app-users-custom {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+}
+.app-users-custom label {
+  display: grid;
+  gap: 4px;
+}
+.app-users-custom label span {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+.app-users-custom input {
+  box-sizing: border-box;
+  height: 42px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--brand-navy);
+  font: inherit;
+  font-size: 14px;
+}
+.app-users-custom .secondary-button {
+  height: 42px;
+  border-radius: 12px;
+}
+.app-users-metrics {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+@media (max-width: 760px) {
+  .app-users-metrics {
+    grid-template-columns: 1fr;
+  }
+  .app-users-presets {
+    width: 100%;
+  }
+  .app-users-presets button {
+    flex: 1;
+    padding: 0 6px;
+  }
+}
+
+/* Period controls live to the right of the tab bar. */
+.analytics-tabs-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 16px;
+}
+.analytics-tabs-slot {
+  display: flex;
+  margin-left: auto;
+  min-width: 0;
+}
+.analytics-tabs-slot:empty {
+  display: none;
+}
+.analytics-tabs-slot .app-users-period {
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 10px;
+}
+.analytics-tabs-slot .app-users-custom {
+  align-items: center;
+}
+.analytics-tabs-slot .app-users-custom input {
+  width: 150px;
+}
+.analytics-tabs-slot .app-users-custom .secondary-button {
+  padding: 0 16px;
+}
+@media (max-width: 1180px) {
+  .analytics-tabs-slot {
+    flex: 1 1 100%;
+    margin-left: 0;
+  }
+  .analytics-tabs-slot .app-users-period {
+    flex-wrap: wrap;
+  }
+}

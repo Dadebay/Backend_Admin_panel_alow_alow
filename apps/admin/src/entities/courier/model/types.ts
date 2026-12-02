@@ -9,3 +9,6 @@ export type CourierLocation =
   components["schemas"]["CourierLocationDto"];
 export type CourierRoute =
   components["schemas"]["CourierRouteResponseDto"];
+
+export type CourierStats = components["schemas"]["CourierStatsResponseDto"];
+export type CourierStatsRow = components["schemas"]["CourierStatsRowDto"];

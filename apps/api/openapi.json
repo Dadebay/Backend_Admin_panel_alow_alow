@@ -4265,6 +4265,54 @@
         ]
       }
     },
+    "/api/v1/tracking/courier-stats": {
+      "get": {
+        "operationId": "TrackingController_courierStatsReport_v1",
+        "parameters": [
+          {
+            "name": "fromDate",
+            "required": false,
+            "in": "query",
+            "description": "First Asia/Ashgabat day; defaults to today",
+            "schema": {
+              "example": "2026-12-01",
+              "type": "string"
+            }
+          },
+          {
+            "name": "toDate",
+            "required": false,
+            "in": "query",
+            "description": "Last Asia/Ashgabat day (inclusive); defaults to fromDate or today",
+            "schema": {
+              "example": "2026-12-02",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CourierStatsResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Rank couriers by orders delivered in a period with delivery fees and food amount (read only)",
+        "tags": [
+          "tracking"
+        ]
+      }
+    },
     "/api/v1/tracking/orders/{orderId}/courier-location": {
       "get": {
         "operationId": "TrackingController_customerCourierLocation_v1",
@@ -5268,6 +5316,32 @@
                 }
               }
             }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "loyalty"
+        ]
+      },
+      "delete": {
+        "operationId": "LoyaltyController_deleteGift_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted. 409 when the gift is already in an order: hide it instead."
           }
         },
         "security": [
@@ -7087,6 +7161,45 @@
           }
         ],
         "summary": "Owner: cursor-paginated durable event timeline for future analysis/export",
+        "tags": [
+          "analytics"
+        ]
+      }
+    },
+    "/api/v1/analytics/users": {
+      "get": {
+        "description": "Excludes deleted, staff and assisted-only accounts. Each person has one last-known Android/iOS/unknown platform. Activity uses verified login, mobile events or device registration; disabled accounts cannot be active. Today and the last 7/30 calendar days use Asia/Ashgabat. These are accounts, not downloads or guaranteed online presence.",
+        "operationId": "AnalyticsController_usersSnapshot_v1",
+        "parameters": [
+          {
+            "name": "fromDate",
+            "required": false,
+            "in": "query",
+            "description": "Asia/Ashgabat calendar day. When set, the response adds activeInPeriod: accounts active since the start of that day.",
+            "schema": {
+              "example": "2026-06-01",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppUsersResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Owner: distinct registered customers and mobile activity by last known platform",
         "tags": [
           "analytics"
         ]
@@ -14711,6 +14824,79 @@
           "couriers"
         ]
       },
+      "CourierStatsRowDto": {
+        "type": "object",
+        "properties": {
+          "courierId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "firstName": {
+            "type": "string",
+            "nullable": true
+          },
+          "lastName": {
+            "type": "string",
+            "nullable": true
+          },
+          "phone": {
+            "type": "string"
+          },
+          "orders": {
+            "type": "number",
+            "description": "Orders delivered in the period"
+          },
+          "deliveryAmount": {
+            "type": "number",
+            "description": "Delivery fees (eltip beriş tölegi) of those orders"
+          },
+          "foodAmount": {
+            "type": "number",
+            "description": "Food amount (order total minus delivery) of those orders"
+          }
+        },
+        "required": [
+          "courierId",
+          "firstName",
+          "lastName",
+          "phone",
+          "orders",
+          "deliveryAmount",
+          "foodAmount"
+        ]
+      },
+      "CourierStatsResponseDto": {
+        "type": "object",
+        "properties": {
+          "fromDate": {
+            "type": "string",
+            "example": "2026-12-01"
+          },
+          "toDate": {
+            "type": "string",
+            "example": "2026-12-02"
+          },
+          "couriers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CourierStatsRowDto"
+            }
+          },
+          "totalOrders": {
+            "type": "number"
+          },
+          "totalDeliveryAmount": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "fromDate",
+          "toDate",
+          "couriers",
+          "totalOrders",
+          "totalDeliveryAmount"
+        ]
+      },
       "DispatchLiveEventDto": {
         "type": "object",
         "properties": {
@@ -18574,6 +18760,116 @@
           "duplicates"
         ]
       },
+      "AppUserCountsDto": {
+        "type": "object",
+        "properties": {
+          "registered": {
+            "type": "number"
+          },
+          "activeToday": {
+            "type": "number"
+          },
+          "active7Days": {
+            "type": "number"
+          },
+          "active30Days": {
+            "type": "number"
+          },
+          "activeInPeriod": {
+            "type": "number",
+            "description": "Active since fromDate; present only when fromDate is requested"
+          }
+        },
+        "required": [
+          "registered",
+          "activeToday",
+          "active7Days",
+          "active30Days"
+        ]
+      },
+      "AppUserPlatformDto": {
+        "type": "object",
+        "properties": {
+          "registered": {
+            "type": "number"
+          },
+          "activeToday": {
+            "type": "number"
+          },
+          "active7Days": {
+            "type": "number"
+          },
+          "active30Days": {
+            "type": "number"
+          },
+          "activeInPeriod": {
+            "type": "number",
+            "description": "Active since fromDate; present only when fromDate is requested"
+          },
+          "platform": {
+            "type": "string",
+            "enum": [
+              "ANDROID",
+              "IOS",
+              "UNKNOWN"
+            ]
+          }
+        },
+        "required": [
+          "registered",
+          "activeToday",
+          "active7Days",
+          "active30Days",
+          "platform"
+        ]
+      },
+      "AppUsersResponseDto": {
+        "type": "object",
+        "properties": {
+          "asOf": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "timeZone": {
+            "type": "string"
+          },
+          "todayStart": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "last7DaysStart": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "last30DaysStart": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "periodStart": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Start of the requested fromDate"
+          },
+          "totals": {
+            "$ref": "#/components/schemas/AppUserCountsDto"
+          },
+          "platforms": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AppUserPlatformDto"
+            }
+          }
+        },
+        "required": [
+          "asOf",
+          "timeZone",
+          "todayStart",
+          "last7DaysStart",
+          "last30DaysStart",
+          "totals",
+          "platforms"
+        ]
+      },
       "AnalyticsEngagementResponseDto": {
         "type": "object",
         "properties": {
@@ -18937,6 +19233,10 @@
             "type": "string",
             "nullable": true
           },
+          "address": {
+            "type": "string",
+            "description": "Address of the latest order inside this ~1 km cell"
+          },
           "latitudeCenter": {
             "type": "number",
             "nullable": true
@@ -18961,6 +19261,7 @@
         "required": [
           "welayat",
           "district",
+          "address",
           "latitudeCenter",
           "longitudeCenter",
           "orders",

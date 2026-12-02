@@ -24,6 +24,8 @@ import {
 } from "./analytics-response.dto";
 import { AnalyticsService } from "./analytics.service";
 import { AnalyticsReportsService } from "./analytics-reports.service";
+import { AnalyticsUsersService } from "./analytics-users.service";
+import { AppUsersQueryDto, AppUsersResponseDto } from "./analytics-users.dto";
 
 @ApiTags("analytics")
 @Controller("analytics")
@@ -31,6 +33,7 @@ export class AnalyticsController {
   constructor(
     private readonly analytics: AnalyticsService,
     private readonly reports: AnalyticsReportsService,
+    private readonly users: AnalyticsUsersService,
   ) {}
 
   @Post("guest-events")
@@ -58,6 +61,23 @@ export class AnalyticsController {
   @ApiOkResponse({ type: AnalyticsAcceptedResponseDto })
   ingest(@CurrentUser() actor: AuthUser, @Body() dto: AnalyticsBatchDto) {
     return this.analytics.ingest(actor, dto);
+  }
+
+  @Get("users")
+  @ApiBearerAuth()
+  @Roles(Role.SUPER_ADMIN)
+  @ApiOperation({
+    summary:
+      "Owner: distinct registered customers and mobile activity by last known platform",
+    description:
+      "Excludes deleted, staff and assisted-only accounts. Each person has one last-known Android/iOS/unknown platform. Activity uses verified login, mobile events or device registration; disabled accounts cannot be active. Today and the last 7/30 calendar days use Asia/Ashgabat. These are accounts, not downloads or guaranteed online presence.",
+  })
+  @ApiOkResponse({ type: AppUsersResponseDto })
+  usersSnapshot(
+    @CurrentUser() actor: AuthUser,
+    @Query() query: AppUsersQueryDto,
+  ) {
+    return this.users.snapshot(actor, query);
   }
 
   @Get("overview")

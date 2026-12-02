@@ -746,3 +746,200 @@
   font-size: 13px;
   text-align: center;
 }
+
+/* ---- Redesign: one compact toolbar, KPI strip, full-width charts ---- */
+.analytics-dashboard {
+  gap: 16px;
+}
+.analytics-dashboard .analytics-filter-panel {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px 16px;
+  padding: 14px 18px;
+  border-radius: 16px;
+  box-shadow: none;
+}
+.analytics-dashboard .analytics-filter-panel .analytics-range {
+  flex: 1 1 560px;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
+  gap: 12px;
+}
+.analytics-dashboard .analytics-filter-panel .analytics-range label {
+  gap: 6px;
+  color: var(--muted);
+  font-size: 11px;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+.analytics-dashboard .analytics-filter-panel :is(input, select) {
+  box-sizing: border-box;
+  height: 42px;
+  min-height: 42px;
+  padding: 0 12px;
+  border-radius: 12px;
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+.analytics-dashboard .analytics-filter-panel .primary-button {
+  height: 42px;
+  min-height: 42px;
+  padding: 0 20px;
+  border-radius: 12px;
+}
+.analytics-dashboard .analytics-filter-panel .form-field-error {
+  flex: 1 1 100%;
+  margin: 0;
+}
+.analytics-dashboard .analytics-filter-foot {
+  flex: 0 0 auto;
+  margin: 0;
+  gap: 10px;
+}
+.analytics-dashboard .analytics-presets {
+  height: 42px;
+  box-sizing: border-box;
+  align-items: stretch;
+  padding: 3px;
+}
+.analytics-dashboard .analytics-presets button {
+  min-height: 34px;
+  height: 34px;
+  padding: 0 12px;
+  border-radius: 9px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+.analytics-dashboard .analytics-refresh {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 42px;
+  min-height: 42px;
+  padding: 0 14px;
+  border-radius: 12px;
+  white-space: nowrap;
+}
+.analytics-dashboard .analytics-refresh svg {
+  width: 18px;
+  height: 18px;
+}
+/* The orders panel is now the only top card: let KPI tiles run in one strip. */
+.analytics-top {
+  grid-template-columns: minmax(0, 1fr);
+}
+.analytics-top .analytics-kpis {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+.analytics-top .analytics-kpi dd {
+  font-size: 26px;
+}
+.analytics-grid {
+  grid-template-columns: minmax(0, 1fr);
+}
+@media (max-width: 1280px) {
+  .analytics-top .analytics-kpis {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-width: 1100px) {
+  .analytics-dashboard .analytics-filter-panel .analytics-range {
+    flex-basis: 100%;
+  }
+  .analytics-dashboard .analytics-filter-foot {
+    flex: 1 1 100%;
+    justify-content: space-between;
+  }
+}
+@media (max-width: 760px) {
+  .analytics-dashboard .analytics-filter-panel .analytics-range {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .analytics-dashboard .analytics-filter-panel .primary-button {
+    grid-column: 1 / -1;
+  }
+  .analytics-top .analytics-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* Five tiles now; money values scale down instead of overflowing the tile. */
+.analytics-top .analytics-kpis {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+.analytics-top .analytics-kpi {
+  container-type: inline-size;
+}
+.analytics-top .analytics-kpi dd {
+  font-size: clamp(18px, 11cqw, 26px);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+@media (max-width: 1280px) {
+  .analytics-top .analytics-kpis {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-width: 760px) {
+  .analytics-top .analytics-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* Locations: list/map switch and order bubbles */
+.analytics-view-switch {
+  display: inline-flex;
+  gap: 4px;
+  padding: 3px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--an-card);
+}
+.analytics-view-switch button {
+  height: 34px;
+  min-height: 34px;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.analytics-view-switch button[aria-pressed="true"] {
+  color: var(--brand-cream);
+  background: var(--brand-navy);
+}
+.analytics-map {
+  height: min(620px, 70vh);
+  min-height: 360px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  overflow: hidden;
+  isolation: isolate;
+}
+.analytics-map .leaflet-container {
+  width: 100%;
+  height: 100%;
+}
+.analytics-bubble span {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  border: 2px solid var(--brand-cream);
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--brand-orange) 88%, transparent);
+  box-shadow: 0 2px 8px rgb(6 47 94 / 0.35);
+  color: var(--brand-cream);
+  font-size: 12px;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+}
+.analytics-bubble.is-selected span {
+  background: var(--brand-navy);
+  border-color: var(--brand-orange);
+  border-width: 3px;
+}
+.analytics-show-map {
+  white-space: nowrap;
+}

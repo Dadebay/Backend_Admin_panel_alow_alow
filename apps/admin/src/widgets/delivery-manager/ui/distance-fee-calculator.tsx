@@ -82,7 +82,6 @@ export function DistanceTariffTimeline({ dayRate, nightRate, tiers }: Omit<Props
           <tr>
             <th scope="col">{t("d.timelineRange")}</th>
             <th scope="col">{t("d.timelineDay")}</th>
-            <th scope="col">{t("d.timelineNight")}</th>
           </tr>
         </thead>
         <tbody>
@@ -90,7 +89,6 @@ export function DistanceTariffTimeline({ dayRate, nightRate, tiers }: Omit<Props
             <tr key={row.range}>
               <th scope="row">{row.range}</th>
               <td>{row.day} TMT</td>
-              <td>{row.night} TMT</td>
             </tr>
           ))}
         </tbody>
@@ -128,7 +126,6 @@ export function DistanceFeeCalculator({ dayRate, nightRate, tiers, active }: Pro
       aria-labelledby={`${inputId}-title`}
     >
       <h3 id={`${inputId}-title`}>{t("d.calcTitle")}</h3>
-      <p className="delivery-help">{t("d.calcHint")}</p>
       {!active && <p className="delivery-pricing-hint">{t("d.calcDisabled")}</p>}
       <div className="form-grid delivery-calculator-inputs">
         <label htmlFor={inputId}>

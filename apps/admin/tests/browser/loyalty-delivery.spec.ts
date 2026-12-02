@@ -143,28 +143,22 @@ test("gift photo and configurable point price are submitted in the shop", async 
   expect(errors).toEqual([]);
 });
 
-test("delivery pricing mode sends day and night kilometer rates", async ({ page }, testInfo) => {
+test("single kilometer price activates pricing and preserves the versioned save contract", async ({ page }, testInfo) => {
   const state = await mockAdmin(page);
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
   await page.goto("/delivery");
   await expect(page.getByTestId("delivery-settings-form")).toBeVisible();
-  expect(await page.getByTestId("delivery-settings-form").evaluate((form) => !!(form.compareDocumentPosition(document.querySelector('[data-testid="delivery-zone-overview"]')!) & Node.DOCUMENT_POSITION_FOLLOWING))).toBe(true);
-  await page.getByTestId("delivery-distance-pricing-enabled").check();
-  await expect(page.getByTestId("delivery-area-pricing-inactive")).toBeVisible();
-  await expect(page.getByTestId("delivery-map-pricing-enabled")).toBeDisabled();
+  await expect(page.getByTestId("delivery-distance-pricing-enabled")).toBeHidden();
+  await expect(page.getByTestId("delivery-area-pricing-enabled")).toHaveCount(0);
+  await expect(page.getByTestId("delivery-night-price-per-km")).toHaveCount(0);
   await page.getByTestId("delivery-day-price-per-km").fill("5,50");
-  await page.getByTestId("delivery-night-price-per-km").fill("8");
   await page.getByTestId("delivery-settings-save").click();
   await expect.poll(() => state.deliveryPatches.length).toBe(1);
-  expect(state.deliveryPatches[0]).toMatchObject({ distancePricingEnabled: true, dayPricePerKilometer: 5.5, nightPricePerKilometer: 8, version: 1 });
-  await expect(page.getByTestId("delivery-distance-pricing-enabled")).toBeChecked();
+  expect(state.deliveryPatches[0]).toMatchObject({ distancePricingEnabled: true, dayPricePerKilometer: 5.5, nightPricePerKilometer: 5.5, version: 1 });
+  await page.reload();
+  await expect(page.getByTestId("delivery-day-price-per-km")).toHaveValue("5.50");
   await page.screenshot({ path: testInfo.outputPath("delivery-pricing.png") });
-  await page.getByTestId("delivery-area-pricing-enabled").check();
-  await expect(page.getByTestId("delivery-map-pricing-enabled")).toBeEnabled();
-  await page.getByTestId("delivery-settings-save").click();
-  await expect.poll(() => state.deliveryPatches.length).toBe(2);
-  expect(state.deliveryPatches[1]).toMatchObject({ distancePricingEnabled: false, dayPricePerKilometer: 5.5, nightPricePerKilometer: 8, version: 2 });
   await expectNoHorizontalOverflow(page);
   expect(errors).toEqual([]);
 });
@@ -185,27 +179,21 @@ test("distance tiers can be added, validated, saved, reloaded and removed", asyn
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
   await page.goto("/delivery");
-  await page.getByTestId("delivery-distance-pricing-enabled").check();
   await page.getByTestId("delivery-day-price-per-km").fill("5");
-  await page.getByTestId("delivery-night-price-per-km").fill("8");
   await expect(page.getByTestId("delivery-distance-tiers-empty")).toBeVisible();
   await page.getByTestId("delivery-tier-add").click();
   await page.getByTestId("delivery-tier-after-km").fill("5");
   await page.getByTestId("delivery-tier-day-price").fill("4");
-  await page.getByTestId("delivery-tier-night-toggle").click();
-  await page.getByTestId("delivery-tier-night-price").fill("6");
   await page.getByTestId("delivery-tier-add").click();
   await page.getByTestId("delivery-tier-after-km").nth(1).fill("5");
   await page.getByTestId("delivery-tier-day-price").nth(1).fill("3,50");
-  await page.getByTestId("delivery-tier-night-toggle").nth(1).click();
-  await page.getByTestId("delivery-tier-night-price").nth(1).fill("5");
   await page.getByTestId("delivery-settings-save").click();
   await expect(page.getByText("Каждый следующий порог должен быть больше предыдущего")).toBeVisible();
   expect(state.deliveryPatches).toHaveLength(0);
   await page.getByTestId("delivery-tier-after-km").nth(1).fill("10");
   await page.getByTestId("delivery-settings-save").click();
   await expect.poll(() => state.deliveryPatches.length).toBe(1);
-  expect(state.deliveryPatches[0]).toMatchObject({ version: 1, distancePriceTiers: [{ afterKilometers: 5, dayPricePerKilometer: 4, nightPricePerKilometer: 6 }, { afterKilometers: 10, dayPricePerKilometer: 3.5, nightPricePerKilometer: 5 }] });
+  expect(state.deliveryPatches[0]).toMatchObject({ version: 1, distancePriceTiers: [{ afterKilometers: 5, dayPricePerKilometer: 4, nightPricePerKilometer: 4 }, { afterKilometers: 10, dayPricePerKilometer: 3.5, nightPricePerKilometer: 3.5 }] });
   await page.reload();
   await expect(page.getByTestId("delivery-tier-day-price").first()).toHaveValue("4.00");
   await expect(page.getByTestId("delivery-tier-after-km").nth(1)).toHaveValue("10");
@@ -231,8 +219,6 @@ test("a conflicting tier save keeps the draft and offers configuration reload", 
   await page.getByTestId("delivery-tier-add").click();
   await page.getByTestId("delivery-tier-after-km").fill("5");
   await page.getByTestId("delivery-tier-day-price").fill("4");
-  await page.getByTestId("delivery-tier-night-toggle").click();
-  await page.getByTestId("delivery-tier-night-price").fill("4");
   await page.getByTestId("delivery-settings-save").click();
   await expect(page.getByTestId("delivery-config-reload")).toBeVisible();
   await expect(page.getByTestId("delivery-tier-day-price")).toHaveValue("4");
@@ -268,7 +254,7 @@ test("saved kilometer tiers can be edited, cancelled and deleted with nearby sav
   await page.getByTestId("delivery-settings-save").click();
   await expect(page.getByTestId("delivery-settings-draft-status")).toHaveText("Тарифы сохранены");
   expect(state.deliveryPatches[0]).toMatchObject({ version: 1, distancePriceTiers: [
-    { afterKilometers: 3, dayPricePerKilometer: 3.75, nightPricePerKilometer: 3.5 },
+    { afterKilometers: 3, dayPricePerKilometer: 3.75, nightPricePerKilometer: 3.75 },
     { afterKilometers: 10, dayPricePerKilometer: 2.5, nightPricePerKilometer: 2.5 },
   ] });
   await page.reload();

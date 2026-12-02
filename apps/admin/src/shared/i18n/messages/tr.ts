@@ -4,6 +4,7 @@ import { orderDeliveryFeeTr } from "./order-delivery-fee.ts";
 import { notificationsTr } from "./notifications.ts";
 import { catalogTr } from "./catalog.ts";
 import { analyticsTr } from "./analytics.ts";
+import { appUsersTr } from "./app-users.ts";
 import { drinkSalesTr } from "./drink-sales.ts";
 import { receiptItemsTr } from "./receipt-items.ts";
 import type { MessageKey } from "./ru";
@@ -15,6 +16,7 @@ export const tr = {
   ...notificationsTr,
   ...catalogTr,
   ...analyticsTr,
+  ...appUsersTr,
   ...drinkSalesTr,
   ...receiptItemsTr,
   "lang.label": "Arayüz dili",
@@ -131,6 +133,8 @@ export const tr = {
   "d.modeAreaHint": "Her sokak veya bölge için sabit bir ücret (aşağıdaki liste) ya da haritadaki tarife bölgesi kullanılır.",
   "d.modeKm": "Kilometreye göre",
   "d.modeKmHint": "Ücret, en yakın şubeden müşteriye kuş uçuşu mesafeye bağlıdır. En az 15 TMT; sonuç yuvarlanır: 16 → 15, 17 → 20.",
+  "d.pageTitle": "Teslimat ücretleri",
+  "d.pageSubtitle": "Ücret, en yakın şubeye olan mesafeye göre hesaplanır. Aşağıda: kilometre ücreti, uzak mesafe ücreti ve örnekle kontrol.",
   "d.kmSection": "Kilometre başına ücret",
   "d.kmSectionHint": "Bu ücret ilk kilometreden itibaren geçerlidir. Gündüz mü gece mi olduğu sipariş saatine bağlıdır (gece tarifesi aşağıda açılır).",
   "d.dayPrice": "Gündüz 1 km ücreti, TMT",
@@ -151,6 +155,8 @@ export const tr = {
   "d.mapNoBranches": "Koordinatlı aktif şube yok — haritada denemek için bir şube ekleyin.",
   "d.mapPick": "Müşteri adresini seçmek için haritaya tıklayın.",
   "d.mapNearest": "En yakın şube",
+  "d.mapAddress": "Noktanın adresi",
+  "d.mapAddressUnknown": "Adres bulunamadı",
   "d.mapDistance": "Kuş uçuşu mesafe",
   "d.mapKm": "{km} km",
   "d.mapPrice": "Teslimat ücreti",

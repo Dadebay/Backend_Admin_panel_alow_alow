@@ -214,6 +214,12 @@ export class AnalyticsLocationResponseDto {
   @ApiProperty({ type: String, nullable: true })
   district: string | null;
 
+  @ApiProperty({
+    type: String,
+    description: "Address of the latest order inside this ~1 km cell",
+  })
+  address: string;
+
   @ApiProperty({ type: Number, nullable: true })
   latitudeCenter: number | null;
 

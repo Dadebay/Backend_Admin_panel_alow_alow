@@ -231,12 +231,12 @@ async function setup(page: Page) {
   return { requests, errors };
 }
 
-test("accountant inspects the calendar month, real query parameters, edits and carryover without mutation controls", async ({
+test("accountant inspects monthly charts, order history and query parameters without mutation controls", async ({
   page,
 }, testInfo) => {
   const state = await setup(page);
   const navigationStarted = Date.now();
-  await page.goto("/accounting?fromDate=2025-02-01&toDate=2025-02-28");
+  await page.goto("/accounting?inspection=orders&fromDate=2025-02-01&toDate=2025-02-28");
   await expect(page.getByTestId("inspection-orders")).toContainText(
     "Заказ №520",
   );
@@ -287,11 +287,7 @@ test("accountant inspects the calendar month, real query parameters, edits and c
   await expect(page.getByTestId("inspection-shift")).toHaveValue(
     "2025-02-01:day",
   );
-  await page.getByTestId("inspection-tab-out").click();
-  await expect(page.getByTestId("inspection-carryover")).toContainText(
-    "Готовится",
-  );
-  await page.getByTestId(`inspection-carry-order-${orderId}`).click();
+  await page.getByTestId(`inspection-open-order-${orderId}`).click();
   await expect(page.getByTestId("inspection-order-detail")).toContainText(
     "готовка 520 мин.",
   );
@@ -322,7 +318,6 @@ test("accountant inspects the calendar month, real query parameters, edits and c
   );
   await page.keyboard.press("Escape");
   await expect(page.getByTestId("inspection-order-detail")).toHaveCount(0);
-  await page.getByTestId("inspection-tab-orders").click();
   await expect(page.getByTestId("inspection-orders")).toBeVisible();
   await page.getByTestId("inspection-orders-next").click();
   await expect
@@ -345,18 +340,9 @@ test("accountant inspects the calendar month, real query parameters, edits and c
     .toBe(true);
   await page.getByTestId("inspection-order-status").selectOption("CANCELLED");
   await expect(page.getByText("Заказы не найдены.")).toBeVisible();
-  await page.getByTestId("inspection-tab-audit").click();
-  await expect(page.getByTestId("inspection-audit-list")).toContainText(
-    "Заказ №520",
-  );
-  await expect(page.getByTestId("inspection-audit-list")).not.toContainText(
-    orderId,
-  );
-  await page.getByTestId(`inspection-event-expand-${eventId}`).click();
-  await expect(page.getByTestId("inspection-audit-list")).toContainText("Было");
-  await expect(page.getByTestId("inspection-audit-list")).toContainText(
-    "Стало",
-  );
+  await expect(page.getByTestId("inspection-tab-audit")).toHaveCount(0);
+  await expect(page.getByTestId("inspection-tab-out")).toHaveCount(0);
+  await expect(page.getByTestId("inspection-tab-in")).toHaveCount(0);
   await expect(page.getByTestId("accounting-settings-form")).toHaveCount(0);
   await expect(page.getByTestId("accounting-handoff-form")).toHaveCount(0);
   await expect
@@ -382,7 +368,7 @@ test("accountant inspects the calendar month, real query parameters, edits and c
   });
 });
 
-test("overview failures can be retried and empty audit is explicit", async ({
+test("overview failures recover and retired navigation stays hidden", async ({
   page,
 }) => {
   await setup(page);
@@ -400,13 +386,9 @@ test("overview failures can be retried and empty audit is explicit", async ({
   await page.goto("/accounting?inspection=overview");
   // Query retries once; the successful result replaces the transient failure.
   await expect(page.getByTestId("inspection-overview")).toBeVisible();
-  await page.route("**/api/v1/accounting/audit?**", (route) =>
-    route.fulfill({ json: { items: [], total: 0, page: 1, limit: 25 } }),
-  );
-  await page.getByTestId("inspection-tab-audit").click();
-  await expect(
-    page.getByText("За выбранный период действий нет."),
-  ).toBeVisible();
+  await expect(page.getByTestId("inspection-tab-audit")).toHaveCount(0);
+  await expect(page.getByTestId("inspection-tab-out")).toHaveCount(0);
+  await expect(page.getByTestId("inspection-tab-in")).toHaveCount(0);
 });
 
 test("narrow phone keeps order numbers, month controls and dialog usable", async ({
@@ -414,7 +396,7 @@ test("narrow phone keeps order numbers, month controls and dialog usable", async
 }, testInfo) => {
   const { errors } = await setup(page);
   await page.setViewportSize({ width: 320, height: 740 });
-  await page.goto("/accounting?fromDate=2025-02-01&toDate=2025-02-28");
+  await page.goto("/accounting?inspection=orders&fromDate=2025-02-01&toDate=2025-02-28");
   await expect(
     page.getByTestId(`inspection-open-order-${orderId}`),
   ).toBeVisible();

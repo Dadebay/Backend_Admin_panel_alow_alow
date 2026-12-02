@@ -161,6 +161,53 @@ return `items`, `page`, `hasMore`. Events use `limit` (default 50, max 100) and
 ID. Continue until `nextCursor=null`, keeping the same date/filter parameters.
 Late offline events can change earlier occurrence-date reports.
 
+## Registered app users and activity — 2026-12-02
+
+The owner requested these metrics in the existing analytics tab bar:
+`/analytics?tab=users`. The tab hides historical order-source/date controls
+because its counts describe the current snapshot, not an order date cohort.
+`GET /api/v1/analytics/users` requires SUPER_ADMIN; service authorization is also
+enforced. Other roles cannot gain access through a page grant.
+
+Response fields: `asOf`, `timeZone`, `todayStart`, `last7DaysStart`,
+`last30DaysStart`, `totals`, and `platforms`. Totals and each platform row expose
+`registered`, `activeToday`, `active7Days`, `active30Days`. Platform rows are
+always ANDROID, IOS and UNKNOWN, including zero rows; their sum equals totals.
+No phone, account ID, installation ID or token is returned.
+
+- Registered: non-deleted CUSTOMER accounts with `lastLoginAt` present. Guests,
+  staff and assisted-only accounts are excluded. Disabled accounts remain
+  registered but cannot contribute to active counts.
+- Platform: one latest known mobile platform per account, from customer mobile
+  events, push registration or verified OTP metadata. Devices and repeated
+  events never multiply people. On a timestamp tie, mobile events take priority,
+  then push registration, then OTP metadata. Missing data remains UNKNOWN.
+- Active: latest observed login/mobile event/push registration in the period.
+  Future observations do not make a user active or change their platform yet.
+  Today and the last 7/30 calendar days use Asia/Ashgabat, including today.
+  This is observed usage, not a promise that the customer is online now.
+- Existing Flutter startup/resume APP_OPEN events, interaction batches and
+  device/login metadata already supply these signals. No new mobile permission,
+  endpoint heartbeat, schema migration or permission grant is required. Older
+  installed versions may lack activity/platform data. Store download statistics
+  and anonymous installations are separate concepts and are not fabricated.
+
+The aggregate SQL reuses indexed per-user latest-event/device lookups and one
+verified-login projection. The API returns one compact snapshot. The existing
+analytics entity owns its generated response type and single TanStack query,
+scoped by user, with AbortSignal, 15-second stale time, 30-second visible-only
+polling, focus recovery and the shared analytics refresh button. Other tabs do
+not poll this resource. At the owner's request the RU/TK/TR panel shows only
+headings, counts, platform rows and the server's as-of time; explanatory
+subtitles and paragraphs are omitted. Counting and coverage definitions remain
+available through metric/row tooltips and this document.
+
+Proof: `apps/api/test/analytics-users.e2e.spec.ts` exercises the real NestJS API
+and PostgreSQL, including all-role denial, account/device deduplication,
+calendar boundaries, excluded/deactivated accounts, future signals and actual
+APP_OPEN ingestion/retry. `apps/admin/tests/browser/app-users.spec.ts` covers
+the tab, shared refresh, errors/zero counts, role gating and responsive layout.
+
 ## Rollout and verification
 
 Apply additive migration `20261129100000_customer_analytics` before the API

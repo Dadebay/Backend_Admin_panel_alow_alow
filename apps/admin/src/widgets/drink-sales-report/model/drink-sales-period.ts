@@ -1,4 +1,6 @@
-export type DrinkSalesPreset = "today" | "yesterday" | "week" | "month";
+import { z } from "zod";
+
+export type DrinkSalesPreset = "today" | "yesterday" | "week" | "month" | "prevMonth";
 
 export type DrinkSalesPeriod = {
   fromDate: string;
@@ -35,6 +37,10 @@ export function presetRange(preset: DrinkSalesPreset, today: string) {
       return { fromDate: shiftDate(today, -6), toDate: today };
     case "month":
       return { fromDate: `${today.slice(0, 7)}-01`, toDate: today };
+    case "prevMonth": {
+      const toDate = shiftDate(`${today.slice(0, 7)}-01`, -1);
+      return { fromDate: `${toDate.slice(0, 7)}-01`, toDate };
+    }
   }
 }
 
@@ -44,7 +50,7 @@ export function activePreset(
   today: string,
 ): DrinkSalesPreset | null {
   if (period.fromTime || period.toTime) return null;
-  for (const preset of ["today", "yesterday", "week", "month"] as const) {
+  for (const preset of ["today", "yesterday", "week", "month", "prevMonth"] as const) {
     const range = presetRange(preset, today);
     if (range.fromDate === period.fromDate && range.toDate === period.toDate)
       return preset;
@@ -72,6 +78,12 @@ export function validatePeriod(period: DrinkSalesPeriod) {
   return null;
 }
 
+export const drinkSalesPeriodSchema = z.object({
+  fromDate: z.string(), toDate: z.string(), fromTime: z.string(), toTime: z.string(),
+}).refine((period) => validatePeriod(period) === null, {
+  path: ["toDate"], message: "drinkSales.invalidRange",
+});
+
 export function periodFromParams(params: URLSearchParams, today: string): DrinkSalesPeriod {
   return {
     fromDate: params.get("fromDate") ?? today,
@@ -79,4 +91,53 @@ export function periodFromParams(params: URLSearchParams, today: string): DrinkS
     fromTime: params.get("fromTime") ?? "",
     toTime: params.get("toTime") ?? "",
   };
+}
+
+export function dayCount(period: Pick<DrinkSalesPeriod, "fromDate" | "toDate">) {
+  return (
+    Math.round(
+      (Date.parse(`${period.toDate}T00:00:00Z`) -
+        Date.parse(`${period.fromDate}T00:00:00Z`)) /
+        DAY_MS,
+    ) + 1
+  );
+}
+
+/** Equal-length period right before this one (whole days only; null with a time window). */
+export function previousPeriod(period: DrinkSalesPeriod): DrinkSalesPeriod | null {
+  if (period.fromTime || period.toTime) return null;
+  const days = dayCount(period);
+  return {
+    fromDate: shiftDate(period.fromDate, -days),
+    toDate: shiftDate(period.fromDate, -1),
+    fromTime: "",
+    toTime: "",
+  };
+}
+
+/** Percentage change, or null when there is nothing to compare with. */
+export function changePercent(current: number, previous: number) {
+  if (previous <= 0) return null;
+  return Math.round(((current - previous) / previous) * 1000) / 10;
+}
+
+export type DrinkRow = { productId: string; name: string; categoryName: string; quantity: number; amount: number };
+export type DrinkSort = "quantity" | "amount";
+
+export function rankDrinks(rows: DrinkRow[], sort: DrinkSort, search: string) {
+  const needle = search.trim().toLocaleLowerCase();
+  const total = rows.reduce((sum, row) => sum + row[sort], 0);
+  return [...rows]
+    .sort(
+      (a, b) =>
+        b[sort] - a[sort] ||
+        (sort === "quantity" ? b.amount - a.amount : b.quantity - a.quantity) ||
+        a.name.localeCompare(b.name),
+    )
+    .map((row, index) => ({
+      ...row,
+      rank: index + 1,
+      share: total > 0 ? (row[sort] / total) * 100 : 0,
+    }))
+    .filter((row) => !needle || row.name.toLocaleLowerCase().includes(needle) || row.categoryName.toLocaleLowerCase().includes(needle));
 }

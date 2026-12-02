@@ -1,5 +1,13 @@
 import { Injectable, type MessageEvent } from "@nestjs/common";
-import { interval, map, merge, Observable, Subject, takeUntil, timer } from "rxjs";
+import {
+  interval,
+  map,
+  merge,
+  Observable,
+  Subject,
+  takeUntil,
+  timer,
+} from "rxjs";
 import type { CourierLocationDto, DispatchLiveEventDto } from "./tracking.dto";
 
 const HEARTBEAT_INTERVAL_MS = 20_000;

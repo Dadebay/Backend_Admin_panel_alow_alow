@@ -1,4 +1,4 @@
-import { useId, type CSSProperties } from "react";
+import { useId } from "react";
 import type { AnalyticsOverview } from "@/src/entities/analytics";
 import {
   presentationLocale,
@@ -6,49 +6,7 @@ import {
   type MessageKey,
 } from "@/src/shared/i18n";
 import { analyticsTrend } from "../model/analytics-filters";
-import { eventLabelKeys, money, number } from "../model/presentation";
-
-function Ranking({
-  title,
-  rows,
-}: {
-  title: string;
-  rows: { id: string; name: string; value: number }[];
-}) {
-  const { t } = useI18n(),
-    locale = presentationLocale();
-  const max = Math.max(1, ...rows.map((r) => r.value));
-  return (
-    <section className="analytics-panel">
-      <h3>{title}</h3>
-      {!rows.length ? (
-        <p className="analytics-empty">{t("analytics.empty")}</p>
-      ) : (
-        <ol className="analytics-ranking">
-          {rows.map((row, index) => (
-            <li key={row.id}>
-              <div>
-                <span className="analytics-rank" aria-hidden="true">
-                  {index + 1}
-                </span>
-                <span className="analytics-ranking-name" translate="no">
-                  {row.name}
-                </span>
-                <strong>{number(row.value, locale)}</strong>
-              </div>
-              <meter
-                min={0}
-                max={max}
-                value={row.value}
-                aria-label={`${row.name}: ${number(row.value, locale)}`}
-              />
-            </li>
-          ))}
-        </ol>
-      )}
-    </section>
-  );
-}
+import { money, number } from "../model/presentation";
 
 const CHART_BASELINE = 160;
 const CHART_HEIGHT = 140;
@@ -159,7 +117,7 @@ export function AnalyticsOverviewPanel({
   fromDate: string;
   toDate: string;
 }) {
-  const { t, locale: language } = useI18n(),
+  const { t } = useI18n(),
     locale = presentationLocale();
   const trend = analyticsTrend(data.daily, fromDate, toDate);
   const kpi = (
@@ -173,18 +131,6 @@ export function AnalyticsOverviewPanel({
       <dd>{amount ? money(value, locale) : number(value, locale)}</dd>
     </div>
   );
-  const hours = new Map(
-    data.orderHours.map((r) => [`${r.weekday}-${r.hour}`, r.orders]),
-  );
-  const maxHour = Math.max(1, ...data.orderHours.map((r) => r.orders));
-  const maxStage = Math.max(1, ...data.eventTypes.map((e) => e.count));
-  const weekdays = Array.from({ length: 7 }, (_, i) =>
-    new Intl.DateTimeFormat(locale, {
-      weekday: "short",
-      timeZone: "UTC",
-    }).format(new Date(Date.UTC(2026, 10, 23 + i))),
-  );
-  const noEvents = !data.engagement.events;
   return (
     <div className="analytics-overview" data-testid="analytics-overview">
       <div className="analytics-top">
@@ -192,7 +138,6 @@ export function AnalyticsOverviewPanel({
           <h3>{t("analytics.orders")}</h3>
           <dl className="analytics-kpis">
             {kpi("analytics.created", data.orders.created, "primary")}
-            {kpi("analytics.accepted", data.orders.accepted)}
             {kpi("analytics.cancelled", data.orders.cancelled, "alert")}
             {kpi("analytics.customers", data.orders.customers)}
             {kpi(
@@ -208,22 +153,6 @@ export function AnalyticsOverviewPanel({
               true,
             )}
           </dl>
-          <p className="analytics-note">{t("analytics.orderNote")}</p>
-        </section>
-        <section className="analytics-panel">
-          <h3>{t("analytics.engagement")}</h3>
-          {noEvents && (
-            <p className="analytics-empty-note">{t("analytics.emptyEvents")}</p>
-          )}
-          <dl
-            className={`analytics-kpis analytics-kpis--compact${noEvents ? " is-empty" : ""}`}
-          >
-            {kpi("analytics.actions", data.engagement.events)}
-            {kpi("analytics.installations", data.engagement.installations)}
-            {kpi("analytics.users", data.engagement.signedInUsers)}
-            {kpi("analytics.sessions", data.engagement.sessions)}
-          </dl>
-          <p className="analytics-note">{t("analytics.engagementNote")}</p>
         </section>
       </div>
       <div className="analytics-grid">
@@ -233,132 +162,7 @@ export function AnalyticsOverviewPanel({
           title={t("analytics.dailyOrders")}
           monthly={trend.monthly}
         />
-        <Trend
-          rows={trend.rows}
-          field="events"
-          title={t("analytics.dailyEvents")}
-          monthly={trend.monthly}
-        />
       </div>
-      <section className="analytics-panel">
-        <div className="analytics-panel-heading">
-          <div>
-            <h3>{t("analytics.hourly")}</h3>
-          </div>
-          <div className="analytics-legend" aria-hidden="true">
-            <span>0</span>
-            <i />
-            <span>{number(maxHour, locale)}</span>
-          </div>
-        </div>
-        <p className="analytics-note">{t("analytics.hourlyNote")}</p>
-        <div className="analytics-hours-scroll">
-          <table className="analytics-hours" aria-label={t("analytics.hourly")}>
-            <thead>
-              <tr>
-                <th scope="col" aria-label={t("analytics.time")} />
-                {Array.from({ length: 24 }, (_, h) => (
-                  <th scope="col" key={h}>
-                    {h}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {weekdays.map((day, i) => (
-                <tr key={i}>
-                  <th scope="row">{day}</th>
-                  {Array.from({ length: 24 }, (_, h) => {
-                    const count = hours.get(`${i + 1}-${h}`) ?? 0;
-                    return (
-                      <td
-                        key={h}
-                        className={count ? undefined : "is-zero"}
-                        title={`${day} ${h}:00 — ${count}`}
-                        style={
-                          {
-                            "--heat": `${count ? 12 + (count / maxHour) * 78 : 0}%`,
-                          } as CSSProperties
-                        }
-                      >
-                        <span>{number(count, locale)}</span>
-                      </td>
-                    );
-                  })}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </section>
-      <section className="analytics-panel">
-        <h3>{t("analytics.stages")}</h3>
-        <p className="analytics-note">{t("analytics.stageNote")}</p>
-        {!data.eventTypes.length ? (
-          <p className="analytics-empty">{t("analytics.empty")}</p>
-        ) : (
-          <div className="analytics-stages">
-            {data.eventTypes.map((event) => (
-              <div
-                key={event.type}
-                className="analytics-stage"
-                style={
-                  {
-                    "--pct": `${(event.count / maxStage) * 100}%`,
-                  } as CSSProperties
-                }
-              >
-                <span>{t(eventLabelKeys[event.type])}</span>
-                <strong>{number(event.count, locale)}</strong>
-                <i className="analytics-stage-bar" aria-hidden="true" />
-                <small>
-                  {t("analytics.sessions")}: {number(event.sessions, locale)}
-                </small>
-              </div>
-            ))}
-          </div>
-        )}
-      </section>
-      <div className="analytics-grid">
-        <Ranking
-          title={t("analytics.searches")}
-          rows={data.searches.map((r) => ({
-            id: r.query,
-            name: r.query,
-            value: r.count,
-          }))}
-        />
-        <Ranking
-          title={t("analytics.screens")}
-          rows={data.screens.map((r) => ({
-            id: r.screen,
-            name: r.screen,
-            value: r.views,
-          }))}
-        />
-      </div>
-      <section className="analytics-panel">
-        <h3>{t("analytics.versions")}</h3>
-        <ul className="analytics-versions">
-          {data.appVersions.map((row) => (
-            <li key={`${row.platform}-${row.appVersion}-${row.locale}`}>
-              <strong>
-                {row.platform} · {row.appVersion}
-              </strong>
-              <span className="analytics-chip" lang={row.locale}>
-                {row.locale}
-              </span>
-              <span className="analytics-versions-count">
-                {number(row.installations, locale)}{" "}
-                {t("analytics.installations").toLocaleLowerCase(language)}
-              </span>
-            </li>
-          ))}
-        </ul>
-        {!data.appVersions.length && (
-          <p className="analytics-empty">{t("analytics.empty")}</p>
-        )}
-      </section>
     </div>
   );
 }

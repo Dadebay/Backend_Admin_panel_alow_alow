@@ -4,6 +4,10 @@ import test from "node:test";
 import {
   activePreset,
   ashgabatToday,
+  changePercent,
+  dayCount,
+  previousPeriod,
+  rankDrinks,
   periodFromParams,
   presetRange,
   validatePeriod,
@@ -23,7 +27,9 @@ test("presets cover today, yesterday, 7 days and the current month", () => {
   assert.deepEqual(presetRange("yesterday", today), { fromDate: "2026-12-04", toDate: "2026-12-04" });
   assert.deepEqual(presetRange("week", today), { fromDate: "2026-11-29", toDate: today });
   assert.deepEqual(presetRange("month", today), { fromDate: "2026-12-01", toDate: today });
-  for (const preset of ["today", "yesterday", "week", "month"]) {
+  assert.deepEqual(presetRange("prevMonth", today), { fromDate: "2026-11-01", toDate: "2026-11-30" });
+  assert.deepEqual(presetRange("prevMonth", "2026-01-15"), { fromDate: "2025-12-01", toDate: "2025-12-31" });
+  for (const preset of ["today", "yesterday", "week", "month", "prevMonth"]) {
     const range = presetRange(preset, today);
     assert.equal(activePreset({ ...range, fromTime: "", toTime: "" }, today), preset === "today" ? "today" : preset);
   }
@@ -78,4 +84,28 @@ test("page is routed, hits the drink-sales endpoint and the sidebar does not hid
   assert.match(app, /"drink-sales": lazy/);
   assert.match(query, /\/accounting\/drink-sales\?/);
   assert.doesNotMatch(dashboard, /item\.id !== "drink-sales"/);
+});
+
+test("previous period is the equal span right before, and absent with a time window", () => {
+  const week = { fromDate: "2026-11-26", toDate: "2026-12-02", fromTime: "", toTime: "" };
+  assert.equal(dayCount(week), 7);
+  assert.deepEqual(previousPeriod(week), { fromDate: "2026-11-19", toDate: "2026-11-25", fromTime: "", toTime: "" });
+  assert.equal(previousPeriod({ ...week, fromTime: "10:00" }), null);
+  assert.equal(changePercent(15, 10), 50);
+  assert.equal(changePercent(5, 10), -50);
+  assert.equal(changePercent(5, 0), null);
+});
+
+test("drinks are ranked, shared and searchable", () => {
+  const rows = [
+    { productId: "a", name: "Çaý", categoryName: "Gyzgyn", quantity: 3, amount: 30 },
+    { productId: "b", name: "Kola", categoryName: "Sowuk", quantity: 3, amount: 45 },
+    { productId: "c", name: "Suw", categoryName: "Sowuk", quantity: 4, amount: 20 },
+  ];
+  const byQty = rankDrinks(rows, "quantity", "");
+  assert.deepEqual(byQty.map((r) => r.name), ["Suw", "Kola", "Çaý"]);
+  assert.equal(Math.round(byQty.reduce((sum, r) => sum + r.share, 0)), 100);
+  assert.deepEqual(rankDrinks(rows, "amount", "").map((r) => r.name), ["Kola", "Çaý", "Suw"]);
+  assert.deepEqual(rankDrinks(rows, "quantity", " kol ").map((r) => r.name), ["Kola"]);
+  assert.deepEqual(rankDrinks(rows, "quantity", "gyzgyn").map((r) => r.rank), [3]);
 });

@@ -1,3 +1,4 @@
+export { useCourierStats } from "./api/courier-stats-query";
 export {
   courierQueryKeys,
   useCourierRoute,
@@ -19,3 +20,4 @@ export type {
   DispatchOrder,
   DispatchSnapshot,
 } from "./model/types";
+export type { CourierStats, CourierStatsRow } from "./model/types";

@@ -5,6 +5,7 @@ import {
   Get,
   Header,
   Param,
+  Query,
   ParseUUIDPipe,
   Put,
   Sse,
@@ -27,12 +28,20 @@ import {
   UpdateCourierLocationResponseDto,
 } from "./tracking.dto";
 import { TrackingService } from "./tracking.service";
+import {
+  CourierStatsQueryDto,
+  CourierStatsResponseDto,
+} from "./courier-stats.dto";
+import { CourierStatsService } from "./courier-stats.service";
 
 @ApiTags("tracking")
 @ApiBearerAuth()
 @Controller("tracking")
 export class TrackingController {
-  constructor(private readonly tracking: TrackingService) {}
+  constructor(
+    private readonly tracking: TrackingService,
+    private readonly courierStats: CourierStatsService,
+  ) {}
 
   @Put("me/location")
   @Roles(Role.COURIER)
@@ -70,9 +79,23 @@ export class TrackingController {
     return this.tracking.getDispatchSnapshot();
   }
 
+  @Get("courier-stats")
+  @Roles(Role.OPERATOR, Role.ADMIN)
+  @AdminPages(AdminPage.COURIER_MAP)
+  @ApiOperation({
+    summary:
+      "Rank couriers by orders delivered in a period with delivery fees and food amount (read only)",
+  })
+  @ApiOkResponse({ type: CourierStatsResponseDto })
+  courierStatsReport(@Query() query: CourierStatsQueryDto) {
+    return this.courierStats.report(query);
+  }
+
   @Get("orders/:orderId/courier-location")
   @Roles(Role.CUSTOMER)
-  @ApiOperation({ summary: "Get the current customer's courier location for one order" })
+  @ApiOperation({
+    summary: "Get the current customer's courier location for one order",
+  })
   customerCourierLocation(
     @CurrentUser() customer: AuthUser,
     @Param("orderId", ParseUUIDPipe) orderId: string,

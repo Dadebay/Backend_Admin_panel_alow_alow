@@ -1,8 +1,8 @@
 import { lazy, Suspense, useMemo, useState } from "react";
 import { useBranches } from "@/src/entities/branch";
+import { useReverseGeocode } from "@/src/entities/geocoding";
 import { useI18n } from "@/src/shared/i18n";
 import {
-  adviseRateChange,
   calculateDistanceFeeBreakdown,
   nearestBranch,
   parseDecimal,
@@ -30,7 +30,6 @@ export function DistanceMapTest({ dayRate, nightRate, tiers }: Props) {
   const branches = useBranches();
   const [point, setPoint] = useState<GeoPoint | null>(null);
   const [period, setPeriod] = useState<"day" | "night">("day");
-  const [expected, setExpected] = useState("");
 
   const activeBranches = useMemo(
     () =>
@@ -45,6 +44,7 @@ export function DistanceMapTest({ dayRate, nightRate, tiers }: Props) {
     [branches.data],
   );
   const nearest = point ? nearestBranch(point, activeBranches) : null;
+  const address = useReverseGeocode(point?.latitude ?? null, point?.longitude ?? null);
   const km = nearest ? nearest.meters / 1000 : null;
   const tariffs = {
     day: tariffFromDraft("day", dayRate, tiers),
@@ -60,8 +60,6 @@ export function DistanceMapTest({ dayRate, nightRate, tiers }: Props) {
   const sameFee = bothFees !== null && bothFees[0] === bothFees[1];
   const tariff = tariffs[sameFee ? "day" : period];
   const result = km !== null && tariff ? calculateDistanceFeeBreakdown(km, tariff) : null;
-  const expectedNumber = parseDecimal(expected);
-  const advice = result && expectedNumber !== null ? adviseRateChange(result, expectedNumber) : null;
 
   const thresholds: number[] = [];
   for (const tier of tiers ?? []) {
@@ -69,10 +67,6 @@ export function DistanceMapTest({ dayRate, nightRate, tiers }: Props) {
     if (after === null || after <= (thresholds[thresholds.length - 1] ?? 0)) break;
     thresholds.push(after);
   }
-  const main = result?.segments.reduce((best, segment) =>
-    segment.amount > best.amount ? segment : best,
-  );
-  const when = (sameFee ? "day" : period) === "day" ? t("d.calcDay") : t("d.calcNight");
 
   return (
     <section className="delivery-map-test" data-testid="delivery-map-test">
@@ -102,8 +96,12 @@ export function DistanceMapTest({ dayRate, nightRate, tiers }: Props) {
             <>
               <dl className="delivery-map-test-facts">
                 <div>
-                  <dt>{t("d.mapNearest")}</dt>
-                  <dd>{nearest.branch.name}</dd>
+                  <dt>{t("d.mapAddress")}</dt>
+                  <dd data-testid="delivery-map-test-address">
+                    {address.isPending
+                      ? "…"
+                      : (address.data?.line ?? t("d.mapAddressUnknown"))}
+                  </dd>
                 </div>
                 <div>
                   <dt>{t("d.mapDistance")}</dt>
@@ -148,40 +146,6 @@ export function DistanceMapTest({ dayRate, nightRate, tiers }: Props) {
                       </li>
                     ))}
                   </ul>
-                  <label className="form-grid delivery-map-test-expected">
-                    <span>{t("d.mapExpected")}</span>
-                    <input
-                      data-testid="delivery-map-test-expected"
-                      inputMode="decimal"
-                      value={expected}
-                      onChange={(event) => setExpected(event.target.value)}
-                      placeholder="35"
-                    />
-                  </label>
-                  <div className="delivery-map-test-advice" data-testid="delivery-map-test-advice">
-                    <strong>{t("d.mapAdviceTitle")}</strong>
-                    {advice === null && main && (
-                      <p>
-                        {t("d.mapAdviceGeneral", {
-                          range: bandLabel(t, thresholds, main.band),
-                        })}
-                      </p>
-                    )}
-                    {advice?.kind === "ok" && <p>{t("d.mapAdviceOk")}</p>}
-                    {advice?.kind === "minimum" && <p>{t("d.mapAdviceMinimum")}</p>}
-                    {(advice?.kind === "low" || advice?.kind === "high") && (
-                      <p>
-                        {t(advice.kind === "low" ? "d.mapAdviceLow" : "d.mapAdviceHigh", {
-                          fee: result.fee,
-                          expected: expectedNumber ?? 0,
-                          range: bandLabel(t, thresholds, advice.band),
-                          when,
-                          delta: fmt(advice.delta),
-                          newRate: fmt(advice.newRate),
-                        })}
-                      </p>
-                    )}
-                  </div>
                 </>
               ) : (
                 <p className="delivery-pricing-hint">{t("d.calcInvalid")}</p>

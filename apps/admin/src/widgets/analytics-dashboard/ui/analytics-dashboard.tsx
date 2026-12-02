@@ -1,4 +1,4 @@
-import { startTransition, useCallback } from "react";
+import { startTransition, useCallback, useState } from "react";
 import { useSearchParams } from "react-router";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -18,6 +18,7 @@ import { AnalyticsOverviewPanel } from "./analytics-overview";
 import { AnalyticsProducts, AnalyticsLocations } from "./analytics-rankings";
 import { AnalyticsEvents } from "./analytics-events";
 import { AnalyticsState } from "./analytics-state";
+import { AnalyticsUsers } from "./analytics-users";
 import "./analytics-dashboard.css";
 
 function AnalyticsWorkspace() {
@@ -25,6 +26,7 @@ function AnalyticsWorkspace() {
     { session } = useSession();
   const [params, setParams] = useSearchParams();
   const queryClient = useQueryClient();
+  const [tabsSlot, setTabsSlot] = useState<HTMLElement | null>(null);
   const defaults = analyticsPreset(30);
   const values: AnalyticsRangeValues = {
     fromDate: params.get("fromDate") ?? defaults.fromDate,
@@ -83,16 +85,16 @@ function AnalyticsWorkspace() {
       className="admin-section analytics-dashboard"
       data-testid="analytics-dashboard"
     >
-      <header className="section-head" data-testid="analytics-header">
-        <div>
-          <h2>{t("analytics.title")}</h2>
-          <p>{t("analytics.subtitle")}</p>
-        </div>
-        <div className="header-actions section-header-actions">
+      {tab === "users" ? (
+        <header className="section-head" data-testid="analytics-header">
+          <div>
+            <h2>{t("appUsers.title")}</h2>
+          </div>
+          <div className="header-actions section-header-actions">
           <button
-            className="secondary-button"
+            className="secondary-button analytics-refresh"
             type="button"
-            disabled={fetching || !parsed.success}
+            disabled={fetching || (tab !== "users" && !parsed.success)}
             onClick={() =>
               void queryClient.invalidateQueries({
                 queryKey: activeKey,
@@ -101,11 +103,19 @@ function AnalyticsWorkspace() {
             }
             data-testid="analytics-refresh"
           >
-            {t("analytics.refresh")}
+            <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+              <path d="M16 6v4h-4M4 14v-4h4M5 6a6 6 0 0 1 10-1l1 2M4 13l1 2a6 6 0 0 0 10-1" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+            <span>{t("analytics.refresh")}</span>
           </button>
-        </div>
-      </header>
-      <section className="analytics-panel analytics-filter-panel">
+          </div>
+        </header>
+      ) : (
+        <h2 className="visually-hidden" data-testid="analytics-header">
+          {t("analytics.title")}
+        </h2>
+      )}
+      {tab !== "users" && <section className="analytics-panel analytics-filter-panel">
         <form
           className="analytics-range"
           onSubmit={form.handleSubmit((data) =>
@@ -152,7 +162,6 @@ function AnalyticsWorkspace() {
           </p>
         )}
         <div className="analytics-filter-foot">
-          <span className="muted-text">{t("analytics.timeZone")}</span>
           <div className="analytics-presets">
             {(
               [
@@ -186,8 +195,26 @@ function AnalyticsWorkspace() {
               );
             })}
           </div>
+          <button
+            className="secondary-button analytics-refresh"
+            type="button"
+            disabled={fetching || !parsed.success}
+            onClick={() =>
+              void queryClient.invalidateQueries({
+                queryKey: activeKey,
+                refetchType: "active",
+              })
+            }
+            data-testid="analytics-refresh"
+          >
+            <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+              <path d="M16 6v4h-4M4 14v-4h4M5 6a6 6 0 0 1 10-1l1 2M4 13l1 2a6 6 0 0 0 10-1" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+            <span>{t("analytics.refresh")}</span>
+          </button>
         </div>
-      </section>
+      </section>}
+      <div className="analytics-tabs-row">
       <nav className="analytics-tabs" aria-label={t("analytics.title")}>
         {analyticsTabs.map((value) => (
           <button
@@ -197,12 +224,15 @@ function AnalyticsWorkspace() {
             onClick={() => update({ tab: value, page: null, cursor: null })}
             data-testid={`analytics-tab-${value}`}
           >
-            {t(`analytics.${value}`)}
+            {t(value === "users" ? "appUsers.tab" : `analytics.${value}`)}
           </button>
         ))}
       </nav>
-      {parsed.success && (
+        <div className="analytics-tabs-slot" ref={setTabsSlot} />
+      </div>
+      {(tab === "users" || parsed.success) && (
         <div className="analytics-content">
+          {tab === "users" && <AnalyticsUsers periodSlot={tabsSlot} />}
           {tab === "overview" && (
             <AnalyticsState
               pending={overview.isPending}

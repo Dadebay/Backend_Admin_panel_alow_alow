@@ -229,6 +229,32 @@ describe("security environment configuration", () => {
     ).toThrow("no more than 32 days away");
   });
 
+  it("allows a non-expiring login code for one phone only", () => {
+    const permanent = {
+      ...productionSecrets,
+      LONG_LIVED_TEST_OTP_ENABLED: true,
+      LONG_LIVED_TEST_OTP_PHONES: "+99365000301",
+      LONG_LIVED_TEST_OTP_CODE: "042697",
+      LONG_LIVED_TEST_OTP_EXPIRES_AT: "never",
+      LONG_LIVED_TEST_OTP_PRODUCTION_ACKNOWLEDGED: true,
+    };
+    expect(() => validateEnv(permanent)).not.toThrow();
+    for (const change of [
+      { LONG_LIVED_TEST_OTP_PHONES: "+99365000301,+99365000302" },
+      { LONG_LIVED_TEST_OTP_CODE: "1111" },
+      { LONG_LIVED_TEST_OTP_EXPIRES_AT: "soon" },
+      { LONG_LIVED_TEST_OTP_PRODUCTION_ACKNOWLEDGED: false },
+    ])
+      expect(() => validateEnv({ ...permanent, ...change })).toThrow();
+    // A forgotten past date must not stop production from starting.
+    expect(() =>
+      validateEnv({
+        ...permanent,
+        LONG_LIVED_TEST_OTP_EXPIRES_AT: "2026-01-01T00:00:00Z",
+      }),
+    ).not.toThrow();
+  });
+
   it("requires a complete FCM service account in production", () => {
     expect(validateEnv(productionSecrets).PUSH_PROVIDER).toBe("fcm");
 

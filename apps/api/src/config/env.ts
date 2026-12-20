@@ -69,9 +69,7 @@ export function validateEnv(source: Record<string, unknown>): AppEnv {
     isProduction ? "production" : "development",
   ).trim();
   if (!["development", "production"].includes(deploymentEnvironment)) {
-    throw new Error(
-      "DEPLOYMENT_ENVIRONMENT must be development or production",
-    );
+    throw new Error("DEPLOYMENT_ENVIRONMENT must be development or production");
   }
   const databaseUrl = text(
     "DATABASE_URL",
@@ -87,22 +85,10 @@ export function validateEnv(source: Record<string, unknown>): AppEnv {
     "OTP_PEPPER",
     isProduction ? "" : "dev-only-otp-pepper-change-before-production",
   );
-  const longLivedTestOtpEnabled = boolean(
-    "LONG_LIVED_TEST_OTP_ENABLED",
-    false,
-  );
-  const longLivedTestOtpPhone = text(
-    "LONG_LIVED_TEST_OTP_PHONE",
-    "",
-  ).trim();
-  const longLivedTestOtpPhones = text(
-    "LONG_LIVED_TEST_OTP_PHONES",
-    "",
-  ).trim();
-  const longLivedTestOtpCode = text(
-    "LONG_LIVED_TEST_OTP_CODE",
-    "",
-  ).trim();
+  const longLivedTestOtpEnabled = boolean("LONG_LIVED_TEST_OTP_ENABLED", false);
+  const longLivedTestOtpPhone = text("LONG_LIVED_TEST_OTP_PHONE", "").trim();
+  const longLivedTestOtpPhones = text("LONG_LIVED_TEST_OTP_PHONES", "").trim();
+  const longLivedTestOtpCode = text("LONG_LIVED_TEST_OTP_CODE", "").trim();
   const longLivedTestOtpExpiresAt = text(
     "LONG_LIVED_TEST_OTP_EXPIRES_AT",
     "",
@@ -194,18 +180,25 @@ export function validateEnv(source: Record<string, unknown>): AppEnv {
         "LONG_LIVED_TEST_OTP_PRODUCTION_ACKNOWLEDGED must be true for a production test OTP exception",
       );
     }
-    const expiresAt = Date.parse(longLivedTestOtpExpiresAt);
-    const now = Date.now();
     const maximumDays = deploymentEnvironment === "production" ? 32 : 366;
-    const maximumExpiry = now + maximumDays * 86_400_000;
-    if (
-      !Number.isFinite(expiresAt) ||
-      expiresAt <= now ||
-      expiresAt > maximumExpiry
-    ) {
-      throw new Error(
-        `LONG_LIVED_TEST_OTP_EXPIRES_AT must be a future ISO timestamp no more than ${maximumDays} days away`,
-      );
+    if (longLivedTestOtpExpiresAt === "never") {
+      if (configuredPhones.length !== 1 || longLivedTestOtpCode.length !== 6) {
+        throw new Error(
+          "LONG_LIVED_TEST_OTP_EXPIRES_AT=never requires exactly one phone and a 6-digit code",
+        );
+      }
+    } else {
+      // A past date only ends the exception (OtpService falls back to SMS); it
+      // must not stop the API from starting.
+      const expiresAt = Date.parse(longLivedTestOtpExpiresAt);
+      if (
+        !Number.isFinite(expiresAt) ||
+        expiresAt > Date.now() + maximumDays * 86_400_000
+      ) {
+        throw new Error(
+          `LONG_LIVED_TEST_OTP_EXPIRES_AT must be "never" or an ISO timestamp no more than ${maximumDays} days away`,
+        );
+      }
     }
   }
   let parsedRoutingUrl: URL;
@@ -470,8 +463,7 @@ export function validateEnv(source: Record<string, unknown>): AppEnv {
     OTP_PEPPER: otpPepper,
     LONG_LIVED_TEST_OTP_ENABLED: longLivedTestOtpEnabled,
     LONG_LIVED_TEST_OTP_PHONE: longLivedTestOtpPhone,
-    LONG_LIVED_TEST_OTP_PHONES:
-      longLivedTestOtpPhones || longLivedTestOtpPhone,
+    LONG_LIVED_TEST_OTP_PHONES: longLivedTestOtpPhones || longLivedTestOtpPhone,
     LONG_LIVED_TEST_OTP_CODE: longLivedTestOtpCode,
     LONG_LIVED_TEST_OTP_EXPIRES_AT: longLivedTestOtpExpiresAt,
     LONG_LIVED_TEST_OTP_PRODUCTION_ACKNOWLEDGED:

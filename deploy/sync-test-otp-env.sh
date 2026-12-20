@@ -31,7 +31,7 @@ if ! printf '%s\n' "$code" | grep -Eq '^([0-9]{4}|[0-9]{6})$'; then
   echo "Invalid test OTP code" >&2
   exit 1
 fi
-if ! printf '%s\n' "$expires_at" | grep -Eq '^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(Z|[+-][0-9]{2}:[0-9]{2})$'; then
+if ! printf '%s\n' "$expires_at" | grep -Eq '^never$|^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(Z|[+-][0-9]{2}:[0-9]{2})$'; then
   echo "Invalid test OTP expiry timestamp" >&2
   exit 1
 fi

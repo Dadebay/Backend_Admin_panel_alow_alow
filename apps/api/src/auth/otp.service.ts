@@ -17,6 +17,20 @@ import { RedisService } from "../redis/redis.service";
 
 const OTP_TTL_SECONDS = 5 * 60;
 const OTP_MAX_ATTEMPTS = 5;
+// A fixed code can be guessed across many challenges, so wrong guesses are also
+// counted per phone. At the limit that phone gets random SMS codes again.
+const FIXED_CODE_MAX_FAILURES = 20;
+const FIXED_CODE_FAILURE_WINDOW_SECONDS = 24 * 60 * 60;
+
+const RECORD_FAILURE_SCRIPT = `
+local failures = redis.call("INCR", KEYS[1])
+if failures == 1 then redis.call("EXPIRE", KEYS[1], ARGV[1]) end
+return failures
+`;
+
+const READ_FAILURES_SCRIPT = `
+return tonumber(redis.call("GET", KEYS[1]) or "0")
+`;
 
 const ISSUE_SCRIPT = `
 redis.call("HSET", KEYS[1],
@@ -95,24 +109,36 @@ export class OtpService {
               .filter(Boolean),
           ),
           code: config.get("LONG_LIVED_TEST_OTP_CODE", { infer: true }),
-          expiresAt: Date.parse(
+          expiresAt: parseExpiry(
             config.get("LONG_LIVED_TEST_OTP_EXPIRES_AT", { infer: true }),
           ),
         }
       : null;
   }
 
-  async issue(phone: string) {
-    const usesLongLivedTestCode = Boolean(
+  private usesFixedCode(phone: string) {
+    return Boolean(
       this.longLivedTestOtp &&
       this.longLivedTestOtp.phones.has(phone) &&
       this.longLivedTestOtp.expiresAt > Date.now(),
     );
-    const code = usesLongLivedTestCode
-      ? this.longLivedTestOtp!.code
-      : String(randomInt(100_000, 1_000_000));
+  }
+
+  async issue(phone: string) {
     const requestId = randomUUID();
+    let usesLongLivedTestCode: boolean;
+    let code: string;
     try {
+      usesLongLivedTestCode =
+        this.usesFixedCode(phone) &&
+        (await this.redis.evalNumber(
+          READ_FAILURES_SCRIPT,
+          [this.failuresKey(phone)],
+          [],
+        )) < FIXED_CODE_MAX_FAILURES;
+      code = usesLongLivedTestCode
+        ? this.longLivedTestOtp!.code
+        : String(randomInt(100_000, 1_000_000));
       await this.redis.evalNumber(
         ISSUE_SCRIPT,
         [this.challengeKey(phone)],
@@ -146,6 +172,13 @@ export class OtpService {
         [this.challengeKey(phone)],
         [this.codeHash(phone, code), String(OTP_MAX_ATTEMPTS)],
       );
+      if (result === 0 && this.usesFixedCode(phone)) {
+        await this.redis.evalNumber(
+          RECORD_FAILURE_SCRIPT,
+          [this.failuresKey(phone)],
+          [String(FIXED_CODE_FAILURE_WINDOW_SECONDS)],
+        );
+      }
     } catch {
       this.logger.error("Could not verify an OTP challenge");
       throw new ServiceUnavailableException(
@@ -226,10 +259,15 @@ export class OtpService {
   }
 
   private challengeKey(phone: string) {
-    const phoneHash = createHmac("sha256", this.pepper)
-      .update(phone)
-      .digest("hex");
-    return `alowalow:otp:challenge:${phoneHash}`;
+    return `alowalow:otp:challenge:${this.phoneHash(phone)}`;
+  }
+
+  private failuresKey(phone: string) {
+    return `alowalow:otp:fixed-code-failures:${this.phoneHash(phone)}`;
+  }
+
+  private phoneHash(phone: string) {
+    return createHmac("sha256", this.pepper).update(phone).digest("hex");
   }
 
   private codeHash(phone: string, code: string) {
@@ -237,4 +275,8 @@ export class OtpService {
       .update(`${phone}:${code}`)
       .digest("hex");
   }
+}
+
+function parseExpiry(value: string) {
+  return value === "never" ? Infinity : Date.parse(value);
 }

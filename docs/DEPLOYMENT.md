@@ -32,8 +32,10 @@ deployment and recovery procedures.
 `NODE_ENV=production` and `DEPLOYMENT_ENVIRONMENT=production` are both
 mandatory. Production rejects console SMS, console push and insecure Redis.
 A test OTP exception is rejected unless it has a phone allowlist, a four- or
-six-digit env-only code, a future expiry within 32 days and an explicit
-production acknowledgement.
+six-digit env-only code, an expiry within 32 days (or `never`, which allows
+only one phone and a six-digit code) and an explicit production
+acknowledgement. A past expiry no longer stops the API: the phones return to
+SMS codes. Twenty wrong codes within 24 hours also return a phone to SMS codes.
 
 ## Repository deployment files
 

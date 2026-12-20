@@ -252,9 +252,7 @@ export class SmsGatewayService {
       ],
     );
     if (result !== 1) {
-      throw new ServiceUnavailableException(
-        "Android SMS gateway is offline",
-      );
+      throw new ServiceUnavailableException("Android SMS gateway is offline");
     }
     return { id };
   }
@@ -265,12 +263,7 @@ export class SmsGatewayService {
     const receipt = randomUUID();
     const raw = await this.redis.eval(
       PULL_SCRIPT,
-      [
-        PENDING_KEY,
-        LEASES_KEY,
-        this.heartbeatKey(),
-        FAILURES_KEY,
-      ],
+      [PENDING_KEY, LEASES_KEY, this.heartbeatKey(), FAILURES_KEY],
       [
         String(now),
         String(LEASE_MILLISECONDS),

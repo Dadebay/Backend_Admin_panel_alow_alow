@@ -623,6 +623,24 @@ excludes delivery. The response has totals, per-product rows and zero-filled
 per-day rows. A second migration appends the page to stored role access rows
 for `OPERATOR` and `ADMIN`; per-user overrides are untouched.
 
+### View-only categories
+
+`Category.isOrderable` (default true; checkbox "Можно заказать" in the catalog's
+category rows) controls customer ordering. When false, the public catalog still
+returns the dishes with `category.isOrderable=false`, the app hides add-to-cart,
+and the backend rejects customer quotes and app orders containing them with
+400, so older app versions cannot order them either. Staff phone orders and
+administrator edits of existing orders remain allowed.
+
+`Product.extraCategories` lists a product in further categories, of any cafe;
+`GET /catalog/products?cafeId=` therefore also returns dishes of other cafes
+that are listed in one of its shown categories. `categoryId` stays the main category: it alone drives kitchen receipts,
+drink reports, visibility and what older app versions show. The app shows
+add-to-cart according to the category the dish was opened from; outside any
+category (search, favorites) one orderable category is enough. The backend
+cannot see where a line was added, so it rejects a product only when none of its
+shown categories is orderable.
+
 On 2026-11-29 the owner requested a simpler `/accounting?inspection=shifts`
 presentation. The daily cash view shows four financial totals and a compact
 day ledger. Day details retain discrepancy, actor, note and historical packet
@@ -846,6 +864,9 @@ heights; visual density must not be reduced to the previous pale compact map.
   requires an OTP request, creates a fresh one-time five-minute Redis
   challenge and permits at most five verification attempts. After expiry those
   numbers automatically return to random Android-delivered SMS OTP.
+  `LONG_LIVED_TEST_OTP_EXPIRES_AT=never` is accepted for exactly one phone with
+  a six-digit code. Twenty wrong codes within 24 hours return a phone to SMS
+  codes.
 - Outbound SMS jobs are AES-256-GCM encrypted in Redis, expire after the OTP,
   are claimed atomically, and are retried at most three times after missing
   acknowledgements. A final failure cancels only the matching OTP request.
@@ -2565,7 +2586,8 @@ cash confirmation.
 The operations catalog no longer downloads the complete catalog twice. Its
 initial category request returns category/printer fields plus `productCount`
 without nested products. The product request starts only when the `Блюда` tab
-opens and uses server-owned literal text/category filtering with 40-item pages.
+opens. Since 2026-12-20 it loads one full list instead of 40-item pages, so all
+categories are visible, and filters it in the browser.
 Hidden records, variants, image editing, printer inheritance, deletion checks
 and mutation invalidation remain available. Existing full-list catalog routes
 remain backward compatible for assisted ordering, marketing, inventory and

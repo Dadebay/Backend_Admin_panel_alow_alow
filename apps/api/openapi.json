@@ -8022,6 +8022,10 @@
           "isActive": {
             "type": "boolean"
           },
+          "isOrderable": {
+            "type": "boolean",
+            "description": "False means view-only: hide add-to-cart; customer orders with these dishes are rejected"
+          },
           "createdAt": {
             "type": "string",
             "format": "date-time"
@@ -8042,9 +8046,30 @@
           "imageUrl",
           "sortOrder",
           "isActive",
+          "isOrderable",
           "createdAt",
           "updatedAt",
           "cafe"
+        ]
+      },
+      "CatalogProductExtraCategoryResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "isOrderable": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "isOrderable"
         ]
       },
       "CatalogProductResponseDto": {
@@ -8130,6 +8155,13 @@
           },
           "category": {
             "$ref": "#/components/schemas/CatalogCategorySummaryResponseDto"
+          },
+          "extraCategories": {
+            "description": "Other categories listing this product. Show add-to-cart according to the category the customer opened it from",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CatalogProductExtraCategoryResponseDto"
+            }
           }
         },
         "required": [
@@ -8151,7 +8183,8 @@
           "createdAt",
           "updatedAt",
           "images",
-          "variants"
+          "variants",
+          "extraCategories"
         ]
       },
       "CatalogCategoryResponseDto": {
@@ -8181,6 +8214,10 @@
           "isActive": {
             "type": "boolean"
           },
+          "isOrderable": {
+            "type": "boolean",
+            "description": "False means view-only: hide add-to-cart; customer orders with these dishes are rejected"
+          },
           "createdAt": {
             "type": "string",
             "format": "date-time"
@@ -8207,6 +8244,7 @@
           "imageUrl",
           "sortOrder",
           "isActive",
+          "isOrderable",
           "createdAt",
           "updatedAt",
           "cafe",
@@ -8398,6 +8436,13 @@
           "category": {
             "$ref": "#/components/schemas/CatalogCategorySummaryResponseDto"
           },
+          "extraCategories": {
+            "description": "Other categories listing this product. Show add-to-cart according to the category the customer opened it from",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CatalogProductExtraCategoryResponseDto"
+            }
+          },
           "receiptPrinterId": {
             "type": "string",
             "format": "uuid",
@@ -8458,6 +8503,7 @@
           "updatedAt",
           "images",
           "variants",
+          "extraCategories",
           "receiptPrinterId",
           "receiptPrinterIp",
           "receiptPrinter",
@@ -8492,6 +8538,10 @@
           },
           "isActive": {
             "type": "boolean"
+          },
+          "isOrderable": {
+            "type": "boolean",
+            "description": "False means view-only: hide add-to-cart; customer orders with these dishes are rejected"
           },
           "createdAt": {
             "type": "string",
@@ -8550,6 +8600,7 @@
           "imageUrl",
           "sortOrder",
           "isActive",
+          "isOrderable",
           "createdAt",
           "updatedAt",
           "cafe",
@@ -8587,6 +8638,10 @@
           },
           "isActive": {
             "type": "boolean"
+          },
+          "isOrderable": {
+            "type": "boolean",
+            "description": "False means view-only: hide add-to-cart; customer orders with these dishes are rejected"
           },
           "createdAt": {
             "type": "string",
@@ -8643,6 +8698,7 @@
           "imageUrl",
           "sortOrder",
           "isActive",
+          "isOrderable",
           "createdAt",
           "updatedAt",
           "cafe",
@@ -8795,6 +8851,10 @@
             "type": "boolean",
             "description": "Defaults to false. Mark the category as drinks so its dishes appear in the drink sales report"
           },
+          "isOrderable": {
+            "type": "boolean",
+            "description": "Defaults to true. False shows the category in the customer app but rejects customer orders containing its dishes; staff phone orders stay allowed"
+          },
           "sortOrder": {
             "type": "number",
             "default": 0
@@ -8834,6 +8894,10 @@
           },
           "isActive": {
             "type": "boolean"
+          },
+          "isOrderable": {
+            "type": "boolean",
+            "description": "False means view-only: hide add-to-cart; customer orders with these dishes are rejected"
           },
           "createdAt": {
             "type": "string",
@@ -8886,6 +8950,7 @@
           "imageUrl",
           "sortOrder",
           "isActive",
+          "isOrderable",
           "createdAt",
           "updatedAt",
           "cafe",
@@ -8938,6 +9003,10 @@
           "isDrink": {
             "type": "boolean",
             "description": "Defaults to false. Mark the category as drinks so its dishes appear in the drink sales report"
+          },
+          "isOrderable": {
+            "type": "boolean",
+            "description": "Defaults to true. False shows the category in the customer app but rejects customer orders containing its dishes; staff phone orders stay allowed"
           },
           "sortOrder": {
             "type": "number",
@@ -9120,6 +9189,15 @@
           "categoryId": {
             "type": "string"
           },
+          "extraCategoryIds": {
+            "maxItems": 30,
+            "description": "Additional categories, of any cafe, that also list this product; the main category keeps driving receipts and reports. Omit on update to keep them",
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
           "name": {
             "type": "string"
           },
@@ -9213,6 +9291,15 @@
         "properties": {
           "categoryId": {
             "type": "string"
+          },
+          "extraCategoryIds": {
+            "maxItems": 30,
+            "description": "Additional categories, of any cafe, that also list this product; the main category keeps driving receipts and reports. Omit on update to keep them",
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
           },
           "name": {
             "type": "string"

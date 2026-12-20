@@ -63,3 +63,12 @@ test("category receipt mode is sent only when chosen and never rewritten by prin
   assert.equal("receiptMode" in buildCategoryPrinterUpdate(category, ""), false);
   assert.equal("receiptMode" in buildCategoryVisibilityUpdate(category), false);
 });
+
+test("category orderable flag is sent when switched off and never rewritten by printer clearing or visibility", () => {
+  assert.equal(
+    buildCategoryPrinterUpdate(category, "", "GROUPED", false, false).isOrderable,
+    false,
+  );
+  assert.equal("isOrderable" in buildCategoryPrinterUpdate(category, ""), false);
+  assert.equal("isOrderable" in buildCategoryVisibilityUpdate(category), false);
+});

@@ -37,7 +37,7 @@ async function workspace(page: Page, locale = "tr", role: "ADMIN" | "SUPER_ADMIN
     if (request.method() === "GET") reads.push(`${path}${url.search}`);
     if (path === "/admin-page-access/me") json = { role, allowedPages: ["NOTIFICATIONS", "CATALOG"], availablePages: ["NOTIFICATIONS", "CATALOG"], expandedPages: [], editable: false, version: 1 };
     else if (path === "/notifications/admin/campaigns") json = { items: url.searchParams.get("page") === "2" ? [{ ...topic, id: "page-two", title: "İkinci sayfa" }] : campaigns, total: 26, page: Number(url.searchParams.get("page")), limit: 25, pages: 2 };
-    else if (path === "/catalog/admin/products/page") json = { items: [], page: 1, pageSize: 40, total: 0, totalPages: 0 };
+    else if (path === "/catalog/admin/products") json = [];
     else if (path === "/catalog/admin/receipt-print-settings") json = { mainCopies: 2, mainPrinterId: null, mainPrinterIp: null, mainPrinter: null, updatedAt: createdAt };
     else if (path === "/loyalty/admin/gifts") json = [{ id: "panda", name: "Игрушка Панда", description: "Панда", imageUrl: "/qa-gift.png", pointsCost: 120, stock: null, isActive: true, sortOrder: 0, version: 1, createdAt, updatedAt: createdAt }];
     else if (path === "/qa-gift.png") { await route.fulfill({ contentType: "image/png", body: Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=", "base64") }); return; }

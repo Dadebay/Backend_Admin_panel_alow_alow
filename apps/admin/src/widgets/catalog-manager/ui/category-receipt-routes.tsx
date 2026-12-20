@@ -66,6 +66,7 @@ function CategoryReceiptRouteRow({
       receiptPrinterId: category.receiptPrinterId ?? "",
       receiptMode: category.receiptMode,
       isDrink: category.isDrink,
+      isOrderable: category.isOrderable,
     },
   });
   const receiptMode = useWatch({ control, name: "receiptMode" });
@@ -90,6 +91,11 @@ function CategoryReceiptRouteRow({
           >
             {category.isActive ? i18nText("видна клиентам") : i18nText("скрыта от клиентов")}
           </span>
+          {category.isOrderable ? null : (
+            <span className="category-visibility-state">
+              {" · "}{i18nText("только просмотр")}
+            </span>
+          )}
         </small>
       </div>
       <label>
@@ -146,6 +152,15 @@ function CategoryReceiptRouteRow({
           disabled={!canEdit || isPending}
         />
         <span>{i18nText("Напиток")}</span>
+      </label>
+      <label className="category-drink-flag category-orderable-flag" title={i18nText("Если выключено, клиенты видят блюда в приложении, но не могут их заказать")}>
+        <input
+          type="checkbox"
+          data-testid={`category-orderable-flag-${category.id}`}
+          {...register("isOrderable")}
+          disabled={!canEdit || isPending}
+        />
+        <span>{i18nText("Можно заказать")}</span>
       </label>
       {canEdit ? (
         // Dort satir metin butonu her kategoride tekrar ediyordu; ikon +

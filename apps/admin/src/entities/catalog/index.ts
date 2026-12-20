@@ -3,7 +3,6 @@ export {
   useAdminCafes,
   useAdminCategories,
   useAdminCategorySummaries,
-  useAdminProductPage,
   useAdminProducts,
   useReceiptPrinters,
   useReceiptPrintSettings,
@@ -13,6 +12,7 @@ export {
   MAX_PRODUCT_IMAGES,
 } from "./model/product-images";
 export {
+  extraCategoryChoices,
   filterCatalogCategories,
   filterCatalogProducts,
   filterOrderableProducts,
@@ -29,7 +29,6 @@ export type {
   CreateProduct,
   MediaUpload,
   Product,
-  ProductPage,
   ReceiptPrinter,
   ReceiptPrintSettings,
   CreateReceiptPrinter,

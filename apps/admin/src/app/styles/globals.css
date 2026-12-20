@@ -5067,6 +5067,8 @@ button:disabled {
 }
 
 .catalog-editor-modal .form-grid > label,
+.catalog-editor-modal .catalog-orderable-field,
+.catalog-editor-modal .product-extra-categories,
 .catalog-editor-modal .product-image-editor,
 .catalog-editor-modal .product-variants-editor {
   padding: 12px;
@@ -5078,6 +5080,51 @@ button:disabled {
 
 .catalog-editor-modal .form-grid > label.check-field {
   padding: 13px;
+}
+
+.catalog-orderable-field {
+  display: grid;
+  grid-column: 1 / -1;
+  gap: 6px;
+}
+
+.catalog-orderable-field small {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.product-extra-categories {
+  grid-column: 1 / -1;
+  min-width: 0;
+  margin: 0;
+  color: var(--brand-navy);
+  font-size: 13px;
+}
+
+.product-extra-categories legend {
+  float: left;
+  width: 100%;
+  padding: 0;
+  font-weight: 600;
+}
+
+.product-extra-categories > div {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 8px 12px;
+  max-height: 180px;
+  margin-top: 10px;
+  overflow-y: auto;
+}
+
+.catalog-editor-modal .product-extra-categories label {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+  min-width: 0;
 }
 
 .catalog-editor-title {
@@ -5313,7 +5360,7 @@ button:disabled {
 .category-printer-route-row {
   display: grid;
   grid-template-columns:
-    minmax(110px, 1fr) minmax(140px, 220px) minmax(128px, 170px) auto auto;
+    minmax(110px, 1fr) minmax(140px, 220px) minmax(128px, 170px) auto auto auto;
   align-items: center;
   gap: 10px;
   padding: 12px;
@@ -5423,7 +5470,7 @@ button:disabled {
     grid-template-areas:
       "name actions"
       "printer mode"
-      "drink drink";
+      "drink orderable";
   }
   .category-printer-route-row > .category-printer-route-name {
     grid-area: name;
@@ -5436,6 +5483,9 @@ button:disabled {
   }
   .category-printer-route-row > .category-drink-flag {
     grid-area: drink;
+  }
+  .category-printer-route-row > .category-orderable-flag {
+    grid-area: orderable;
   }
   .category-printer-route-row > .category-printer-route-actions,
   .category-printer-route-row > .category-printer-route-readonly {

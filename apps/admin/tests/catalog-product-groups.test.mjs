@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 import {
+  extraCategoryChoices,
   filterCatalogCategories,
   filterCatalogProducts,
   filterOrderableProducts,
@@ -352,8 +353,8 @@ test("catalog and phone order expose stable grouped navigation hooks", async () 
   assert.match(catalog, /data-testid="catalog-product-groups-collapse"/);
   assert.match(catalog, /data-testid="catalog-product-groups-expand"/);
   assert.match(catalog, /aria-expanded=\{isExpanded\}/);
-  assert.match(catalog, /useAdminProductPage/);
-  assert.match(catalog, /<CatalogPagination/);
+  // One list: pages split categories and hid most of them.
+  assert.match(catalog, /useAdminProducts\(catalogTab === "products"\)/);
   assert.match(assisted, /data-testid="assisted-product-categories"/);
   assert.match(assisted, /data-testid="assisted-product-category-all"/);
   assert.match(assisted, /assisted-product-group-\$\{group\.id\}/);
@@ -380,4 +381,40 @@ test("maintenance documentation records behavior matrix and worst-case QA", asyn
   assert.match(documentation, /## Manual QA checklist/);
   assert.match(documentation, /## Performance and maintenance limits/);
   assert.match(documentation, /npm audit --audit-level=low/);
+});
+
+test("cafe and extra category filters keep the matching products", () => {
+  const product = (id, categoryId, cafeId, extra = []) => ({
+    id,
+    name: id,
+    categoryId,
+    category: { id: categoryId, name: categoryId, cafeId },
+    extraCategories: extra.map((item) => ({ id: item })),
+  });
+  const products = [
+    product("pizza", "dough", "a", ["new-year"]),
+    product("bread", "dough", "a"),
+    product("roll", "sushi", "b", ["new-year"]),
+  ];
+  const ids = (filter) =>
+    filterCatalogProducts(products, filter).map(({ id }) => id);
+  assert.deepEqual(ids({ cafeId: "a" }), ["pizza", "bread"]);
+  assert.deepEqual(ids({ categoryId: "new-year" }), ["pizza", "roll"]);
+  assert.deepEqual(ids({ cafeId: "a", categoryId: "new-year" }), [
+    "pizza",
+    "roll",
+  ]);
+  assert.deepEqual(ids({}), ["pizza", "bread", "roll"]);
+});
+
+test("extra categories include other cafes but not the main one", () => {
+  const categories = [
+    { id: "dough", cafeId: "a" },
+    { id: "new-year", cafeId: "a" },
+    { id: "sushi", cafeId: "b" },
+  ];
+  assert.deepEqual(
+    extraCategoryChoices(categories, "dough").map(({ id }) => id),
+    ["new-year", "sushi"],
+  );
 });

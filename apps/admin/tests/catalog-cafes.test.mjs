@@ -33,6 +33,7 @@ test("validates cafe details and requires every new category to select a cafe", 
     receiptPrinterId: "",
     sortOrder: 0,
     isActive: true,
+    isOrderable: true,
   };
   assert.equal(categoryFormSchema.safeParse(category).success, false);
   assert.equal(
@@ -82,6 +83,6 @@ test("catalog UI exposes cafe CRUD, cafe filtering, images, and nested category 
   assert.match(cafeSection, /data-testid="catalog-cafe-open"/);
   assert.match(cafeSection, /actions\.deleteCafe/);
   assert.match(queries, /\/catalog\/admin\/cafes/);
-  assert.match(queries, /search\.set\("cafeId", params\.cafeId\)/);
+  assert.match(manager, /cafeId: catalogCafeFilter/);
   assert.match(actions, /\/catalog\/cafes/);
 });

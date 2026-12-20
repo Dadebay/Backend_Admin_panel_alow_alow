@@ -7,8 +7,6 @@ export type CategorySummary =
 export type CategoryListItem =
   components["schemas"]["CatalogAdminCategoryListItemResponseDto"];
 export type Product = components["schemas"]["CatalogAdminProductResponseDto"];
-export type ProductPage =
-  components["schemas"]["CatalogAdminProductPageResponseDto"];
 export type ReceiptPrintSettings =
   components["schemas"]["ReceiptPrintSettingsResponseDto"];
 export type ReceiptPrinter = components["schemas"]["ReceiptPrinterResponseDto"];

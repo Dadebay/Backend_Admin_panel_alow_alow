@@ -2769,11 +2769,19 @@ export interface components {
             imageUrl: string | null;
             sortOrder: number;
             isActive: boolean;
+            /** @description False means view-only: hide add-to-cart; customer orders with these dishes are rejected */
+            isOrderable: boolean;
             /** Format: date-time */
             createdAt: string;
             /** Format: date-time */
             updatedAt: string;
             cafe: components["schemas"]["CatalogCafeResponseDto"];
+        };
+        CatalogProductExtraCategoryResponseDto: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            isOrderable: boolean;
         };
         CatalogProductResponseDto: {
             /** Format: uuid */
@@ -2802,6 +2810,8 @@ export interface components {
             images: components["schemas"]["CatalogProductImageResponseDto"][];
             variants: components["schemas"]["CatalogProductVariantResponseDto"][];
             category?: components["schemas"]["CatalogCategorySummaryResponseDto"];
+            /** @description Other categories listing this product. Show add-to-cart according to the category the customer opened it from */
+            extraCategories: components["schemas"]["CatalogProductExtraCategoryResponseDto"][];
         };
         CatalogCategoryResponseDto: {
             /** Format: uuid */
@@ -2813,6 +2823,8 @@ export interface components {
             imageUrl: string | null;
             sortOrder: number;
             isActive: boolean;
+            /** @description False means view-only: hide add-to-cart; customer orders with these dishes are rejected */
+            isOrderable: boolean;
             /** Format: date-time */
             createdAt: string;
             /** Format: date-time */
@@ -2878,6 +2890,8 @@ export interface components {
             images: components["schemas"]["CatalogProductImageResponseDto"][];
             variants: components["schemas"]["CatalogProductVariantResponseDto"][];
             category?: components["schemas"]["CatalogCategorySummaryResponseDto"];
+            /** @description Other categories listing this product. Show add-to-cart according to the category the customer opened it from */
+            extraCategories: components["schemas"]["CatalogProductExtraCategoryResponseDto"][];
             /** Format: uuid */
             receiptPrinterId: string | null;
             /**
@@ -2902,6 +2916,8 @@ export interface components {
             imageUrl: string | null;
             sortOrder: number;
             isActive: boolean;
+            /** @description False means view-only: hide add-to-cart; customer orders with these dishes are rejected */
+            isOrderable: boolean;
             /** Format: date-time */
             createdAt: string;
             /** Format: date-time */
@@ -2928,6 +2944,8 @@ export interface components {
             imageUrl: string | null;
             sortOrder: number;
             isActive: boolean;
+            /** @description False means view-only: hide add-to-cart; customer orders with these dishes are rejected */
+            isOrderable: boolean;
             /** Format: date-time */
             createdAt: string;
             /** Format: date-time */
@@ -3001,6 +3019,8 @@ export interface components {
             receiptMode?: "GROUPED" | "SEPARATE" | "NONE";
             /** @description Defaults to false. Mark the category as drinks so its dishes appear in the drink sales report */
             isDrink?: boolean;
+            /** @description Defaults to true. False shows the category in the customer app but rejects customer orders containing its dishes; staff phone orders stay allowed */
+            isOrderable?: boolean;
             /** @default 0 */
             sortOrder: number;
             /** @default true */
@@ -3016,6 +3036,8 @@ export interface components {
             imageUrl: string | null;
             sortOrder: number;
             isActive: boolean;
+            /** @description False means view-only: hide add-to-cart; customer orders with these dishes are rejected */
+            isOrderable: boolean;
             /** Format: date-time */
             createdAt: string;
             /** Format: date-time */
@@ -3058,6 +3080,8 @@ export interface components {
             receiptMode?: "GROUPED" | "SEPARATE" | "NONE";
             /** @description Defaults to false. Mark the category as drinks so its dishes appear in the drink sales report */
             isDrink?: boolean;
+            /** @description Defaults to true. False shows the category in the customer app but rejects customer orders containing its dishes; staff phone orders stay allowed */
+            isOrderable?: boolean;
             /** @default 0 */
             sortOrder: number;
             /** @default true */
@@ -3131,6 +3155,8 @@ export interface components {
         };
         CreateProductDto: {
             categoryId: string;
+            /** @description Additional categories, of any cafe, that also list this product; the main category keeps driving receipts and reports. Omit on update to keep them */
+            extraCategoryIds?: string[];
             name: string;
             /** @description Optional technical identifier; generated from the name on create and preserved on update when omitted */
             slug?: string;
@@ -3183,6 +3209,8 @@ export interface components {
         };
         UpdateProductDto: {
             categoryId?: string;
+            /** @description Additional categories, of any cafe, that also list this product; the main category keeps driving receipts and reports. Omit on update to keep them */
+            extraCategoryIds?: string[];
             name?: string;
             /** @description Optional technical identifier; generated from the name on create and preserved on update when omitted */
             slug?: string;

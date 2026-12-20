@@ -196,6 +196,14 @@ export class CreateCategoryDto {
   @IsBoolean()
   isDrink?: boolean;
 
+  @ApiPropertyOptional({
+    description:
+      "Defaults to true. False shows the category in the customer app but rejects customer orders containing its dishes; staff phone orders stay allowed",
+  })
+  @IsOptional()
+  @IsBoolean()
+  isOrderable?: boolean;
+
   @ApiPropertyOptional({ default: 0 })
   @IsOptional()
   @IsInt()
@@ -376,6 +384,20 @@ export class CreateProductDto {
   @ApiProperty()
   @IsUUID()
   categoryId: string;
+
+  @ApiPropertyOptional({
+    type: [String],
+    format: "uuid",
+    maxItems: 30,
+    description:
+      "Additional categories, of any cafe, that also list this product; the main category keeps driving receipts and reports. Omit on update to keep them",
+  })
+  @ValidateIf((_object, value) => value !== undefined)
+  @IsArray()
+  @ArrayMaxSize(30)
+  @ArrayUnique()
+  @IsUUID(undefined, { each: true })
+  extraCategoryIds?: string[];
 
   @ApiProperty()
   @IsString()

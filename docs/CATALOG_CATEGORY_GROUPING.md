@@ -13,14 +13,14 @@ The catalog API supports two different staff workflows without forcing both to
 download the complete administrator payload:
 
 - `/catalog` first loads lightweight category summaries with `productCount`.
-  It requests products only after the `Блюда` tab opens, 40 records at a time,
+  It requests all products in one list only after the `Блюда` tab opens,
   while retaining active and hidden records for repair or re-enabling.
 - `Заказ по звонку` is an order-entry view. It includes only products that can
   currently be ordered and never offers a product from a hidden category.
 
-The paginated administrator endpoint owns text/category filtering and stable
-category/product ordering. Visual grouping remains a frontend projection of
-the current page and does not add its own routing decision. Category records
+The `Блюда` tab groups the full administrator list and filters it in the
+browser, so every category is visible at once (pages used to split and hide
+categories). Grouping does not add its own routing decision. Category records
 also own the default kitchen-printer IP, while a product may override that
 default. The backend remains authoritative for availability, variants, prices,
 effective receipt-printer routes, immutable order snapshots, and final totals.
@@ -94,10 +94,6 @@ Tests and QA automation may rely on these selectors:
 - `catalog-product-group-panel-{categoryId}`
 - `catalog-product-groups-collapse`
 - `catalog-product-groups-expand`
-- `catalog-product-pagination`
-- `catalog-product-pagination-range`
-- `catalog-product-previous-page`
-- `catalog-product-next-page`
 - `category-printer-routes`
 - `category-printer-route-{categoryId}`
 - `category-printer-ip-{categoryId}`
@@ -131,8 +127,6 @@ Backend IDs, not array indexes or localized labels, are the stable suffixes.
 - a large-menu case with 1,000 products across 50 categories;
 - stable component selectors and responsive CSS hooks.
 
-`apps/admin/tests/catalog-pagination.test.mjs` covers page ranges, final/empty
-pages, delayed product loading, query wiring and stable pagination controls.
 `apps/api/test/security.e2e.spec.ts` verifies lightweight category counts,
 three consecutive product pages without duplicates, server-side search,
 validation bounds, authorization and the unchanged legacy list endpoint.
@@ -201,12 +195,10 @@ products, missing images, long names, and at least 50 products.
 ## Performance and maintenance limits
 
 The administrator category response must not contain nested products. The
-product tab uses server-side pagination/filtering with a maximum API page size
-of 100 and a UI page size of 40. TanStack Query retains the previous page while
-the next page loads, and catalog mutations invalidate both summary and page
-queries. The legacy full-list endpoints remain compatible for existing order,
-marketing and inventory workflows until they receive their own measured
-pagination designs. Production Nginx compresses JSON, JavaScript and CSS so a
+product tab loads the full list (about 170 KB compressed for 560 products),
+shared with the order, marketing and inventory workflows; only expanded
+categories render rows. The paginated endpoint stays available for API clients.
+Catalog mutations invalidate both queries. Production Nginx compresses JSON, JavaScript and CSS so a
 slow domestic link does not transfer the raw responses measured before this
 change.
 

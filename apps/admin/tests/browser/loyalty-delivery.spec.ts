@@ -30,7 +30,7 @@ async function mockAdmin(page: Page) {
   await page.route("**/styles/alowalow/**", (route) => route.fulfill({ status: 200, contentType: "image/png", body: png }));
   const session = { accessToken: "test-access", refreshToken: "test-refresh", expiresInSeconds: 3600, accessExpiresAt: Date.now() + 3_600_000, user: { id: "44444444-4444-4444-8444-444444444444", phone: "+99365123456", firstName: "Admin", lastName: null, role: "ADMIN" } };
   await page.addInitScript((value) => sessionStorage.setItem("alowalow.session.v1", JSON.stringify(value)), session);
-  const state = { gifts: [] as Record<string, unknown>[], products: [] as Record<string, unknown>[], productPosts: [] as Record<string, unknown>[], productPatches: [] as Record<string, unknown>[], deliveryPatches: [] as Record<string, unknown>[], deliveryConfigReads: 0, delivery: makeDeliveryConfig() };
+  const state = { gifts: [] as Record<string, unknown>[], products: [] as Record<string, unknown>[], productPosts: [] as Record<string, unknown>[], productPatches: [] as Record<string, unknown>[], categories: [category] as Record<string, unknown>[], categoryPatches: [] as Record<string, unknown>[], deliveryPatches: [] as Record<string, unknown>[], deliveryConfigReads: 0, delivery: makeDeliveryConfig() };
   await page.route("**/api/v1/**", async (route) => {
     const url = new URL(route.request().url());
     const path = url.pathname.replace(/^\/api\/v1/, "");
@@ -39,11 +39,12 @@ async function mockAdmin(page: Page) {
     let json: unknown = [];
     if (path === "/admin-page-access/me") json = { role: "ADMIN", allowedPages: ["CATALOG", "DELIVERY"], availablePages: ["CATALOG", "DELIVERY"], expandedPages: [], editable: false, version: 1 };
     else if (path === "/catalog/admin/cafes") json = [cafe];
-    else if (path === "/catalog/admin/category-summaries") json = [category];
+    else if (path === "/catalog/admin/category-summaries") json = state.categories;
+    else if (path === `/catalog/categories/${CATEGORY_ID}` && method === "PATCH") { const body = route.request().postDataJSON() as Record<string, unknown>; state.categoryPatches.push(body); state.categories[0] = { ...state.categories[0], ...body }; json = state.categories[0]; }
     else if (path === "/catalog/admin/receipt-printers") json = [];
     else if (path === "/catalog/admin/receipt-print-settings") json = { mainCopies: 2, mainPrinterId: null, mainPrinterIp: null, mainPrinter: null, updatedAt: now };
-    else if (path === "/catalog/admin/products/page") json = { items: state.products, page: 1, pageSize: 40, total: state.products.length, totalPages: state.products.length ? 1 : 0 };
-    else if (path === "/catalog/products" && method === "POST") { const body = route.request().postDataJSON() as Record<string, unknown>; state.productPosts.push(body); const product = { id: PRODUCT_ID, category, images: [], variants: [], receiptPrinter: null, minPrice: body.price, maxPrice: body.price, ...body }; state.products.push(product); json = product; status = 201; }
+    else if (path === "/catalog/admin/products") json = state.products;
+    else if (path === "/catalog/products" && method === "POST") { const body = route.request().postDataJSON() as Record<string, unknown>; state.productPosts.push(body); const product = { id: PRODUCT_ID, category, extraCategories: [], images: [], variants: [], receiptPrinter: null, minPrice: body.price, maxPrice: body.price, ...body }; state.products.push(product); json = product; status = 201; }
     else if (path === `/catalog/products/${PRODUCT_ID}` && method === "PATCH") { const body = route.request().postDataJSON() as Record<string, unknown>; state.productPatches.push(body); state.products[0] = { ...state.products[0], ...body }; json = state.products[0]; }
     else if (path === "/loyalty/admin/gifts" && method === "GET") json = state.gifts;
     else if (path === "/loyalty/admin/gifts" && method === "POST") { const body = route.request().postDataJSON() as Record<string, unknown>; const gift = { id: GIFT_ID, ...body, version: 1, createdAt: now, updatedAt: now }; state.gifts.push(gift); json = gift; status = 201; }
@@ -63,6 +64,37 @@ async function mockAdmin(page: Page) {
 async function expectNoHorizontalOverflow(page: Page) {
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);
 }
+
+test("all categories are listed at once and the category form closes ordering", async ({ page }, testInfo) => {
+  const state = await mockAdmin(page);
+  const uuid = (index: number) => `${String(index).padStart(8, "0")}-0000-4000-8000-000000000000`;
+  state.categories = Array.from({ length: 28 }, (_, index) => ({ ...category, id: index ? uuid(index) : CATEGORY_ID, name: `Category ${index}`, sortOrder: index, isOrderable: true, productCount: 20 }));
+  state.products = Array.from({ length: 560 }, (_, index) => {
+    const main = state.categories[index % 28];
+    return { id: uuid(1000 + index), name: `Dish ${index}`, slug: `dish-${index}`, description: "", price: 10, minPrice: 10, maxPrice: 10, pricingType: "FIXED", isActive: true, sortOrder: index, categoryId: main.id, category: main, extraCategories: [], images: [], variants: [], receiptPrinter: null, loyaltyPoints: 1 };
+  });
+  await page.goto("/catalog");
+  await page.getByTestId("catalog-tab-products").click();
+  await expect(page.locator("section.catalog-product-group")).toHaveCount(28);
+  await expect(page.getByTestId("catalog-product-pagination")).toHaveCount(0);
+  await expectNoHorizontalOverflow(page);
+  await page.screenshot({ path: testInfo.outputPath("products.png") });
+  await page.getByTestId("catalog-product-groups-expand").click();
+  await expect(page.getByText("Dish 559", { exact: true }).first()).toBeAttached();
+  await page.getByTestId("catalog-search-input").fill("dish 559");
+  await expect(page.locator("section.catalog-product-group")).toHaveCount(1);
+  await page.getByTestId("catalog-search-clear").click();
+
+  await page.getByTestId("catalog-tab-categories").click();
+  await page.getByTestId(`category-edit-${CATEGORY_ID}`).click();
+  await expect(page.getByTestId("category-orderable")).toBeChecked();
+  await page.getByTestId("category-orderable").uncheck();
+  await page.screenshot({ path: testInfo.outputPath("category.png") });
+  await page.getByTestId("category-save").click();
+  await expect.poll(() => state.categoryPatches.at(-1)?.isOrderable).toBe(false);
+  await page.getByTestId(`category-edit-${CATEGORY_ID}`).click();
+  await expect(page.getByTestId("category-orderable")).not.toBeChecked();
+});
 
 test("per-dish points are sent with the product form", async ({ page }) => {
   const state = await mockAdmin(page);

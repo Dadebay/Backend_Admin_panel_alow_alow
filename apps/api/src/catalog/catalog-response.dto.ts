@@ -159,6 +159,12 @@ export class CatalogCategorySummaryResponseDto {
   @ApiProperty()
   isActive: boolean;
 
+  @ApiProperty({
+    description:
+      "False means view-only: hide add-to-cart; customer orders with these dishes are rejected",
+  })
+  isOrderable: boolean;
+
   @ApiProperty({ format: "date-time" })
   createdAt: string;
 
@@ -167,6 +173,17 @@ export class CatalogCategorySummaryResponseDto {
 
   @ApiProperty({ type: CatalogCafeResponseDto })
   cafe: CatalogCafeResponseDto;
+}
+
+export class CatalogProductExtraCategoryResponseDto {
+  @ApiProperty({ format: "uuid" })
+  id: string;
+
+  @ApiProperty()
+  name: string;
+
+  @ApiProperty()
+  isOrderable: boolean;
 }
 
 export class CatalogProductResponseDto {
@@ -234,6 +251,13 @@ export class CatalogProductResponseDto {
 
   @ApiPropertyOptional({ type: CatalogCategorySummaryResponseDto })
   category?: CatalogCategorySummaryResponseDto;
+
+  @ApiProperty({
+    type: [CatalogProductExtraCategoryResponseDto],
+    description:
+      "Other categories listing this product. Show add-to-cart according to the category the customer opened it from",
+  })
+  extraCategories: CatalogProductExtraCategoryResponseDto[];
 }
 
 export class CatalogAdminProductResponseDto extends CatalogProductResponseDto {

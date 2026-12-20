@@ -10,6 +10,8 @@ import { parsePhoneNumberFromString } from "libphonenumber-js";
 import {
   AddressLocationStatus,
   CashSettlementStatus,
+  type Cafe,
+  type Category,
   CategoryReceiptMode,
   OrderSource,
   OrderStatus,
@@ -20,6 +22,7 @@ import {
 } from "../generated/prisma/client";
 import type { AuthUser } from "../common/auth.types";
 import { toApiResponse } from "../common/api-response";
+import { shownExtraCategories } from "../catalog/extra-categories";
 import { PrismaService } from "../prisma/prisma.service";
 import { InventoryService } from "../inventory/inventory.service";
 import { AddressesService } from "../users/addresses.service";
@@ -36,7 +39,15 @@ import { LoyaltyService } from "../loyalty/loyalty.service";
 import { assertDeliveryServiceArea } from "../delivery/delivery-service-area";
 import { orderAuditSnapshot } from "./order-audit-snapshot";
 import { allocateDailyOrderNumber } from "./order-number";
-import { assertDeliveryWindowStarted, assertPreparationStarted, deliverySlots, DELIVERY_DISPATCH_BUFFER_MINUTES, DELIVERY_SLOT_MINUTES, preparationIsPending, resolveDeliveryWindow } from "./delivery-schedule";
+import {
+  assertDeliveryWindowStarted,
+  assertPreparationStarted,
+  deliverySlots,
+  DELIVERY_DISPATCH_BUFFER_MINUTES,
+  DELIVERY_SLOT_MINUTES,
+  preparationIsPending,
+  resolveDeliveryWindow,
+} from "./delivery-schedule";
 import { earnedPoints } from "../loyalty/loyalty-points";
 import {
   AdminCompleteOrderDto,
@@ -182,7 +193,9 @@ function withItemImages<T extends OrderWithDetails>(order: T) {
     ...order,
     scheduledDeliveryAt: order.deliveryWindowStartAt,
     isPreparationPending: preparationIsPending(order),
-    isDeliveryWindowPending: Boolean(order.deliveryWindowStartAt && order.deliveryWindowStartAt > new Date()),
+    isDeliveryWindowPending: Boolean(
+      order.deliveryWindowStartAt && order.deliveryWindowStartAt > new Date(),
+    ),
     items: order.items.map(
       ({
         product,
@@ -277,13 +290,33 @@ export class OrdersService {
     private readonly loyalty: LoyaltyService,
   ) {}
 
-  private basketPreparationMinutes(items: readonly { product: { preparationMinutes: number } }[]) {
-    return Math.max(0, ...items.map(({ product }) => product.preparationMinutes));
+  private basketPreparationMinutes(
+    items: readonly { product: { preparationMinutes: number } }[],
+  ) {
+    return Math.max(
+      0,
+      ...items.map(({ product }) => product.preparationMinutes),
+    );
   }
 
-  private async requestedDeliveryWindow(tx: Prisma.TransactionClient, dto: Pick<CreateOrderDto, "scheduledDeliveryAt" | "deliveryWindowStartAt" | "deliveryWindowEndAt">, now: Date, preparationMinutes: number) {
-    if (!dto.scheduledDeliveryAt && !dto.deliveryWindowStartAt && !dto.deliveryWindowEndAt) return null;
-    const hours = await tx.orderingHoursSettings.findUnique({ where: { id: "default" } });
+  private async requestedDeliveryWindow(
+    tx: Prisma.TransactionClient,
+    dto: Pick<
+      CreateOrderDto,
+      "scheduledDeliveryAt" | "deliveryWindowStartAt" | "deliveryWindowEndAt"
+    >,
+    now: Date,
+    preparationMinutes: number,
+  ) {
+    if (
+      !dto.scheduledDeliveryAt &&
+      !dto.deliveryWindowStartAt &&
+      !dto.deliveryWindowEndAt
+    )
+      return null;
+    const hours = await tx.orderingHoursSettings.findUnique({
+      where: { id: "default" },
+    });
     return resolveDeliveryWindow(dto, now, preparationMinutes, hours);
   }
 
@@ -291,11 +324,18 @@ export class OrdersService {
     return this.prisma.$transaction(async (tx) => {
       const { resolvedItems } = await this.resolveOrderItems(tx, dto.items);
       const preparationMinutes = this.basketPreparationMinutes(resolvedItems);
-      const hours = await tx.orderingHoursSettings.findUnique({ where: { id: "default" } });
+      const hours = await tx.orderingHoursSettings.findUnique({
+        where: { id: "default" },
+      });
       const now = new Date();
-      return toApiResponse({ serverTime: now, timezone: "Asia/Ashgabat", slotMinutes: DELIVERY_SLOT_MINUTES,
-        preparationLeadMinutes: preparationMinutes + DELIVERY_DISPATCH_BUFFER_MINUTES,
-        slots: deliverySlots(now, preparationMinutes, hours) });
+      return toApiResponse({
+        serverTime: now,
+        timezone: "Asia/Ashgabat",
+        slotMinutes: DELIVERY_SLOT_MINUTES,
+        preparationLeadMinutes:
+          preparationMinutes + DELIVERY_DISPATCH_BUFFER_MINUTES,
+        slots: deliverySlots(now, preparationMinutes, hours),
+      });
     });
   }
 
@@ -305,8 +345,15 @@ export class OrdersService {
         tx,
         dto.items,
       );
+      if (user.role === Role.CUSTOMER)
+        this.assertCustomerOrderable(resolvedItems);
       const now = new Date();
-      const window = await this.requestedDeliveryWindow(tx, dto, now, this.basketPreparationMinutes(resolvedItems));
+      const window = await this.requestedDeliveryWindow(
+        tx,
+        dto,
+        now,
+        this.basketPreparationMinutes(resolvedItems),
+      );
       const { promo, discount } = await this.resolvePromoPricing(
         tx,
         user.id,
@@ -523,9 +570,10 @@ export class OrdersService {
     const jobsByDelay = new Map<number, typeof plan.jobs>();
     for (const job of plan.jobs) {
       for (const item of job.items) {
-        const delay = delayed && !order?.deliveryWindowStartAt
-          ? maxPreparation - (preparation.get(item.id) ?? 0)
-          : 0;
+        const delay =
+          delayed && !order?.deliveryWindowStartAt
+            ? maxPreparation - (preparation.get(item.id) ?? 0)
+            : 0;
         const jobs = jobsByDelay.get(delay) ?? [];
         const group = jobs.find(
           (candidate) => kitchenJobKey(candidate) === kitchenJobKey(job),
@@ -635,20 +683,41 @@ export class OrdersService {
   }
 
   createAssisted(actor: AuthUser, dto: CreateAssistedOrderDto) {
-    const { customerPhone, customerFirstName, customerLastName, manualDeliveryFee, manualDeliveryReason, ...orderDto } =
-      dto;
-    if (actor.role !== Role.OPERATOR && actor.role !== Role.ADMIN && actor.role !== Role.SUPER_ADMIN) {
-      throw new ForbiddenException("Only order staff can set a phone-order delivery price");
+    const {
+      customerPhone,
+      customerFirstName,
+      customerLastName,
+      manualDeliveryFee,
+      manualDeliveryReason,
+      ...orderDto
+    } = dto;
+    if (
+      actor.role !== Role.OPERATOR &&
+      actor.role !== Role.ADMIN &&
+      actor.role !== Role.SUPER_ADMIN
+    ) {
+      throw new ForbiddenException(
+        "Only order staff can set a phone-order delivery price",
+      );
     }
     if (manualDeliveryFee === undefined && manualDeliveryReason !== undefined) {
-      throw new BadRequestException("Manual delivery reason requires a manual fee");
+      throw new BadRequestException(
+        "Manual delivery reason requires a manual fee",
+      );
     }
-    if (manualDeliveryFee !== undefined && (
-      !Number.isFinite(manualDeliveryFee) || manualDeliveryFee < 0 || manualDeliveryFee > 10000 ||
-      !/^\d+(?:\.\d{1,2})?$/.test(String(manualDeliveryFee)) ||
-      !manualDeliveryReason || manualDeliveryReason.trim().length < 5 || manualDeliveryReason.trim().length > 200
-    )) {
-      throw new BadRequestException("Manual delivery price requires a valid fee and reason");
+    if (
+      manualDeliveryFee !== undefined &&
+      (!Number.isFinite(manualDeliveryFee) ||
+        manualDeliveryFee < 0 ||
+        manualDeliveryFee > 10000 ||
+        !/^\d+(?:\.\d{1,2})?$/.test(String(manualDeliveryFee)) ||
+        !manualDeliveryReason ||
+        manualDeliveryReason.trim().length < 5 ||
+        manualDeliveryReason.trim().length > 200)
+    ) {
+      throw new BadRequestException(
+        "Manual delivery price requires a valid fee and reason",
+      );
     }
     return this.createOnce(actor.id, dto, async (tx) => {
       const customer = await this.resolveAssistedCustomer(tx, actor, {
@@ -661,10 +730,13 @@ export class OrdersService {
         customerId: customer.id,
         dto: orderDto,
         source: OrderSource.STAFF_PHONE,
-        manualDelivery: manualDeliveryFee === undefined ? undefined : {
-          fee: manualDeliveryFee,
-          reason: manualDeliveryReason!.trim(),
-        },
+        manualDelivery:
+          manualDeliveryFee === undefined
+            ? undefined
+            : {
+                fee: manualDeliveryFee,
+                reason: manualDeliveryReason!.trim(),
+              },
       });
     });
   }
@@ -758,6 +830,7 @@ export class OrdersService {
         },
         receiptPrinter: true,
         category: { include: { cafe: true, receiptPrinter: true } },
+        extraCategories: { include: { cafe: true } },
       },
     });
     if (products.length !== productIds.length) {
@@ -828,6 +901,32 @@ export class OrdersService {
     return { resolvedItems, subtotal };
   }
 
+  /**
+   * View-only categories bind customers only; staff may still sell them. An
+   * order line does not say which category it came from, so a product is
+   * refused only when none of its categories can be ordered.
+   */
+  private assertCustomerOrderable(
+    items: readonly {
+      product: {
+        category: Category;
+        extraCategories: (Category & { cafe: Cafe })[];
+      };
+    }[],
+  ) {
+    if (
+      items.some(
+        ({ product }) =>
+          !product.category.isOrderable &&
+          !shownExtraCategories(product).some(({ isOrderable }) => isOrderable),
+      )
+    ) {
+      throw new BadRequestException(
+        "One or more products are view-only and cannot be ordered in the app",
+      );
+    }
+  }
+
   private async resolvePromoPricing(
     tx: Prisma.TransactionClient,
     customerId: string,
@@ -888,14 +987,26 @@ export class OrdersService {
       throw new ForbiddenException(
         "Gift redemption requires the customer's own session",
       );
-    if (source === OrderSource.CUSTOMER_APP && !dto.scheduledDeliveryAt && !dto.deliveryWindowStartAt && !dto.deliveryWindowEndAt)
+    if (
+      source === OrderSource.CUSTOMER_APP &&
+      !dto.scheduledDeliveryAt &&
+      !dto.deliveryWindowStartAt &&
+      !dto.deliveryWindowEndAt
+    )
       await this.orderingHours.assertOpen(tx);
     const createdAt = new Date();
     const { resolvedItems, subtotal } = await this.resolveOrderItems(
       tx,
       dto.items,
     );
-    const deliveryWindow = await this.requestedDeliveryWindow(tx, dto, createdAt, this.basketPreparationMinutes(resolvedItems));
+    if (source === OrderSource.CUSTOMER_APP)
+      this.assertCustomerOrderable(resolvedItems);
+    const deliveryWindow = await this.requestedDeliveryWindow(
+      tx,
+      dto,
+      createdAt,
+      this.basketPreparationMinutes(resolvedItems),
+    );
     const { promo, discount } = await this.resolvePromoPricing(
       tx,
       customerId,
@@ -910,7 +1021,8 @@ export class OrdersService {
       ignoresSelectedEtrap ? { ...dto, deliveryEtrapId: undefined } : dto,
       actorId,
     );
-    const hasCoordinates = selectedAddress.latitude !== null && selectedAddress.longitude !== null;
+    const hasCoordinates =
+      selectedAddress.latitude !== null && selectedAddress.longitude !== null;
     if (hasCoordinates || source === OrderSource.CUSTOMER_APP) {
       assertDeliveryServiceArea(
         hasCoordinates
@@ -922,23 +1034,33 @@ export class OrdersService {
       );
     }
     const nearest = hasCoordinates
-      ? await this.branches.findNearestActive(tx, {
-          latitude: Number(selectedAddress.latitude),
-          longitude: Number(selectedAddress.longitude),
-        }, true)
+      ? await this.branches.findNearestActive(
+          tx,
+          {
+            latitude: Number(selectedAddress.latitude),
+            longitude: Number(selectedAddress.longitude),
+          },
+          true,
+        )
       : await this.branches.findFallbackActive(tx);
     const deliveryPricing = await this.delivery.resolvePricing(
       tx,
       subtotal,
       selectedAddress.deliveryEtrapId,
       deliveryWindow?.deliveryWindowStartAt ?? createdAt,
-      hasCoordinates ? {
-        latitude: Number(selectedAddress.latitude),
-        longitude: Number(selectedAddress.longitude),
-      } : undefined,
+      hasCoordinates
+        ? {
+            latitude: Number(selectedAddress.latitude),
+            longitude: Number(selectedAddress.longitude),
+          }
+        : undefined,
       nearest.distanceMeters ?? undefined,
-      { allowManualFallback: source === OrderSource.STAFF_PHONE &&
-          selectedAddress.locationStatus === AddressLocationStatus.MANUAL_UNVERIFIED },
+      {
+        allowManualFallback:
+          source === OrderSource.STAFF_PHONE &&
+          selectedAddress.locationStatus ===
+            AddressLocationStatus.MANUAL_UNVERIFIED,
+      },
     );
     if (
       selectedAddress.deliveryEtrapId !== (deliveryPricing.etrap?.id ?? null)
@@ -1072,7 +1194,9 @@ export class OrdersService {
           deliveryFee,
           deliveryFeeSource: manualDelivery ? "MANUAL_STAFF" : "AUTOMATIC",
           calculatedDeliveryFee: deliveryPricing.fee,
-          ...(manualDelivery ? { manualDeliveryReason: manualDelivery.reason } : {}),
+          ...(manualDelivery
+            ? { manualDeliveryReason: manualDelivery.reason }
+            : {}),
         },
       },
     });
@@ -1154,7 +1278,14 @@ export class OrdersService {
     const where: Prisma.OrderWhereInput = {
       AND: [
         roleFilter,
-        user.role === Role.COOK ? { OR: [{ preparationStartsAt: null }, { preparationStartsAt: { lte: new Date() } }] } : {},
+        user.role === Role.COOK
+          ? {
+              OR: [
+                { preparationStartsAt: null },
+                { preparationStartsAt: { lte: new Date() } },
+              ],
+            }
+          : {},
         statusFilter,
         query.branchId ? { branchId: query.branchId } : {},
         createdFrom || createdTo
@@ -1342,7 +1473,12 @@ export class OrdersService {
         throw new ForbiddenException("This order is not assigned to you");
       }
       assertPreparationStarted(order);
-      if (dto.status === OrderStatus.DELIVERED || dto.status === OrderStatus.CASH_RETURNED || dto.status === OrderStatus.RECONCILED) assertDeliveryWindowStarted(order);
+      if (
+        dto.status === OrderStatus.DELIVERED ||
+        dto.status === OrderStatus.CASH_RETURNED ||
+        dto.status === OrderStatus.RECONCILED
+      )
+        assertDeliveryWindowStarted(order);
 
       const updateData: Record<string, unknown> = {
         status: dto.status,
@@ -1381,8 +1517,10 @@ export class OrdersService {
         throw new ConflictException("Order changed; reload and try again");
       }
 
-      if (order.status === OrderStatus.ASSIGNED_TO_COURIER &&
-        dto.status === OrderStatus.OUT_FOR_DELIVERY) {
+      if (
+        order.status === OrderStatus.ASSIGNED_TO_COURIER &&
+        dto.status === OrderStatus.OUT_FOR_DELIVERY
+      ) {
         await this.inventory.issueOrder(tx, user, order);
       }
 
@@ -1443,7 +1581,12 @@ export class OrdersService {
           action: "order.transitioned",
           entityType: "Order",
           entityId: id,
-          metadata: { before: orderAuditSnapshot(order), after: orderAuditSnapshot(result), fromStatus: order.status, toStatus: dto.status },
+          metadata: {
+            before: orderAuditSnapshot(order),
+            after: orderAuditSnapshot(result),
+            fromStatus: order.status,
+            toStatus: dto.status,
+          },
         },
       });
 
@@ -1529,8 +1672,11 @@ export class OrdersService {
       if (updated.count !== 1) {
         throw new ConflictException("Order changed; reload and try again");
       }
-      if (order.status === OrderStatus.COOKING || order.status === OrderStatus.READY ||
-        order.status === OrderStatus.ASSIGNED_TO_COURIER) {
+      if (
+        order.status === OrderStatus.COOKING ||
+        order.status === OrderStatus.READY ||
+        order.status === OrderStatus.ASSIGNED_TO_COURIER
+      ) {
         await this.inventory.issueOrder(tx, user, order);
       }
       // Earlier stages may have been left behind when the courier went offline.
@@ -1768,11 +1914,24 @@ export class OrdersService {
         )
         .sort();
       const itemsChanged = currentItems.join("|") !== nextItems.join("|");
-      const nextPreparationStartsAt = wasPreparationPending && itemsChanged && order.deliveryWindowStartAt
-        ? new Date(order.deliveryWindowStartAt.getTime() - (this.basketPreparationMinutes(resolvedItems) + DELIVERY_DISPATCH_BUFFER_MINUTES) * 60_000)
-        : order.preparationStartsAt;
-      if (wasPreparationPending && itemsChanged && nextPreparationStartsAt && nextPreparationStartsAt < new Date()) {
-        throw new ConflictException("Updated items cannot be prepared before the selected delivery window");
+      const nextPreparationStartsAt =
+        wasPreparationPending && itemsChanged && order.deliveryWindowStartAt
+          ? new Date(
+              order.deliveryWindowStartAt.getTime() -
+                (this.basketPreparationMinutes(resolvedItems) +
+                  DELIVERY_DISPATCH_BUFFER_MINUTES) *
+                  60_000,
+            )
+          : order.preparationStartsAt;
+      if (
+        wasPreparationPending &&
+        itemsChanged &&
+        nextPreparationStartsAt &&
+        nextPreparationStartsAt < new Date()
+      ) {
+        throw new ConflictException(
+          "Updated items cannot be prepared before the selected delivery window",
+        );
       }
       const loyaltyPointsEarned = itemsChanged
         ? earnedPoints(
@@ -1975,7 +2134,6 @@ export class OrdersService {
         },
       });
 
-
       if (itemsChanged)
         await reconcileReceiptsAfterItemEdit(
           tx,
@@ -2098,14 +2256,15 @@ export class OrdersService {
           action: "order.packing-confirmed",
           entityType: "Order",
           entityId: id,
-          metadata: { before: orderAuditSnapshot(order), after: orderAuditSnapshot(result),
+          metadata: {
+            before: orderAuditSnapshot(order),
+            after: orderAuditSnapshot(result),
             checkedItemIds: dto.checkedItemIds,
             confirmedAt: confirmedAt.toISOString(),
             previousStatus: order.status,
           },
         },
       });
-
 
       if (order.status === OrderStatus.COOKING) {
         notifyTarget = {
@@ -2192,7 +2351,9 @@ export class OrdersService {
             : "order.courier-assigned",
           entityType: "Order",
           entityId: id,
-          metadata: { before: orderAuditSnapshot(order), after: orderAuditSnapshot(result),
+          metadata: {
+            before: orderAuditSnapshot(order),
+            after: orderAuditSnapshot(result),
             previousCourierId: order.courierId,
             courierId: courier.id,
           },
@@ -2223,7 +2384,10 @@ export class OrdersService {
       const customerCancellationCutoff = new Date(
         cancelledAt.getTime() - CUSTOMER_CANCELLATION_WINDOW_MS,
       );
-      const order = await tx.order.findUnique({ where: { id }, include: { items: true } });
+      const order = await tx.order.findUnique({
+        where: { id },
+        include: { items: true },
+      });
       if (!order) throw new NotFoundException("Order not found");
       if (order.version !== dto.version) {
         throw new ConflictException("Order changed; reload and try again");
@@ -2297,7 +2461,12 @@ export class OrdersService {
           action: "order.cancelled",
           entityType: "Order",
           entityId: id,
-          metadata: { before: orderAuditSnapshot(order), after: orderAuditSnapshot(result), fromStatus: order.status, reason: dto.reason },
+          metadata: {
+            before: orderAuditSnapshot(order),
+            after: orderAuditSnapshot(result),
+            fromStatus: order.status,
+            reason: dto.reason,
+          },
         },
       });
 
@@ -2445,7 +2614,11 @@ export class OrdersService {
       });
     }
 
-    if (orders.some((order) => order.latitude === null || order.longitude === null)) {
+    if (
+      orders.some(
+        (order) => order.latitude === null || order.longitude === null,
+      )
+    ) {
       return toApiResponse({
         courierId,
         stops,

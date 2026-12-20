@@ -29,6 +29,7 @@ import {
 } from "./catalog.dto";
 import { availableCatalogSlug, catalogSlug } from "./catalog-slug";
 import { DEFAULT_CAFE_ID } from "./catalog.constants";
+import { shownExtraCategories } from "./extra-categories";
 
 const MAX_PRODUCT_IMAGES = 10;
 const orderablePricingWhere = {
@@ -47,8 +48,40 @@ const productRelations = {
     orderBy: [{ sortOrder: "asc" as const }, { name: "asc" as const }],
   },
   category: { include: { cafe: true, receiptPrinter: true } },
+  extraCategories: {
+    include: { cafe: true },
+    orderBy: [{ sortOrder: "asc" as const }, { name: "asc" as const }],
+  },
   receiptPrinter: true,
 } satisfies Prisma.ProductInclude;
+
+/** Products listed in the category/cafe, as their main or an extra one. */
+function shownInWhere(
+  { categoryId, cafeId }: { categoryId?: string; cafeId?: string },
+  includeInactive: boolean,
+) {
+  if (!categoryId && !cafeId) return {};
+  const place = {
+    ...(categoryId ? { id: categoryId } : {}),
+    ...(cafeId ? { cafeId } : {}),
+  };
+  return {
+    OR: [
+      { category: place },
+      {
+        extraCategories: {
+          some: {
+            ...place,
+            deletedAt: null,
+            ...(includeInactive
+              ? {}
+              : { isActive: true, cafe: { isActive: true } }),
+          },
+        },
+      },
+    ],
+  } satisfies Prisma.ProductWhereInput;
+}
 
 type ProductWithRelations = Prisma.ProductGetPayload<{
   include: typeof productRelations;
@@ -112,6 +145,7 @@ function productResponse(
     receiptPrinterIp: legacyReceiptPrinterIp,
     receiptPrinter,
     category,
+    extraCategories,
     ...publicProduct
   } = product;
   const categoryReceiptPrinterIp =
@@ -143,6 +177,10 @@ function productResponse(
         }
       : {}),
     category: categoryResponse(category, false),
+    extraCategories: shownExtraCategories(
+      { category, extraCategories },
+      includeAdminFields,
+    ).map(({ id, name, isOrderable }) => ({ id, name, isOrderable })),
     price: minPrice,
     minPrice,
     hasVariants,
@@ -271,6 +309,25 @@ async function assertAvailableCategory(
   });
   if (!category || category.deletedAt) {
     throw new BadRequestException("Category is missing or deleted");
+  }
+}
+
+async function assertExtraCategories(
+  tx: Prisma.TransactionClient,
+  categoryId: string,
+  extraCategoryIds: string[] | undefined,
+) {
+  if (!extraCategoryIds?.length) return;
+  const available = await tx.category.count({
+    where: { id: { in: extraCategoryIds }, deletedAt: null },
+  });
+  if (
+    extraCategoryIds.includes(categoryId) ||
+    available !== extraCategoryIds.length
+  ) {
+    throw new BadRequestException(
+      "Extra categories must be other available categories",
+    );
   }
 }
 
@@ -403,21 +460,15 @@ export class CatalogService {
   async products(query: ListCatalogProductsQueryDto, includeInactive = false) {
     const products = await this.prisma.product.findMany({
       where: {
-        ...(query.categoryId ? { categoryId: query.categoryId } : {}),
+        AND: [shownInWhere(query, includeInactive)],
         ...(includeInactive
-          ? {
-              category: {
-                deletedAt: null,
-                ...(query.cafeId ? { cafeId: query.cafeId } : {}),
-              },
-            }
+          ? { category: { deletedAt: null } }
           : {
               isActive: true,
               category: {
                 deletedAt: null,
                 isActive: true,
                 cafe: { isActive: true },
-                ...(query.cafeId ? { cafeId: query.cafeId } : {}),
               },
               ...orderablePricingWhere,
             }),
@@ -434,10 +485,9 @@ export class CatalogService {
       category: {
         is: {
           deletedAt: null,
-          ...(query.cafeId ? { cafeId: query.cafeId } : {}),
         },
       },
-      ...(query.categoryId ? { categoryId: query.categoryId } : {}),
+      AND: [shownInWhere(query, true)],
       ...(search
         ? {
             OR: [
@@ -982,6 +1032,7 @@ export class CatalogService {
       receiptPrinterId,
       receiptPrinterIp,
       slug: requestedSlug,
+      extraCategoryIds,
       ...product
     } = dto;
     const variantLabel = normalizedVariantLabel(rawVariantLabel);
@@ -1019,6 +1070,7 @@ export class CatalogService {
     return this.prisma
       .$transaction(async (tx) => {
         await assertAvailableCategory(tx, product.categoryId);
+        await assertExtraCategories(tx, product.categoryId, extraCategoryIds);
         await assertActivePrinterReference(tx, receiptPrinterId);
         const slugBase = catalogSlug(requestedSlug || product.name, 180);
         const matchingSlugs = await tx.product.findMany({
@@ -1045,6 +1097,9 @@ export class CatalogService {
               })),
             },
             variants: { create: variants.map(variantCreateData) },
+            extraCategories: {
+              connect: extraCategoryIds?.map((id) => ({ id })),
+            },
           },
           include: productRelations,
         });
@@ -1077,6 +1132,7 @@ export class CatalogService {
       receiptPrinterId,
       receiptPrinterIp,
       slug: requestedSlug,
+      extraCategoryIds,
       ...product
     } = dto;
 
@@ -1084,12 +1140,21 @@ export class CatalogService {
       .$transaction(async (tx) => {
         const existing = await tx.product.findUnique({
           where: { id },
-          include: { variants: { include: { images: true } }, images: true },
+          include: {
+            variants: { include: { images: true } },
+            images: true,
+            extraCategories: { select: { id: true, name: true } },
+          },
         });
         if (!existing) throw new NotFoundException("Product not found");
         await assertAvailableCategory(
           tx,
           product.categoryId ?? existing.categoryId,
+        );
+        await assertExtraCategories(
+          tx,
+          product.categoryId ?? existing.categoryId,
+          extraCategoryIds,
         );
         await assertActivePrinterReference(tx, receiptPrinterId);
 
@@ -1259,6 +1324,17 @@ export class CatalogService {
             price: effectivePrice,
             variantLabel:
               pricingType === ProductPricingType.VARIANT ? variantLabel : null,
+            // null passes the optional PATCH validation; like omission, it keeps
+            // the current links.
+            ...(extraCategoryIds
+              ? {
+                  extraCategories: {
+                    set: extraCategoryIds.map((categoryId) => ({
+                      id: categoryId,
+                    })),
+                  },
+                }
+              : {}),
             ...(imageUrls !== undefined
               ? {
                   images: {

@@ -14,11 +14,13 @@ export function buildCategoryPrinterUpdate(
   receiptPrinterId: string,
   receiptMode?: CategoryReceiptMode,
   isDrink?: boolean,
+  isOrderable?: boolean,
 ): UpdateCategory {
   return {
     receiptPrinterId: receiptPrinterId || null,
     ...(receiptMode ? { receiptMode } : {}),
     ...(isDrink === undefined ? {} : { isDrink }),
+    ...(isOrderable === undefined ? {} : { isOrderable }),
     sortOrder: category.sortOrder,
     isActive: category.isActive,
   };

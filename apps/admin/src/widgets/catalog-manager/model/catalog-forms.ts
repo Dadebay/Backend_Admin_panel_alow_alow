@@ -37,6 +37,7 @@ export const categoryFormSchema = z.object({
   receiptPrinterId: z.union([z.literal(""), z.uuid("Выберите аппарат")]),
   sortOrder: z.number({ error: "Укажите порядок" }).int("Введите целое число"),
   isActive: z.boolean(),
+  isOrderable: z.boolean(),
   image: z.unknown().optional(),
 });
 
@@ -85,6 +86,7 @@ export const categoryReceiptRouteFormSchema = z.object({
   receiptPrinterId: z.union([z.literal(""), z.uuid("Выберите аппарат")]),
   receiptMode: z.enum(categoryReceiptModes),
   isDrink: z.boolean().optional(),
+  isOrderable: z.boolean().optional(),
 });
 
 export const productReceiptRouteFormSchema = categoryReceiptRouteFormSchema.pick({
@@ -113,6 +115,7 @@ export const receiptPrinterFormSchema = z.object({
 export const productFormSchema = z
   .object({
     categoryId: z.uuid("Выберите категорию"),
+    extraCategoryIds: z.array(z.uuid()).max(30),
     name: z
       .string()
       .trim()

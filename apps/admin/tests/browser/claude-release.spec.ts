@@ -28,7 +28,7 @@ async function setup(page: Page) {
     if (path === "/admin-page-access/me") data = { role: "SUPER_ADMIN", allowedPages: ["ORDERS", "CATALOG", "COURIER_MAP", "DRINK_SALES"], availablePages: ["ORDERS", "CATALOG", "COURIER_MAP", "DRINK_SALES"], expandedPages: [], version: 1, editable: true };
     else if (path === "/orders") data = { items: [], page: 1, limit: 25, total: 0, totalPages: 0 };
     else if (path.startsWith("/receipt-print-tasks")) data = { items: [], pending: 0, needsAttention: 0 };
-    else if (path === "/catalog/admin/products/page") data = { items: [], page: 1, pageSize: 40, total: 0, totalPages: 0 };
+    else if (path === "/catalog/admin/products") data = [];
     else if (path === "/catalog/admin/receipt-print-settings") data = { mainCopies: 1, mainPrinterId: null, mainPrinterIp: null, mainPrinter: null, updatedAt: now };
     else if (path === "/loyalty/admin/gifts") data = deleted ? [] : [gift];
     else if (path === `/loyalty/admin/gifts/${id}`) {

@@ -122,6 +122,7 @@ test("catalog forms accept display names without a technical slug", () => {
       receiptPrinterId: "2d807991-e99f-4f17-9b9f-cc2fb7478820",
       sortOrder: 0,
       isActive: true,
+      isOrderable: true,
     }).success,
     true,
   );
@@ -132,12 +133,14 @@ test("catalog forms accept display names without a technical slug", () => {
       receiptPrinterId: "",
       sortOrder: 0,
       isActive: true,
+      isOrderable: true,
     }).success,
     true,
   );
   assert.equal(
     productFormSchema.safeParse({
       categoryId: "2d807991-e99f-4f17-9b9f-cc2fb7478820",
+      extraCategoryIds: [],
       name: "Маргарита",
       description: "Пицца",
       pricingType: "FIXED",
@@ -153,6 +156,7 @@ test("catalog forms accept display names without a technical slug", () => {
   assert.equal(
     productFormSchema.safeParse({
       categoryId: "2d807991-e99f-4f17-9b9f-cc2fb7478820",
+      extraCategoryIds: [],
       name: "Маргарита",
       description: "Пицца",
       pricingType: "VARIANT",
@@ -187,6 +191,7 @@ test("catalog forms accept display names without a technical slug", () => {
   assert.equal(
     productFormSchema.safeParse({
       categoryId: "2d807991-e99f-4f17-9b9f-cc2fb7478820",
+      extraCategoryIds: [],
       name: "Нарезка",
       description: "Мясо",
       pricingType: "VARIANT",
@@ -249,6 +254,7 @@ test("receipt routing forms accept registered printer IDs", () => {
       receiptPrinterId: "",
       sortOrder: 0,
       isActive: true,
+      isOrderable: true,
     }).success,
     true,
   );
@@ -289,6 +295,7 @@ test("product variant schema rejects duplicate names and excess images", () => {
   assert.equal(
     productFormSchema.safeParse({
       categoryId: "2d807991-e99f-4f17-9b9f-cc2fb7478820",
+      extraCategoryIds: [],
       name: "Пицца",
       description: "Повторяющиеся размеры",
       pricingType: "VARIANT",
@@ -321,6 +328,7 @@ test("product variant schema rejects duplicate names and excess images", () => {
   assert.equal(
     productFormSchema.safeParse({
       categoryId: "2d807991-e99f-4f17-9b9f-cc2fb7478820",
+      extraCategoryIds: [],
       name: "Пицца",
       description: "Слишком много изображений",
       pricingType: "VARIANT",
@@ -350,6 +358,7 @@ test("product variant schema rejects duplicate names and excess images", () => {
 test("printer registry validates LAN endpoint and product uses its ID", () => {
   const product = {
     categoryId: "2d807991-e99f-4f17-9b9f-cc2fb7478820",
+    extraCategoryIds: [],
     name: "Манты",
     description: "Печатается на кухонном аппарате",
     pricingType: "FIXED",

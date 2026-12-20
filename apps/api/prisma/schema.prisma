@@ -286,6 +286,8 @@ model Category {
   receiptMode      CategoryReceiptMode @default(GROUPED)
   /// Dishes of this category are counted in the drink sales report.
   isDrink          Boolean         @default(false)
+  /// False: customers see the dishes but cannot order them in the app.
+  isOrderable      Boolean         @default(true)
   sortOrder        Int             @default(0)
   isActive         Boolean         @default(true)
   deletedAt        DateTime?
@@ -294,6 +296,7 @@ model Category {
   cafe             Cafe            @relation(fields: [cafeId], references: [id], onDelete: Restrict)
   receiptPrinter   ReceiptPrinter? @relation("CategoryReceiptPrinter", fields: [receiptPrinterId], references: [id], onDelete: SetNull)
   products         Product[]
+  extraProducts    Product[]       @relation("ProductExtraCategories")
 
   @@index([cafeId, isActive, sortOrder])
   @@index([isActive, sortOrder])
@@ -347,6 +350,8 @@ model Product {
   createdAt          DateTime           @default(now())
   updatedAt          DateTime           @updatedAt
   category           Category           @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  /// Also listed here; the main category alone drives receipts and reports.
+  extraCategories    Category[]         @relation("ProductExtraCategories")
   receiptPrinter     ReceiptPrinter?    @relation("ProductReceiptPrinter", fields: [receiptPrinterId], references: [id], onDelete: SetNull)
   images             ProductImage[]
   variants           ProductVariant[]

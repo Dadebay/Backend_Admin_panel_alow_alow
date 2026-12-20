@@ -5,12 +5,14 @@ import type { ColumnDef } from "@tanstack/react-table";
 import { useFieldArray, useForm, useWatch } from "react-hook-form";
 import {
   canAddProductImages,
+  extraCategoryChoices,
   filterCatalogCategories,
+  filterCatalogProducts,
   groupProductsByCategory,
   MAX_PRODUCT_IMAGES,
   useAdminCafes,
   useAdminCategorySummaries,
-  useAdminProductPage,
+  useAdminProducts,
   useReceiptPrinters,
   useReceiptPrintSettings,
   type CategoryListItem,
@@ -44,9 +46,6 @@ import {
   buildCategoryPrinterUpdate,
   buildCategoryVisibilityUpdate,
 } from "../model/category-receipt-route";
-import { CATALOG_PRODUCT_PAGE_SIZE } from "../model/catalog-pagination";
-import { useDebouncedCatalogSearch } from "../model/use-debounced-catalog-search";
-import { CatalogPagination } from "./catalog-pagination";
 import { CafeCatalogSection } from "./cafe-catalog-section";
 import { useAdminGifts } from "@/src/entities/loyalty";
 import { CategoryReceiptRoutes } from "./category-receipt-routes";
@@ -84,22 +83,9 @@ export function CatalogManager() {
   const [catalogTab, setCatalogTab] = useState<CatalogTab>("cafes");
   const [catalogCafeFilter, setCatalogCafeFilter] = useState("");
   const [productCategoryFilter, setProductCategoryFilter] = useState("");
-  const [productPage, setProductPage] = useState(1);
-  const debouncedCatalogSearch = useDebouncedCatalogSearch(catalogSearch);
   const cafes = useAdminCafes();
   const categories = useAdminCategorySummaries();
-  const products = useAdminProductPage(
-    {
-      page: productPage,
-      limit: CATALOG_PRODUCT_PAGE_SIZE,
-      ...(catalogCafeFilter ? { cafeId: catalogCafeFilter } : {}),
-      ...(productCategoryFilter ? { categoryId: productCategoryFilter } : {}),
-      ...(debouncedCatalogSearch.trim()
-        ? { query: debouncedCatalogSearch.trim() }
-        : {}),
-    },
-    catalogTab === "products",
-  );
+  const products = useAdminProducts(catalogTab === "products");
   const receiptPrinters = useReceiptPrinters();
   const receiptPrintSettings = useReceiptPrintSettings();
   const actions = useCatalogActions();
@@ -134,6 +120,7 @@ export function CatalogManager() {
       receiptPrinterId: "",
       sortOrder: 0,
       isActive: true,
+      isOrderable: true,
       image: undefined,
     },
   });
@@ -162,6 +149,7 @@ export function CatalogManager() {
     mode: "onBlur",
     defaultValues: {
       categoryId: "",
+      extraCategoryIds: [],
       name: "",
       description: "",
       pricingType: "FIXED",
@@ -191,6 +179,16 @@ export function CatalogManager() {
     control: productControl,
     name: "pricingType",
   });
+  const watchedProductCategoryId = useWatch({
+    control: productControl,
+    name: "categoryId",
+  });
+  const watchedExtraCategoryIds =
+    useWatch({ control: productControl, name: "extraCategoryIds" }) ?? [];
+  const extraCategoryOptions = extraCategoryChoices(
+    categories.data ?? [],
+    watchedProductCategoryId,
+  );
   const canEdit = Boolean(
     session &&
     (["ADMIN", "SUPER_ADMIN"].includes(session.user.role) ||
@@ -205,10 +203,18 @@ export function CatalogManager() {
       ),
     [catalogCafeFilter, catalogSearch, categories.data],
   );
-  const productItems = products.data?.items;
+  const filteredProducts = useMemo(
+    () =>
+      filterCatalogProducts(products.data ?? [], {
+        cafeId: catalogCafeFilter,
+        categoryId: productCategoryFilter,
+        query: catalogSearch,
+      }),
+    [catalogCafeFilter, catalogSearch, productCategoryFilter, products.data],
+  );
   const productGroups = useMemo(
-    () => groupProductsByCategory(productItems ?? []),
-    [productItems],
+    () => groupProductsByCategory(filteredProducts),
+    [filteredProducts],
   );
   const totalProductCount = useMemo(
     () =>
@@ -306,6 +312,7 @@ export function CatalogManager() {
                     receiptPrinterId: row.original.receiptPrinterId ?? "",
                     sortOrder: row.original.sortOrder,
                     isActive: row.original.isActive,
+                    isOrderable: row.original.isOrderable,
                     image: undefined,
                   });
                   setShowCategoryForm(true);
@@ -470,6 +477,9 @@ export function CatalogManager() {
                   setProductImageError("");
                   resetProduct({
                     categoryId: row.original.categoryId,
+                    extraCategoryIds: row.original.extraCategories.map(
+                      ({ id }) => id,
+                    ),
                     name: row.original.name,
                     description: row.original.description,
                     pricingType: row.original.pricingType,
@@ -573,6 +583,7 @@ export function CatalogManager() {
       receiptPrinterId: values.receiptPrinterId || null,
       sortOrder: values.sortOrder,
       isActive: values.isActive,
+      isOrderable: values.isOrderable,
       ...(imageUrl ? { imageUrl } : {}),
     };
     if (categoryEdit) {
@@ -643,6 +654,12 @@ export function CatalogManager() {
     );
     const body = {
       categoryId: values.categoryId,
+      extraCategoryIds: extraCategoryChoices(
+        categories.data ?? [],
+        values.categoryId,
+      )
+        .map(({ id }) => id)
+        .filter((id) => values.extraCategoryIds.includes(id)),
       name: values.name,
       description: values.description,
       pricingType: values.pricingType,
@@ -680,9 +697,6 @@ export function CatalogManager() {
       await actions.deleteCategory.mutateAsync(catalogDelete.id);
     } else {
       await actions.deleteProduct.mutateAsync(catalogDelete.id);
-      if (products.data?.items.length === 1 && productPage > 1) {
-        setProductPage((current) => current - 1);
-      }
     }
     setCatalogDelete(null);
   }
@@ -752,6 +766,7 @@ export function CatalogManager() {
                   receiptPrinterId: "",
                   sortOrder: 0,
                   isActive: true,
+                  isOrderable: true,
                   image: undefined,
                 });
                 setShowCategoryForm((value) => !value);
@@ -773,6 +788,7 @@ export function CatalogManager() {
                       ({ cafeId }) =>
                         !catalogCafeFilter || cafeId === catalogCafeFilter,
                     )?.id ?? "",
+                  extraCategoryIds: [],
                   name: "",
                   description: "",
                   pricingType: "FIXED",
@@ -838,7 +854,6 @@ export function CatalogManager() {
                 value={catalogSearch}
                 onChange={(event) => {
                   setCatalogSearch(event.target.value);
-                  setProductPage(1);
                   if (event.target.value.trim())
                     setExpandedProductGroups("all");
                 }}
@@ -849,10 +864,7 @@ export function CatalogManager() {
                   type="button"
                   aria-label={i18nText("Очистить поиск")}
                   data-testid="catalog-search-clear"
-                  onClick={() => {
-                    setCatalogSearch("");
-                    setProductPage(1);
-                  }}
+                  onClick={() => setCatalogSearch("")}
                 >
                   ×
                 </button>
@@ -868,7 +880,6 @@ export function CatalogManager() {
                   onChange={(event) => {
                     setCatalogCafeFilter(event.target.value);
                     setProductCategoryFilter("");
-                    setProductPage(1);
                     setExpandedProductGroups(null);
                   }}
                 >
@@ -890,7 +901,6 @@ export function CatalogManager() {
                   value={productCategoryFilter}
                   onChange={(event) => {
                     setProductCategoryFilter(event.target.value);
-                    setProductPage(1);
                     if (event.target.value) setExpandedProductGroups("all");
                   }}
                 >
@@ -1119,6 +1129,7 @@ export function CatalogManager() {
                   values.receiptPrinterId,
                   values.receiptMode,
                   values.isDrink,
+                  values.isOrderable,
                 ),
               });
             }}
@@ -1271,6 +1282,19 @@ export function CatalogManager() {
                   type="checkbox"
                 />
                 {i18nText("Активна")}</label>
+              <div className="catalog-orderable-field">
+                <label className="check-field">
+                  <input
+                    aria-describedby="category-orderable-hint"
+                    data-testid="category-orderable"
+                    {...registerCategory("isOrderable")}
+                    type="checkbox"
+                  />
+                  {i18nText("Можно заказать")}</label>
+                <small id="category-orderable-hint">
+                  {i18nText("Если выключено, клиенты видят блюда в приложении, но не могут их заказать")}
+                </small>
+              </div>
             </div>
             <button
               className="primary-button"
@@ -1357,6 +1381,42 @@ export function CatalogManager() {
                 />
                 <FormFieldError message={i18nText(productErrors.name?.message)} />
               </label>
+              {extraCategoryOptions.length > 0 && (
+                <fieldset className="product-extra-categories wide-field">
+                  <legend>{i18nText("Показывать также в категориях")}</legend>
+                  <small>
+                    {i18nText("Чек и отчёты считаются по основной категории. Заказать блюдо можно только из категорий, где включён заказ.")}
+                  </small>
+                  <div>
+                    {extraCategoryOptions.map((category) => (
+                      <label key={category.id}>
+                        <input
+                          type="checkbox"
+                          data-testid={`product-extra-category-${category.id}`}
+                          checked={watchedExtraCategoryIds.includes(category.id)}
+                          onChange={(event) =>
+                            setProductValue(
+                              "extraCategoryIds",
+                              event.target.checked
+                                ? [...watchedExtraCategoryIds, category.id]
+                                : watchedExtraCategoryIds.filter(
+                                    (id) => id !== category.id,
+                                  ),
+                              { shouldDirty: true },
+                            )
+                          }
+                        />
+                        <span>
+                          {category.cafe.name} · {category.name}
+                          {category.isOrderable
+                            ? ""
+                            : ` · ${i18nText("только просмотр")}`}
+                        </span>
+                      </label>
+                    ))}
+                  </div>
+                </fieldset>
+              )}
               <label>
                 <span>{i18nText("Как продаётся блюдо")}</span>
                 <select
@@ -1901,8 +1961,8 @@ export function CatalogManager() {
               </div>
               <div className="catalog-accordion-actions">
                 <span>
-                  {products.data?.total ?? 0}
-                  {hasSearch || productCategoryFilter
+                  {filteredProducts.length}
+                  {hasSearch || catalogCafeFilter || productCategoryFilter
                     ? ` / ${totalProductCount}`
                     : ""}
                 </span>
@@ -2000,19 +2060,6 @@ export function CatalogManager() {
                 <div className="async-state">{i18nText("Подходящих блюд нет")}</div>
               )}
             </AsyncPanel>
-            {products.data && (
-              <CatalogPagination
-                page={products.data.page}
-                pageSize={products.data.pageSize}
-                total={products.data.total}
-                totalPages={products.data.totalPages}
-                isFetching={products.isFetching}
-                onPageChange={(page) => {
-                  setProductPage(page);
-                  setExpandedProductGroups(null);
-                }}
-              />
-            )}
           </article>
         )}
       </div>

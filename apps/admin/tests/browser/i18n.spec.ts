@@ -16,7 +16,7 @@ async function mockWorkspace(page: Page, locale = "tk") {
     if (path === "/admin-page-access/me") json = { role: "ADMIN", allowedPages: ["ORDERS", "STAFF", "CATALOG", "DELIVERY"], availablePages: ["ORDERS", "STAFF", "CATALOG", "DELIVERY"], expandedPages: [], editable: false, version: 1 };
     else if (path === "/receipt-print-tasks" || path === "/receipt-print-tasks/history") json = { items: [], pending: 0, needsAttention: 0 };
     else if (path === "/orders") { orderReads += 1; json = { items: [], page: 1, limit: 25, total: 0, totalPages: 0 }; }
-    else if (path === "/catalog/admin/products/page") json = { items: [], page: 1, pageSize: 40, total: 0, totalPages: 0 };
+    else if (path === "/catalog/admin/products") json = [];
     else if (path === "/catalog/admin/receipt-print-settings") json = { mainCopies: 2, mainPrinterId: null, mainPrinterIp: null, mainPrinter: null, updatedAt: new Date().toISOString() };
     else if (path === "/delivery/admin/config") json = { mapPricingEnabled: false, distancePricingEnabled: true, dayPricePerKilometer: 5, nightPricePerKilometer: 6, distancePriceTiers: [], fallbackPrice: 15, fallbackFreeDeliveryThreshold: null, fallbackNightPrice: 25, fallbackNightFreeDeliveryThreshold: null, nightTariffEnabled: false, nightStartsAt: "23:00", nightEndsAt: "07:00", version: 1, timeZone: "Asia/Ashgabat", welayats: [] };
     await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(json) });

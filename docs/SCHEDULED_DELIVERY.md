@@ -28,8 +28,9 @@ Historical QA below describes the superseded printing policy.
   `scheduledDeliveryAt` ISO instant with timezone. The legacy start/end pair
   is also accepted, mutually exclusive with the new field. Omitting timing
   preserves ASAP behavior. Mixed, unpaired, past, next-day, arbitrary,
-  closed-hour and insufficient-lead choices fail. Bookings before opening
-  remain allowed for valid later hours.
+  closed-hour and insufficient-lead choices fail. Since 2026-12-22 the customer
+  app can create a booking only during working hours (409 otherwise); staff
+  phone orders are exempt.
 - Delivery and night pricing use the selected start instant. Promotions remain
   evaluated at creation, using the actual customer's existing eligibility.
   The staff time-selection preview requests delivery pricing without applying

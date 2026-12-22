@@ -2351,8 +2351,9 @@ Print clients display only the selected hour in Asia/Ashgabat time.
 
 Existing same-day hourly availability, ordering-hour bounds and preparation
 cutoffs remain. Lead time is the longest basket preparation plus 30 minutes.
-Past/next-day or arbitrary times are rejected. Bookings before opening remain
-allowed for valid later hours. Delivery/night tariffs use the selected instant;
+Past/next-day or arbitrary times are rejected. Since 2026-12-22 customer-app
+bookings, like ASAP orders, can only be created during working hours; staff
+phone orders are exempt. Delivery/night tariffs use the selected instant;
 promotions use creation time. Idempotency includes the chosen representation.
 
 Scheduled orders remain `COOKING`, with existing nullable schedule columns and

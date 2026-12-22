@@ -987,12 +987,7 @@ export class OrdersService {
       throw new ForbiddenException(
         "Gift redemption requires the customer's own session",
       );
-    if (
-      source === OrderSource.CUSTOMER_APP &&
-      !dto.scheduledDeliveryAt &&
-      !dto.deliveryWindowStartAt &&
-      !dto.deliveryWindowEndAt
-    )
+    if (source === OrderSource.CUSTOMER_APP)
       await this.orderingHours.assertOpen(tx);
     const createdAt = new Date();
     const { resolvedItems, subtotal } = await this.resolveOrderItems(

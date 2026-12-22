@@ -141,7 +141,8 @@ describe("scheduled customer and phone orders", () => {
       items.push({ productId: product.id, quantity: 1 });
     }
   });
-  beforeEach(() => vi.setSystemTime(new Date("2026-11-29T04:00:00Z")));
+  // 10:30 in Ashgabat: opening time, so customers may create orders.
+  beforeEach(() => vi.setSystemTime(new Date("2026-11-29T05:30:00Z")));
   afterAll(async () => {
     if (prisma && originalHours !== undefined) {
       if (originalHours)
@@ -641,13 +642,33 @@ describe("scheduled customer and phone orders", () => {
     }
   });
 
-  it("preserves immediate-order working hours and idempotent retries after a booking's time has passed", async () => {
+  it("applies working hours to immediate and scheduled app orders while preserving idempotent retries after a booking's time has passed", async () => {
     const immediate = {
       ...payload(),
       deliveryWindowStartAt: undefined,
       deliveryWindowEndAt: undefined,
     };
-    await post("orders", immediate).expect(409);
+    const exact = {
+      ...immediate,
+      scheduledDeliveryAt: window.deliveryWindowStartAt,
+    };
+    // One minute before opening and exactly at closing.
+    for (const closedAt of ["2026-11-29T05:29:00Z", "2026-11-29T18:00:00Z"]) {
+      vi.setSystemTime(new Date(closedAt));
+      for (const closed of [immediate, payload(), exact]) {
+        const response = await post("orders", closed).expect(409);
+        expect(response.body).toMatchObject({
+          message: "Ordering is closed for the current working hours",
+        });
+      }
+    }
+    vi.setSystemTime(new Date("2026-11-29T04:00:00Z"));
+    await post(
+      "orders/assisted",
+      { ...payload(), customerPhone },
+      Role.OPERATOR,
+    ).expect(201);
+    vi.setSystemTime(new Date("2026-11-29T05:30:00Z"));
     const body = { ...payload(), idempotencyKey: randomUUID() };
     const first = await post("orders", body).expect(201);
     vi.setSystemTime(new Date("2026-11-29T15:00:00Z"));
@@ -664,5 +685,9 @@ describe("scheduled customer and phone orders", () => {
       deliveryWindowEndAt: "2026-11-29T17:00:00Z",
     };
     await post("orders", conflict).expect(409);
+    vi.setSystemTime(new Date("2026-11-29T18:30:00Z"));
+    expect(orderBody(await post("orders", body).expect(201)).id).toBe(
+      orderBody(first).id,
+    );
   });
 });

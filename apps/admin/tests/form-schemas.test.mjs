@@ -9,11 +9,11 @@ import { branchFormSchema } from "../src/widgets/branch-manager/model/branch-for
 import {
   categoryFormSchema,
   categoryReceiptRouteFormSchema,
-  orderingHoursFormSchema,
   productFormSchema,
   receiptPrinterFormSchema,
   receiptPrintSettingsFormSchema,
 } from "../src/widgets/catalog-manager/model/catalog-forms.ts";
+import { orderingHoursFormSchema } from "../src/features/ordering-hours/model/ordering-hours-form.ts";
 import { manualReceiptFormSchema } from "../src/features/receipt-printing/model/manual-receipt-form.ts";
 import { giftFormSchema } from "../src/widgets/catalog-manager/model/gift-form.ts";
 import {

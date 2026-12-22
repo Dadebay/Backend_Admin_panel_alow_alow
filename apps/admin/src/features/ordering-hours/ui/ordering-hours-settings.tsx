@@ -6,7 +6,7 @@ import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { useSession } from "@/src/shared/auth";
 import { FormFieldError } from "@/src/shared/forms";
-import { orderingHoursFormSchema } from "../model/catalog-forms";
+import { orderingHoursFormSchema } from "../model/ordering-hours-form";
 
 type Hours = components["schemas"]["OrderingHoursResponseDto"];
 type Values = z.infer<typeof orderingHoursFormSchema>;
@@ -45,8 +45,18 @@ export function OrderingHoursSettings({ canEdit }: { canEdit: boolean }) {
     onSuccess: (data) => queryClient.setQueryData(key, data),
   });
   return (
+    <details className="table-card ordering-hours" data-testid="ordering-hours">
+      <summary data-testid="ordering-hours-summary">
+        <span>{i18nText("Время работы")}</span>
+        {hours.data && (
+          <b>
+            {hours.data.enabled
+              ? `${hours.data.opensAt} – ${hours.data.closesAt}`
+              : "24/7"}
+          </b>
+        )}
+      </summary>
     <form
-      className="table-card"
       data-testid="ordering-hours-form"
       noValidate
       onSubmit={handleSubmit((value) => update.mutate(value))}
@@ -99,7 +109,7 @@ export function OrderingHoursSettings({ canEdit }: { canEdit: boolean }) {
             </label>
           </div>
           <p>
-            {i18nText("Сейчас заказ")}{hours.data.isOpen ? i18nText("доступен") : i18nText("недоступен")}{i18nText(". Интервал через полночь поддерживается.")}</p>
+            {i18nText("Сейчас заказ")}{" "}{hours.data.isOpen ? i18nText("доступен") : i18nText("недоступен")}{i18nText(". Интервал через полночь поддерживается.")}</p>
           {canEdit && (
             <button
               className="primary-button"
@@ -114,5 +124,6 @@ export function OrderingHoursSettings({ canEdit }: { canEdit: boolean }) {
         </>
       )}
     </form>
+    </details>
   );
 }

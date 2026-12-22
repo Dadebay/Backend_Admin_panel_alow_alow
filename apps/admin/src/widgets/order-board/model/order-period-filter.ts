@@ -18,6 +18,43 @@ function dateFromValue(value: string, fallback: Date) {
   return Number.isNaN(parsed.getTime()) ? fallback : parsed;
 }
 
+// Half-hour steps as fractional hours: 9.5 is 09:30, 24 is the end of the day.
+export const hourOptions = Array.from({ length: 49 }, (_, index) => index / 2);
+
+export function hourLabel(hour: number) {
+  const minutes = hour % 1 ? "30" : "00";
+  return `${String(Math.floor(hour)).padStart(2, "0")}:${minutes}`;
+}
+
+const savedHoursKey = "alowalow.orders.hours.v1";
+
+export function parseSavedHours(raw: string | null): [number, number] {
+  try {
+    const [start, end] = JSON.parse(raw ?? "") as number[];
+    if (hourOptions.includes(start) && hourOptions.includes(end) && start < end)
+      return [start, end];
+  } catch {
+    // Missing or damaged value: show the whole day.
+  }
+  return [0, 24];
+}
+
+export function readSavedHours() {
+  try {
+    return parseSavedHours(localStorage.getItem(savedHoursKey));
+  } catch {
+    return parseSavedHours(null);
+  }
+}
+
+export function saveHours(startHour: number, endHour: number) {
+  try {
+    localStorage.setItem(savedHoursKey, JSON.stringify([startHour, endHour]));
+  } catch {
+    // Private mode: the choice lasts for this page only.
+  }
+}
+
 export function todayDateValue(now = new Date()) {
   return localDateValue(now);
 }
@@ -47,19 +84,14 @@ export function orderPeriodRange({
   if (period === "yesterday") day.setDate(day.getDate() - 1);
 
   const from = new Date(day);
-  const safeStartHour = Math.max(0, Math.min(23, startHour));
+  const safeStartHour = Math.max(0, Math.min(23.5, startHour));
   const safeEndHour = Math.max(
-    safeStartHour + 1,
+    safeStartHour + 0.5,
     Math.min(24, endHour),
   );
-  from.setHours(safeStartHour, 0, 0, 0);
+  from.setHours(0, safeStartHour * 60, 0, 0);
   const to = new Date(day);
-  if (safeEndHour === 24) {
-    to.setDate(to.getDate() + 1);
-    to.setHours(0, 0, 0, 0);
-  } else {
-    to.setHours(safeEndHour, 0, 0, 0);
-  }
+  to.setHours(0, safeEndHour * 60, 0, 0);
 
   return {
     createdFrom: from.toISOString(),

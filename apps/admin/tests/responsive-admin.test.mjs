@@ -248,6 +248,17 @@ test("order kanban wraps at desktop, tablet, and phone breakpoints", async () =>
   );
 });
 
+test("orders filter bar is hidden on phones only, never on tablets", async () => {
+  const styles = await readFile(stylesUrl, "utf8");
+  const hiddenAt = [
+    ...styles.matchAll(
+      /@media \(max-width: (\d+)px\) \{\s*\.toolbar\.orders-toolbar\s*\{\s*display: none;/g,
+    ),
+  ].map((match) => Number(match[1]));
+
+  assert.deepEqual(hiddenAt, [620]);
+});
+
 test("tablet QA documentation maps every admin route to its real API", async () => {
   const documentation = await readFile(
     new URL("../../../docs/ADMIN_TABLET_QA.md", import.meta.url),

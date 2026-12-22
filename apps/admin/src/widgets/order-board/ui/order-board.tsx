@@ -1,9 +1,10 @@
 import { useI18n, translateUiText as i18nText, presentationLocale } from "@/src/shared/i18n";
-import { lazy, Suspense, useCallback, useMemo, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router";
 import { zodResolver } from "@hookform/resolvers/zod";
 import type { ColumnDef } from "@tanstack/react-table";
 import { useForm } from "react-hook-form";
+import { useMyAdminPageAccess } from "@/src/entities/admin-page-access";
 import { formatBranchDistance } from "@/src/entities/branch";
 import {
   canCancel,
@@ -26,6 +27,7 @@ import {
   type Order,
   type OrderStatus,
 } from "@/src/entities/order";
+import { OrderingHoursSettings } from "@/src/features/ordering-hours";
 import { OrderDeliveryFeeButton, useOrderActions } from "@/src/features/order-management";
 import { ApiError } from "@/src/shared/api/api-client";
 import { useSession } from "@/src/shared/auth";
@@ -40,7 +42,11 @@ import {
   PrinterIcon,
 } from "@hugeicons/core-free-icons";
 import {
+  hourLabel,
+  hourOptions,
   orderPeriodRange,
+  readSavedHours,
+  saveHours,
   todayDateValue,
   type OrderPeriod,
 } from "../model/order-period-filter";
@@ -73,8 +79,6 @@ const ManualReceiptDialog = lazy(() =>
     default: module.ManualReceiptDialog,
   })),
 );
-
-const hourOptions = Array.from({ length: 25 }, (_, hour) => hour);
 
 function personName(person: {
   firstName: string | null;
@@ -129,6 +133,12 @@ export function OrderBoard({
   const { translateMessage: i18nText, t } = useI18n();
   const { session } = useSession();
   const role = session?.user.role ?? "CUSTOMER";
+  const pageAccess = useMyAdminPageAccess();
+  // Mirrors PATCH /ordering-hours: administrators with catalog access.
+  const canEditOrderingHours =
+    !fixedStatus &&
+    ["ADMIN", "SUPER_ADMIN"].includes(role) &&
+    Boolean(pageAccess.data?.allowedPages.includes("CATALOG"));
   const tableAllowed = roleCanUseOrderTable(role);
   const [requestedView, setRequestedView] = useState<"table" | "kanban">(
     defaultView,
@@ -141,8 +151,9 @@ export function OrderBoard({
   const [page, setPage] = useState(1);
   const [period, setPeriod] = useState<OrderPeriod>("today");
   const [selectedDate, setSelectedDate] = useState(todayDateValue);
-  const [startHour, setStartHour] = useState(0);
-  const [endHour, setEndHour] = useState(24);
+  const [startHour, setStartHour] = useState(() => readSavedHours()[0]);
+  const [endHour, setEndHour] = useState(() => readSavedHours()[1]);
+  useEffect(() => saveHours(startHour, endHour), [startHour, endHour]);
   const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null);
   const [editingOrder, setEditingOrder] = useState<Order | null>(null);
   const [deliveryFeeOrder, setDeliveryFeeOrder] = useState<Order | null>(null);
@@ -587,6 +598,8 @@ export function OrderBoard({
         </div>
       </header>
 
+      {canEditOrderingHours && <OrderingHoursSettings canEdit />}
+
       <div className="toolbar orders-toolbar">
         <label>
           <span>{i18nText("Период")}</span>
@@ -635,9 +648,9 @@ export function OrderBoard({
                   setPage(1);
                 }}
               >
-                {hourOptions.slice(0, 24).map((hour) => (
+                {hourOptions.slice(0, -1).map((hour) => (
                   <option value={hour} key={hour}>
-                    {String(hour).padStart(2, "0")}:00
+                    {hourLabel(hour)}
                   </option>
                 ))}
               </select>
@@ -656,7 +669,7 @@ export function OrderBoard({
                   .filter((hour) => hour > startHour)
                   .map((hour) => (
                     <option value={hour} key={hour}>
-                      {String(hour).padStart(2, "0")}:00
+                      {hourLabel(hour)}
                     </option>
                   ))}
               </select>

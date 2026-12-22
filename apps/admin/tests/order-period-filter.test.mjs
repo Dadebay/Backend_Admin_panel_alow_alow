@@ -2,7 +2,10 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 import {
+  hourLabel,
+  hourOptions,
   orderPeriodRange,
+  parseSavedHours,
   todayDateValue,
 } from "../src/widgets/order-board/model/order-period-filter.ts";
 
@@ -48,6 +51,37 @@ test("order board supports a historical date and exact hour window", () => {
     }),
     {},
   );
+});
+
+test("order board filters by half hours", () => {
+  assert.equal(hourOptions.length, 49);
+  assert.deepEqual([0, 9.5, 23.5, 24].map(hourLabel), [
+    "00:00",
+    "09:30",
+    "23:30",
+    "24:00",
+  ]);
+  const minutes = (startHour, endHour) => {
+    const range = orderPeriodRange({
+      period: "today",
+      selectedDate: "",
+      startHour,
+      endHour,
+      now: fixedNow,
+    });
+    const midnight = new Date(2026, 7, 20).getTime();
+    return [range.createdFrom, range.createdTo].map(
+      (value) => (new Date(value).getTime() - midnight) / 60_000,
+    );
+  };
+  assert.deepEqual(minutes(9.5, 23.5), [570, 1410]);
+  assert.deepEqual(minutes(23.5, 24), [1410, 1440]);
+});
+
+test("saved order hours survive reloads and damaged values fall back", () => {
+  assert.deepEqual(parseSavedHours("[9.5,23.5]"), [9.5, 23.5]);
+  for (const raw of [null, "", "{}", "null", "[23,9]", "[9.25,12]", "[9]"])
+    assert.deepEqual(parseSavedHours(raw), [0, 24]);
 });
 
 test("order query sends server-owned timestamp filters", async () => {

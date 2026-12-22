@@ -2474,7 +2474,9 @@ The separate `GET /ordering-hours` response is public and contains the
 server-calculated `isOpen`, `Asia/Ashgabat` timezone, local open/close times,
 and server time. Updates use optimistic version checking and audit. On
 2026-11-29 the owner temporarily hid the catalog's «Время работы» tab and
-form from every admin role, including `SUPER_ADMIN`. The UI does not mount or
+form from every admin role, including `SUPER_ADMIN`. On 2026-12-22 the owner
+requested it back: `features/ordering-hours` now sits above the order-board
+filters for administrators with catalog access; the catalog still does not mount or
 fetch this editor; existing schedule values and API enforcement remain intact.
 The setting is initially
 disabled (ordering always open); when enabled, customer-app order creation is

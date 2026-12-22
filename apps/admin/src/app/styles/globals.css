@@ -11936,6 +11936,36 @@ button:disabled {
   justify-content: center;
   white-space: nowrap;
 }
+.ordering-hours {
+  flex: 0 0 auto;
+  height: auto;
+}
+.ordering-hours > summary {
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 18px;
+  color: var(--brand-navy);
+  cursor: pointer;
+}
+.ordering-hours > summary::after {
+  margin-left: auto;
+  content: "+";
+  color: var(--brand-orange);
+  font-weight: 700;
+}
+.ordering-hours[open] > summary::after {
+  content: "−";
+}
+.ordering-hours > form {
+  display: grid;
+  gap: 12px;
+  padding: 0 18px 18px;
+}
+.ordering-hours > form > :is(h2, p) {
+  margin: 0;
+}
 .toolbar.orders-toolbar {
   align-items: flex-end;
   justify-content: flex-start;
@@ -11992,12 +12022,6 @@ button:disabled {
   padding: 0 18px;
   white-space: nowrap;
 }
-@media (max-width: 1100px) {
-  .orders-toolbar .search-form {
-    flex-basis: 100%;
-    margin-left: 0;
-  }
-}
 @media (max-width: 760px) {
   .toolbar.orders-toolbar {
     display: grid;
@@ -12014,8 +12038,8 @@ button:disabled {
   }
 }
 
-/* Tablet and below: the orders filter bar is desktop-only. */
-@media (max-width: 1100px) {
+/* Phone: the orders filter bar is hidden; tablets keep it (iPad mini is 744px). */
+@media (max-width: 620px) {
   .toolbar.orders-toolbar {
     display: none;
   }
